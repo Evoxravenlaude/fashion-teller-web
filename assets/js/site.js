@@ -276,7 +276,12 @@
     }, { passive: true });
     document.addEventListener('pointerleave', () => c.classList.remove('on'));
     const hot = 'a,button,.vendor,input,textarea,select,label[for],.card-link';
-    document.addEventListener('pointerover', e => { if (e.target.closest(hot)) c.classList.add('big'); });
+    document.addEventListener('pointerover', e => {
+      if (e.target.closest(hot)) c.classList.add('big');
+      const l = e.target.closest('[data-cursor]'), t = l ? l.dataset.cursor : '';   // a labelled round badge: Drag, View, Turn, Add
+      c.classList.toggle('badge', !!t); c.classList.toggle('accent', !!l && l.dataset.tone === 'accent'); c.classList.toggle('off', !!l && 'off' in l.dataset);   // off: beside the pointer, so it never covers the button's own words
+      if (t) c.dataset.label = t;
+    });
     document.addEventListener('pointerout', e => { if (e.target.closest(hot)) c.classList.remove('big'); });
   }
   FT.magnetic = (root = document) => {

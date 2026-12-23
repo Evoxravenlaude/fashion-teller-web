@@ -6,18 +6,18 @@ Three layers. None of them is needed to deploy; they are how the build was check
 
     node tests/store.test.js
 
-138 checks against `assets/js/store.js`, the built-in data layer: accounts, designs and versions, publishing, likes,
+147 checks against `assets/js/store.js`, the built-in data layer: accounts, designs and versions, publishing, likes,
 remixes, follows, commissions from request to approval, messages, notifications, quotes, orders, payments, delivery,
 problems and refunds, reviews, reports, admin, confirming an email address, resetting a password, which
 notifications are emailed, bank details and payouts less the fee, the fee set by an admin (platform rates, an
 account's own rate, and each job keeping the rate it was quoted at), plus hostile input (script tags in specs, other
-people's ids).
+people's ids), what “Describe it” makes of a sentence, and a tailor for every garment type.
 
 ## 2. Backend
 
     cd backend && python manage.py test
 
-20 tests: the Python rules produce exactly what the site's JavaScript engine produces (313 recorded designs), every
+20 tests: the Python rules produce exactly what the site's JavaScript engine produces (335 recorded designs), every
 journey through the API, access between accounts, test and live payment paths, the production guards, and the three
 things that reach outside services, each against a stand-in: email (real messages built and "sent" to an in-memory
 outbox), Paystack Transfers and its signed webhook, and the Photoreal service; and the platform fee set by an admin.
@@ -48,12 +48,13 @@ then `migrate` and `seed`). The email and payouts journey can be repeated on the
 | Script | What it does |
 |---|---|
 | `smoke.py [size]` | Opens every page (and the states emailed links land on); fails on script errors, failed requests or sideways scroll. |
-| `rail.py [size]` | The opening screens and the bag (47 checks): dragging the rail, taking a piece down by keyboard, turning it, being asked for a size, bagging it, hanging it back; the walk by click, drag and arrow keys; complete the look; the bag drawer on another page, signed out, as a customer (each piece becomes a design and a request, with one measurement profile per size) and as a tailor; and all of it with reduced motion. |
+| `rail.py [size]` | The opening picture, the rail, the walk and the bag (51 checks): the page order, choosing a look in the opening picture; dragging the rail, taking a piece down by keyboard, turning it, being asked for a size, bagging it, hanging it back; the walk by click, drag and arrow keys; complete the look; the bag drawer on another page, signed out, as a customer (each piece becomes a design and a request, with one measurement profile per size) and as a tailor; and all of it with reduced motion. |
 | `flow_customer.py [size]` | A customer designs, sees it in 3D, saves, requests quotes, pays, tracks, confirms delivery, reviews, messages the tailor, publishes, then commissions a designer through to approval (27 checks). |
 | `flow_roles.py [size]` | A designer makes an offer and delivers; a tailor quotes, posts a photo update and delivers; an admin verifies, moderates and resolves a problem; the offer form shows what the designer receives (26 checks). |
 | `flow_extras.py [size]` | A new member confirms their email from the link, forgets and resets their password; a tailor adds bank details, delivers, the customer confirms, and the payout arrives less the fee; the admin sees it, changes the platform rate (a bad value refused, the example following what is typed) and gives the tailor an own rate, which the tailor sees (42 checks; 41 against the backend). Built-in mode reads the links from the demo mailbox, backend mode from the development mail log. |
 | `tryon.py [size]` | The try-on on a photo, a video and the camera: the garment lands on the body and nowhere else, every fit control does what it says, body points move by dragging and by keyboard, the saved picture and video have the garment in them, the camera switches off, the readout shows; the garment is shaped to the figure's outline, forms behind the scan line, shows as light in Hologram view and can be cut for either form; a top leaves the legs alone and trousers start at the waist; a photo and a clip with odd dimensions, which once stopped the tracker, are dressed without freezing (37 checks; 42 against the backend, with Photoreal end to end). |
-| `wardrobe.py [size]` | Every garment type and all 49 templates draw front and back, have a price, and build in 3D on both mannequins with no bad numbers; trousers and skirts carry no sleeves or embroidery; the studio relabels Collar as Waist for them, offers every type as a style, and keeps the mannequin chosen with the design. |
+| `craft.py [size]` | The small movements and what they must not break: a photograph on every card, the card menu and the “+” by mouse and keyboard, the search box that clears, the opening picture that can be stopped, the foot of the page, and less motion. |
+| `wardrobe.py [size]` | Every garment type and all 71 templates draw front and back, have a price, and build in 3D on both people with no bad numbers; trousers and skirts carry no sleeves or embroidery; the studio relabels Collar as Waist for them, offers every type as a style, and keeps the mannequin chosen with the design. |
 | `speed.py [size]` | The speed-check page, the viewer stepping its picture down on a slow device and remembering it, and a Graphics level chosen by hand being left alone (13 checks). |
 | `matrix.py [size…]` | Every page, signed out and as each role, at one or more sizes: `phone small-phone landscape tablet laptop desktop wide`. |
 | `csp.py` | Every page under the content security policy; lists anything the policy blocked. |
@@ -63,8 +64,11 @@ then `migrate` and `seed`). The email and payouts journey can be repeated on the
 
 Screenshots from the journeys land in `tests/browser/shots/`.
 
-**No photos of people are used or needed.** `tryon.py` draws its own stand-in: the site's mannequin in a shirt, with
-a face drawn on, in front of a plain wall. The body tracker finds it the way it finds a person. From that picture
+On a slow or busy machine set `FT_SLOW=4` (or more): every wait is that many times longer before something counts as
+missing.
+
+**No photos of people are used or needed.** `tryon.py` draws its own stand-in: the 3D view's own figure in a shirt,
+with eyes drawn on, in front of a plain wall. The body tracker finds it the way it finds a person. From that picture
 the test also makes a short video and the feed for Chromium's pretend camera. (The face matters: with the head left
 blank, the tracker could not tell the figure's front from its back in live mode.)
 

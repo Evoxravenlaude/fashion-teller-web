@@ -10,6 +10,12 @@ let pass = 0, failn = 0; const ok = (c, m) => { if (c) pass++; else { failn++; c
 const throws = async (fn, re, m) => { try { await fn(); failn++; console.log('  FAIL (no throw)', m); } catch (e) { if (re.test(e.message)) pass++; else { failn++; console.log('  FAIL', m, '->', e.message); } } };
 const CARD = { number: '4242 4242 4242 4242', expiry: '12/30', cvv: '123' };
 (async () => {
+  // “Describe it”: a sentence becomes the garment it names (two-word names and colours included)
+  for (const [say, garment, more] of [['a green isiagu with gold buttons', 'kaftan', { color: 'green', pattern: 'lion', template: 'isiagu' }], ['iro and buba in purple lace', 'twopiece', { color: 'purple', fabric: 'lace' }], ['white ao dai with flowers', 'aodai', { color: 'white', pattern: 'floral' }], ['royal blue trench coat', 'coat', { color: 'royal blue', belt: true }], ['ankara jumpsuit with a belt', 'jumpsuit', { pattern: 'ankara', belt: true }], ['a shirt and trousers in adire', 'shirt', { matching: true, pattern: 'adire' }], ['kente dress', 'dress', { pattern: 'kente', color: 'mustard' }], ['navy kaftan with gold embroidery', 'kaftan', { color: 'navy', accent: 'gold' }]]) {
+    const p = E.parse(say); ok(p.garment === garment && Object.entries(more).every(([k, v]) => p[k] === v), `“${say}” → ${E.title(p)}`);
+  }
+  // every kind of garment has tailors who make it, and somebody returning gets the sample designs added since
+  ok(Object.keys(E.vocab.GARMENTS).every(g => S.SAMPLE_VENDORS.some(v => S.canMake(v, { garment: g }))), 'a sample tailor for every garment type');
   // signed out
   ok((await S.discover()).items.length >= 12, 'feed has seeded designs');
   ok((await S.listDesigners()).length === 7, 'designers listed');
@@ -34,7 +40,7 @@ const CARD = { number: '4242 4242 4242 4242', expiry: '12/30', cvv: '123' };
   const pubView = await S.getDesign('d_feed4'); ok(pubView.view === 'public' && pubView.versions.length === 1, 'public view of someone else’s design');
   await throws(() => S.getDesign('d_com1x'), /no longer exists/, '404 design');
   // follow + designer profile
-  const f = await S.follow('u_d2'); ok(f.following, 'follow'); const prof = await S.getDesigner('@chidi.o'); ok(prof.following && prof.items.length === 3 && prof.isDesigner, 'designer profile');
+  const f = await S.follow('u_d2'); ok(f.following, 'follow'); const prof = await S.getDesigner('@chidi.o'); ok(prof.following && prof.items.length === 4 && prof.isDesigner, 'designer profile');
   ok((await S.discover({ sort: 'following' })).items.some(x => x.by.id === 'u_d2'), 'following feed');
   // commission with a sample designer (answers on her own)
   await throws(() => S.requestCommission('u_d4', { title: 'Boubou', brief: 'A boubou for my mother, in indigo please.' }), /not taking/, 'closed designer');

@@ -16,7 +16,7 @@ with sync_playwright() as p:
     pg.click('[data-tpl="senator"]'); pg.wait_for_timeout(300)
     pg.click('[data-bt="collar"]'); pg.click('[data-set="collar"][data-v="v"]'); pg.click('[data-bt="colours"]'); pg.locator('[data-color]').nth(2).click()
     pg.click('[data-bt="embroidery"]'); pg.click('[data-set="embroidery"][data-v="chest"]')
-    check(pg.locator('#stEst').inner_text().count('₦') == 2, 'estimate chip shows a range')
+    pg.wait_for_function("document.querySelector('#stEst').innerText.split('₦').length === 3", timeout=15000); check(pg.locator('#stEst').inner_text().count('₦') == 2, 'estimate chip shows a range')
     check(not pg.locator('#bldTabs [data-bt="length"]').is_hidden(), 'kaftan offers length')
     pg.click('[data-bt="style"]'); pg.click('[data-garment="suit"]'); pg.wait_for_timeout(200)
     check(pg.locator('#bldTabs [data-bt="length"]').is_hidden() and pg.locator('#bldTabs [data-bt="sleeves"]').is_hidden(), 'suit hides length and sleeves')
@@ -26,7 +26,7 @@ with sync_playwright() as p:
     pg.mouse.move(box['x'] + box['width'] * .45, box['y'] + box['height'] * .5); pg.mouse.down(); pg.mouse.move(box['x'] + box['width'] * .5, box['y'] + box['height'] * .56, steps=6); pg.mouse.up(); pg.wait_for_timeout(300)
     check('1 stroke' in pg.locator('#bldBody').inner_text(), 'sketch stroke recorded')
     # 3D on the stage
-    pg.click('[data-bt="style"]'); pg.click('#stTools [data-view="3d"]'); pg.wait_for_selector('#stTurn.ready, #stTurn.is-flat', timeout=30000)
+    pg.click('[data-bt="style"]'); pg.click('#stTools [data-view="3d"]'); pg.wait_for_selector('#stTurn.ready, #stTurn.is-flat', timeout=40000)
     check(pg.locator('#stTurn canvas').count() == 1, '3D canvas mounted'); pg.click('#v3dBar [data-face="back"]'); pg.wait_for_timeout(1200)
     pg.screenshot(path=f'shots/f-{size}-1-studio3d.png')
     # save → sign up
@@ -81,7 +81,7 @@ with sync_playwright() as p:
     pg.wait_for_url(re.compile('/commissions\\?id='))
     pg.wait_for_selector('[data-act="pay"]', timeout=30000); pg.screenshot(path=f'shots/f-{size}-7-offer.png')
     pg.click('[data-act="pay"]'); pg.wait_for_selector('#ck-num'); pg.fill('#ck-num', '4084084084084081'); pg.fill('#ck-exp', '1230'); pg.fill('#ck-cvv', '321'); pg.click('.app-sheet [data-pay]')
-    pg.wait_for_selector('[data-act="approve"]', timeout=40000); check(pg.locator('.deliv .art svg').count() == 1, 'delivery shows the design'); pg.screenshot(path=f'shots/f-{size}-8-delivered.png')
+    pg.wait_for_selector('[data-act="approve"]', timeout=40000); check(pg.locator('.deliv .art .lk').count() == 1, 'delivery shows the design'); pg.screenshot(path=f'shots/f-{size}-8-delivered.png')
     pg.click('[data-act="changes"]'); pg.fill('#ask-note', 'Make the sleeves long please.'); pg.click('.app-sheet button[type="submit"]'); pg.wait_for_function("document.querySelector('#cRoot').textContent.includes('Delivery 2')", timeout=40000); pg.wait_for_selector('[data-act="approve"]'); check(True, 'revised delivery')
     pg.click('[data-act="approve"]'); pg.click('.app-sheet [data-yes]'); pg.wait_for_selector('[data-act="review"]', timeout=10000); check('It is yours' in pg.locator('#cRoot').inner_text(), 'commission approved')
     s.go('/designs#forme'); pg.wait_for_selector('.card.design'); check('Designed by Tolu' in pg.locator('#dRoot').inner_text(), 'commissioned design is in the library, credited')

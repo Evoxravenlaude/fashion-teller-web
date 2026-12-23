@@ -1,4 +1,4 @@
-"""The two opening screens and the bag: looking along the rail, taking a piece down, turning it, bagging it, hanging it
+"""The opening picture, the rail, the walk and the bag: the three looks of the opening picture; looking along the rail, taking a piece down, turning it, bagging it, hanging it
 back; walking through the looks; the bag drawer; and sending the bag to tailors.   python3 rail.py [desktop|phone]"""
 import sys
 from e2e_lib import *
@@ -10,6 +10,12 @@ def check(ok, label):
 RAIL = "document.getElementById('rail').stage.api"; WALK = "document.getElementById('walk').stage.api"
 with sync_playwright() as p:
     s = Session(p, size); pg = s.go('/', 2200); W, H = SIZES[size][:2]; bag = lambda: int(pg.inner_text('#bagBtn b'))
+    # the opening picture comes first, the rail second, the walk third
+    order = pg.evaluate("() => [...document.querySelectorAll('main > section')].slice(0, 3).map(x => x.id || x.className.split(' ')[0])"); check(order == ['hero', 'rail', 'walk'] or [o.replace('home', 'hero') for o in order] == ['hero', 'rail', 'walk'], f'the page opens on the picture, then the rail, then the walk ({order})')
+    check(pg.locator('h1').count() == 1 and pg.evaluate("() => document.querySelector('h1').getBoundingClientRect().top") < H * 1.2, 'with the headline on the first screen')
+    check(pg.locator('#heroDots button').count() == 3 and pg.evaluate("() => { const im = document.querySelector('.hs-model'); return !!im && im.complete && im.naturalWidth > 300 }"), 'a person in our clothes, and two more to look at')
+    n0 = pg.inner_text('#demoName'); pg.locator('#heroDots button').nth(1).click(); pg.wait_for_function("n => { const t = document.querySelector('#demoName').textContent.trim(); return t && t !== n }", arg=n0.strip(), timeout=9000); check(pg.get_attribute('#heroDots button:nth-child(2)', 'aria-pressed') == 'true' and 'template=' in pg.get_attribute('#demoName', 'href'), 'the second look comes up, and its name opens it in the studio')
+    pg.evaluate("() => document.getElementById('rail').scrollIntoView({ behavior: 'instant' })"); pg.wait_for_timeout(1200)
     hits = pg.locator('.rail-hit'); n = hits.count(); check(n == 14, f'14 pieces on the rail ({n})')
     check(pg.evaluate("() => FTPieces.list.every(p => FT_RAIL.pieces[p.id]) && FTPieces.looks.every(l => FT_RAIL.looks[l.id])"), 'every piece and look has its pictures')
     check(pg.evaluate("() => FTPieces.list.every(p => p.price === FTEngine.price(p.spec, {}).price && p.price > 0)"), 'prices come from the engine')

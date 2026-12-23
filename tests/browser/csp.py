@@ -20,6 +20,11 @@ with sync_playwright() as p:
     ok3d = s.page.evaluate("!!document.querySelector('#stTurn canvas')")
     for v in s.page.evaluate('window.__csp || []'): seen.setdefault(v, 'studio 3d')
     visit(f'/studio?design={did}&step=4', 'customer', 1500)
+    # a design nobody has photographed gets its picture from the 3D viewer (?shots=1: also without a graphics chip); fetching a data: address would be refused here
+    s.ctx.add_init_script("try{localStorage.setItem('ft.quality','full')}catch(e){}"); s.go('/designs?shots=1', 1500)
+    try: s.page.wait_for_function("() => document.querySelector('.card .lk:not(.wait) img')", timeout=60000); shot = True
+    except Exception: shot = False
+    for v in s.page.evaluate('window.__csp || []'): seen.setdefault(v, 'picture from the viewer')
     s.go('/'); s.js("await FTApi.logout()")
     for who in ('designer', 'tailor', 'admin'):
         s.login(who)
@@ -29,4 +34,4 @@ with sync_playwright() as p:
     s.close()
 for v, where in seen.items(): print('CSP', v, '|', where)
 for e in errs[:8]: print('console', e[:200])
-print('3d canvas under CSP:', ok3d, '| violations:', len(seen))
+print('3d canvas under CSP:', ok3d, '| picture from the viewer:', shot, '| violations:', len(seen))

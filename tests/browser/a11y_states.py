@@ -4,7 +4,7 @@ from playwright.sync_api import sync_playwright
 from e2e_lib import *
 import os
 AXE = pathlib.Path(os.environ.get('AXE_JS') or 'node_modules/axe-core/axe.min.js').read_text()     # npm install axe-core (in tests/browser)
-RUN = """async () => { const r = await axe.run(document, { runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'best-practice'] }, resultTypes: ['violations'] });
+RUN = """async () => { const r = await (document.querySelectorAll('.rv,.in,.rv *').forEach(e => { e.style.transition = 'none'; e.style.animation = 'none'; }), axe).run(document, { runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'best-practice'] }, resultTypes: ['violations'] });
   return r.violations.map(v => ({ id: v.id, impact: v.impact, help: v.help, nodes: v.nodes.slice(0, 4).map(n => ({ t: n.target.join(' '), h: n.html.slice(0, 150), s: (n.any[0] || n.all[0] || n.none[0] || {}).message || '' })) })); }"""
 size = sys.argv[1] if len(sys.argv) > 1 else 'phone'
 total = 0

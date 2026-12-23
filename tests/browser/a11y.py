@@ -11,7 +11,7 @@ IN = {'customer': ['/studio', '/designs', '/designs#published', '/designs#forme'
 size = sys.argv[1] if len(sys.argv) > 1 else 'phone'
 only = sys.argv[2] if len(sys.argv) > 2 else None
 tally = {}
-RUN = """async () => { const r = await axe.run(document, { runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'best-practice'] }, resultTypes: ['violations'] });
+RUN = """async () => { const r = await (document.querySelectorAll('.rv,.in,.rv *').forEach(e => { e.style.transition = 'none'; e.style.animation = 'none'; }), axe).run(document, { runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'best-practice'] }, resultTypes: ['violations'] });
   return r.violations.map(v => ({ id: v.id, impact: v.impact, help: v.help, n: v.nodes.length, nodes: v.nodes.slice(0, 4).map(n => ({ t: n.target.join(' '), h: n.html.slice(0, 140), s: (n.any[0] || n.all[0] || n.none[0] || {}).message || '' })) })); }"""
 with sync_playwright() as p:
     s = Session(p, size, gl=False)

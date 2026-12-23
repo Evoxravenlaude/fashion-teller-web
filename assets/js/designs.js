@@ -32,7 +32,7 @@
         return;
       }
       root.innerHTML = `<div class="cards">${list.map(d => { const v = App.version(d); return `<article class="card design" data-id="${esc(d.id)}">
-          <a class="card-link" href="/design?id=${enc(d.id)}" aria-label="Open ${esc(d.title)}"><div class="thumb">${App.art(v.spec)}</div></a>
+          <a class="card-link" href="/design?id=${enc(d.id)}" aria-label="Open ${esc(d.title)}"><div class="thumb${d.versions.length > 1 ? ' has-fan' : ''}">${d.versions.length > 1 ? window.FTCraft.fan(d.versions.filter(x => x.n !== v.n).slice(-2).concat(v).map(x => x.spec)) : App.art(v.spec)}</div></a>
           <div class="card-body">
             <div class="card-top"><h3>${esc(d.title)}</h3>${d.published ? App.badge('published') : App.badge(d.status)}</div>
             ${d.credit && d.credit.id !== u.id ? `<p class="muted small">${d.remixOf ? 'Remixed from' : 'Designed by'} ${esc(d.credit.name)}</p>` : ''}

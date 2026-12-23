@@ -3,13 +3,13 @@
   document.addEventListener('DOMContentLoaded', () => {
     const { $, $$ } = FT, A = window.FTApi, App = window.FTApp;
     const root = $('#pRoot'), SPECS = ['Kaftans', 'Agbada', 'Dresses', 'Suits', 'Shirts', 'Bridal', 'Embroidery'];
-    const st = { q: '', specialty: '', open: false }; let token = 0;
+    const st = { q: '', specialty: '', open: false }; let token = 0, work = null;
     $('#pSpec').innerHTML = `<button class="chip" type="button" data-s="" aria-pressed="true">Everyone</button>${SPECS.map(s => `<button class="chip" type="button" data-s="${s}" aria-pressed="false">${s}</button>`).join('')}<button class="chip" type="button" data-open aria-pressed="false">Open to commissions</button>`;
     async function load() {
       const my = ++token; let list;
-      try { list = await A.listDesigners(st); } catch (e) { root.innerHTML = `<p class="err">${FT.esc(e.message)}</p>`; return; }
+      try { list = await A.listDesigners(st); work = work || (await App.workOf()); } catch (e) { root.innerHTML = `<p class="err">${FT.esc(e.message)}</p>`; return; }
       if (my !== token) return;
-      root.innerHTML = list.length ? `<div class="pgrid">${list.map(App.pcard).join('')}</div>` : App.empty(App.ICON.people, 'No designers match', 'Try another style, or clear the search.');
+      root.innerHTML = list.length ? `<div class="pgrid">${list.map(p => App.pcard(p, work[p.id])).join('')}</div>` : App.empty(App.ICON.people, 'No designers match', 'Try another style, or clear the search.');
       const me = A.me(); $('#becomeBtn').textContent = me?.designer ? 'Edit my designer profile' : 'Become a designer'; $('#becomeBtn').hidden = !!me && me.role !== 'customer';
     }
     $('#pSpec').addEventListener('click', e => {

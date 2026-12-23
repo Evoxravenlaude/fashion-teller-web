@@ -19,7 +19,7 @@
     /* confirm an email address */
     if (qs.has('verify')) {
       card.innerHTML = '<div class="signed"><div class="loading"><span class="spin"></span></div></div>';
-      try { const r = await A.verifyEmail(qs.get('verify')); const u = A.me(); card.innerHTML = `<div class="signed"><h2 class="h3">Email confirmed</h2><p class="muted">${esc(r.email || '')} is now confirmed. Thank you.</p><div class="row-btns"><a class="btn gold" href="${u ? home(u) : '/signin'}">${u ? 'Continue' : 'Sign in'}</a></div></div>`; }
+      try { const r = await A.verifyEmail(qs.get('verify')); const u = A.me(); card.innerHTML = `<div class="signed">${window.FTCraft.check('gold')}<h2 class="h3">Email confirmed</h2><p class="muted">${esc(r.email || '')} is now confirmed. Thank you.</p><div class="row-btns"><a class="btn gold" href="${u ? home(u) : '/signin'}">${u ? 'Continue' : 'Sign in'}</a></div></div>`; }
       catch (x) { card.innerHTML = `<div class="signed"><h2 class="h3">That link did not work</h2><p class="muted">${esc(x.message)}</p><div class="row-btns"><a class="btn gold" href="${A.me() ? '/account' : '/signin'}">${A.me() ? 'Go to your account' : 'Sign in'}</a></div></div>`; }
       return;
     }

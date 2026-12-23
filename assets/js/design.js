@@ -16,7 +16,7 @@
     async function stage() {
       const el = $('#rmView'); if (!el) return;
       viewer?.dispose?.(); viewer = null; el.className = ''; el.innerHTML = '';
-      if (mode === 'flat') { el.className = 'v3d is-flat'; el.innerHTML = `<div class="v3d-flat">${App.art(V().spec, { view: flatView, bg: false })}</div>`; bar(); return; }
+      if (mode === 'flat') { el.className = 'v3d is-flat'; el.innerHTML = `<div class="v3d-flat">${App.flat(V().spec, { view: flatView, bg: false })}</div>`; bar(); return; }
       viewer = await App.viewer(el, V().spec); if (viewer.flat) mode = 'flat';
       bar();
     }
@@ -78,7 +78,7 @@
         { name: 'tags', label: 'Tags', optional: true, max: 120, value: d.tags.join(', '), placeholder: 'wedding, agbada, gold', hint: 'Up to six, separated by commas.' },
         { name: 'allowRemix', label: 'Remixing', type: 'select', value: d.allowRemix ? '1' : '', options: [['1', 'Let others remix it (you stay credited)'], ['', 'View only']] },
       ], { ok: d.published ? 'Save' : 'Publish', submit: x => A.publishDesign(d.id, { caption: x.caption, tags: x.tags, allowRemix: !!x.allowRemix }) });
-      if (!out?.id) return; const first = !d.published; d = out; renderOwner(); FT.toast(first ? 'Published. It is on Discover now.' : 'Saved'); if (out.reward) document.dispatchEvent(new CustomEvent('ft:game'));
+      if (!out?.id) return; const first = !d.published; d = out; renderOwner(); FT.toast(first ? 'Published. It is on Discover now.' : 'Saved', { ok: true }); if (first) window.FTCraft.burst($('[data-act="publish"],[data-act="unpublish"]') || null, { count: 120 }); if (out.reward) document.dispatchEvent(new CustomEvent('ft:game'));
     }
 
     /* ───── public / shared ───── */

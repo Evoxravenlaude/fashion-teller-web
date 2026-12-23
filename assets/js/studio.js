@@ -10,7 +10,7 @@
   document.addEventListener('DOMContentLoaded', () => {
     const { $, $$, reduced } = FT, A = window.FTApi, App = window.FTApp, Acc = window.FTAccount, E = window.FTEngine, C = window.FT_CONFIG || {};
     const KEY = 'ft.studio', DRAFT = 'ft.draft';
-    const fresh = () => ({ step: 1, tab: 'templates', view: 'flat', tplFilter: 'all', designId: null, baseN: null, sort: 'match', quoteId: null, picked: false, orderId: null, plan: 'full', method: 'card', measurementId: null, notes: '', deadline: '', requested: false, brush: { c: '#D4AF37', w: 8, m: true } });
+    const fresh = () => ({ step: 1, tab: 'templates', view: window.FTLooks.able ? '3d' : 'flat', tplFilter: 'all', designId: null, baseN: null, sort: 'match', quoteId: null, picked: false, orderId: null, plan: 'full', method: 'card', measurementId: null, notes: '', deadline: '', requested: false, brush: { c: '#D4AF37', w: 8, m: true } });
     let S = (() => { try { return { ...fresh(), ...JSON.parse(sessionStorage.getItem(KEY)) }; } catch { return fresh(); } })();
     const save = () => { try { sessionStorage.setItem(KEY, JSON.stringify(S)); } catch {} };
     let design = null, quotes = [], order = null, measurements = [], busy = null, poll = null, thread = null, quotesLoading = false, lastQuoteCount = -1;
@@ -20,11 +20,11 @@
     const persistDraft = () => { try { localStorage.setItem(DRAFT, JSON.stringify({ spec: draft, designId: design?.id || null, baseN: S.baseN, dirty })); } catch {} };
 
     const qs = new URLSearchParams(location.search);
-    const handed = qs.get('prompt'), openDesign = qs.get('design'), openOrder = qs.get('order'), wantPay = qs.get('pay') === '1', openTpl = qs.get('template'), wantChallenge = qs.get('challenge') === '1', openStep = Math.min(4, Math.max(0, +qs.get('step') || 0));
+    const handed = qs.get('prompt'), openDesign = qs.get('design'), openOrder = qs.get('order'), wantPay = qs.get('pay') === '1', openTpl = qs.get('template'), wantNew = qs.get('new') === '1', wantChallenge = qs.get('challenge') === '1', openStep = Math.min(4, Math.max(0, +qs.get('step') || 0));
     if (openDesign) { S = { ...fresh(), designId: openDesign, step: openStep || 1, requested: openStep >= 4 }; save(); }
     if (openOrder) { S = { ...fresh(), orderId: openOrder, step: 6 }; save(); }
-    if (handed || openTpl) { S = { ...fresh() }; save(); }
-    if (handed || openDesign || openOrder || openTpl || wantChallenge) history.replaceState(null, '', location.pathname);
+    if (handed || openTpl || wantNew) { S = { ...fresh() }; save(); }
+    if (handed || openDesign || openOrder || openTpl || wantChallenge || wantNew) history.replaceState(null, '', location.pathname);
 
     const stage = $('#stage'), art = $('#stArt'), canvas = $('#stThread');
     const approved = () => !!order && order.status !== 'awaiting_payment' && order.status !== 'cancelled';
@@ -54,7 +54,7 @@
       stage.classList.toggle('drawing', stageMode === 'edit' && S.step === 1 && S.tab === 'sketch');
       if (stageMode === 'edit') art.innerHTML = E.render(draft, { id: 'st', live: true });
       else if (stageMode === '3d') show3d();
-      const est = E.estimate(draft); $('#stEst').innerHTML = `<small>Likely cost to make</small><b>${FT.money(est.low, { compact: true })} – ${FT.money(est.high, { compact: true })} · ${est.daysLow}–${est.daysHigh} days</b>`;
+      const est = E.estimate(draft); $('#stEst').innerHTML = `<small>Likely cost to make</small><b>${window.FTCraft.num('est', `${FT.money(est.low, { compact: true })} – ${FT.money(est.high, { compact: true })}`)} · ${est.daysLow}–${est.daysHigh} days</b>`;
       $('#stNext').innerHTML = design ? `<a href="/design?id=${encodeURIComponent(design.id)}" title="Versions, sharing, publishing and the tailor’s spec sheet">${App.ICON.cube}Design room</a>` : '';
       const v = design && design.versions.find(x => x.n === S.baseN);
       $('#stVerLbl').textContent = design ? (dirty ? 'Editing' : 'Version') : dirty || !draft?.template ? 'New design' : 'Template';
@@ -106,7 +106,7 @@
 
     /* ═════════ builder ═════════ */
     const body = $('#bldBody');
-    const tile = (spec, label, on, crop, data) => `<button type="button" class="tile${on ? ' on' : ''}" aria-pressed="${!!on}" ${data}><span class="tile-art">${E.render(spec, { id: 'tl' + Math.random().toString(36).slice(2, 7), viewBox: crop, sketch: false })}</span><span class="tile-l">${FT.esc(label)}</span></button>`;
+    const tile = (spec, label, on, crop, data) => `<button type="button" class="tile${on ? ' on' : ''}" aria-pressed="${!!on}" ${data}><span class="tile-art">${App.art(spec, { crop })}</span><span class="tile-l">${FT.esc(label)}</span></button>`;
     const sw = (hex, on, data, label) => `<button type="button" class="swatch${on ? ' on' : ''}" style="--c:${hex}" aria-label="${FT.esc(label || E.colorName(hex))}" aria-pressed="${!!on}" ${data}></button>`;
     const toggle = (key, label, on) => `<button type="button" class="tgl" role="switch" aria-checked="${!!on}" data-toggle="${key}"><i></i>${label}</button>`;
     const seg = (key, opts, cur) => `<div class="seg sm segpick" data-seg="${key}">${opts.map(([v, l]) => `<button type="button" data-v="${v}" aria-pressed="${String(cur) === String(v)}">${l}</button>`).join('')}</div>`;
@@ -127,7 +127,7 @@
         h = `<p class="bld-hint">Switching style keeps your colours, fabric and sketch.</p><div class="tiles">${E.OPTIONS.garment.map(([v, l]) => tile(E.switchGarment(d, v), l, d.garment === v, E.CROP.garment, `data-garment="${v}"`)).join('')}</div>`;
       } else if (t === 'colours') {
         const pals = E.palettes(d.garment, d.fabric), cur = pals.find(p => p.id === d.palette) || pals[0];
-        h = `<p class="bld-hint">Palettes picked for ${FT.esc((l => l + (l.endsWith('s') ? 'es' : 's'))(E.vocab.GARMENTS[d.garment].label.toLowerCase()))} in ${FT.esc(E.vocab.FABRICS[d.fabric]?.label || d.fabric)}.</p>
+        h = `<p class="bld-hint">Palettes picked for ${FT.esc({ dress: 'dresses', tee: 'T-shirts', joggers: 'joggers', trousers: 'trousers', twopiece: 'blouse and wrapper sets', aodai: 'áo dài' }[d.garment] || E.vocab.GARMENTS[d.garment].label.toLowerCase() + 's')} in ${FT.esc(E.vocab.FABRICS[d.fabric]?.label || d.fabric)}.</p>
           <div class="chips">${pals.map(p => `<button class="chip pal" type="button" data-pal="${p.id}" aria-pressed="${p.id === cur.id}"><span class="dots">${p.base.slice(0, 4).map(c => `<i style="background:${c}"></i>`).join('')}</span>${FT.esc(p.name)}</button>`).join('')}</div>
           <div class="grp"><span>Main colour</span><div class="swatches">${cur.base.map(c => sw(c, sameHex(d.color, c), `data-color="${c}"`)).join('')}<label class="swatch custom" title="Your own colour"><input type="color" data-custom="color" value="${E.colorHex(d.color)}" aria-label="Custom main colour"></label></div></div>
           <div class="grp"><span>Accent (embroidery, trims, buttons)</span><div class="swatches">${cur.accents.map(c => sw(c, sameHex(d.accent, c), `data-accent="${c}"`)).join('')}<label class="swatch custom" title="Your own accent"><input type="color" data-custom="accent" value="${E.accentHex(d.accent)}" aria-label="Custom accent colour"></label></div></div>`;
@@ -148,7 +148,7 @@
           ${d.embroidery !== 'none' ? `<div class="grp"><span>Weight</span>${seg('density', [[1, 'Light'], [2, 'Medium'], [3, 'Heavy']], d.density)}</div><div class="grp"><span>Thread colour</span><div class="swatches">${(E.palettes(d.garment, d.fabric)[0].accents).map(c => sw(c, sameHex(d.accent, c), `data-accent="${c}"`)).join('')}</div></div>` : ''}`;
       } else if (t === 'details') {
         const can = O.detailsFor[d.garment];
-        h = `${can.length ? `<div class="tgls">${[['pockets', 'Pockets'], ['buttons', 'Buttons'], ['belt', 'Belt']].filter(([k]) => can.includes(k)).map(([k, l]) => toggle(k, l, d[k])).join('')}</div>` : `<p class="bld-hint">${FT.esc(E.vocab.GARMENTS[d.garment].label)} sets come complete. Add anything special as a note for the tailor.</p>`}
+        h = `${can.length ? `<div class="tgls">${[['pockets', 'Pockets'], ['buttons', 'Buttons'], ['belt', 'Belt'], ['corset', 'Boned bodice'], ['contrast', 'Sleeves in the accent colour'], ['matching', 'Matching trousers']].filter(([k]) => can.includes(k)).map(([k, l]) => toggle(k, l, d[k])).join('')}</div>` : `<p class="bld-hint">${FT.esc(E.vocab.GARMENTS[d.garment].label)} sets come complete. Add anything special as a note for the tailor.</p>`}
           <div class="grp"><label for="tnote"><span>Note for the tailor</span></label><div class="notein"><input id="tnote" maxlength="120" placeholder="e.g. hidden zip at the back, lining in cream"><button class="btn ghost sm" type="button" id="addNote">Add</button></div>${(d.notes || []).length ? `<ul class="notes">${d.notes.map((n, i) => `<li>${FT.esc(n)}<button type="button" data-rmnote="${i}" aria-label="Remove note">×</button></li>`).join('')}</ul>` : ''}</div>`;
       } else if (t === 'sketch') {
         const pal = E.palettes(d.garment, d.fabric)[0], cols = [...new Set([...pal.accents, '#FFFFFF', '#16181C', E.accentHex(d.accent)])];
@@ -204,7 +204,7 @@
       $('[data-c]', s).addEventListener('click', App.closeSheet);
       $('[data-go]', s).addEventListener('click', async () => {
         const text = ta.value.trim(); if (!text) { ta.focus(); return; }
-        App.closeSheet(); const spec = { ...E.parse(text, { garment: draft.garment }), sketch: draft.sketch || [], template: null };
+        App.closeSheet(); const spec = { ...E.parse(text, { garment: draft.garment }), sketch: draft.sketch || [] };
         genUI(true); await stitch(1400, ['Reading your description', 'Choosing the parts', 'Setting colours'], E.stitches(spec)); genUI(false); fadeThread();
         setDraft(spec); FT.toast('Built from your description. Tweak anything.');
       });
@@ -225,7 +225,7 @@
       renderNexts();
       $('#undoBtn').disabled = !undo.length; $('#redoBtn').disabled = !redo.length;
       const sb = $('#saveBtn'); sb.disabled = busy === 'save' || (!dirty && !!design);
-      sb.innerHTML = busy === 'save' ? '<span class="spin"></span>Saving' : !design ? 'Save design' : dirty ? `Save v${Math.max(...design.versions.map(v => v.n)) + 1}` : 'Saved';
+      window.FTCraft.swap(sb, busy === 'save' ? '<span class="spin"></span>Saving' : !design ? 'Save design' : dirty ? `Save v${Math.max(...design.versions.map(v => v.n)) + 1}` : 'Saved');
     }
     async function saveDesign({ quiet = false } = {}) {
       if (busy) return false;
@@ -242,7 +242,7 @@
         } else res = await A.saveVersion(design.id, draft, '', S.baseN);
         design = res; S.designId = design.id; S.baseN = design.current; dirty = false; save(); persistDraft();
         const badge = $('#stBadge'); badge.classList.remove('bump'); void badge.offsetWidth; badge.classList.add('bump');
-        if (res.reward) showReward(res.reward); else if (!quiet) FT.toast(`Saved v${design.current}`);
+        if (res.reward) showReward(res.reward); else if (!quiet) FT.toast(`Saved v${design.current}`, { ok: true });
         refreshGame();
         return true;
       } catch (e) { $('#err1').textContent = e.message; if (!quiet) FT.toast(e.message); return false; }
@@ -297,7 +297,7 @@
       $('#toneGrp').hidden = viewer.flat; $('#snapBtn').hidden = viewer.flat;
       if (viewer.flat) $('#v3dNote').textContent = 'This device cannot draw 3D, so here are the flat front and back views. The tailor works from the same pattern.';
       { const f = draft ? E.formOf(draft) : 'man'; $$('#formSeg [data-form]').forEach(b => b.setAttribute('aria-pressed', b.dataset.form === f)); }
-      $('#tones').innerHTML = viewer.tones.map((t, i) => `<button type="button" class="swatch${i === viewer.tone ? ' on' : ''}" style="--c:${t[1]}" data-tone="${i}" aria-label="${t[0]} mannequin" aria-pressed="${i === viewer.tone}"></button>`).join('');
+      $('#tones').innerHTML = viewer.tones.map((t, i) => `<button type="button" class="swatch${i === viewer.tone ? ' on' : ''}" style="--c:${t[1]}" data-tone="${i}" aria-label="${t[0]} skin" aria-pressed="${i === viewer.tone}"></button>`).join('');
     }
     bar.addEventListener('click', e => { const b = e.target.closest('button'); if (!b || !viewer) return; if (b.dataset.face) { flatView = b.dataset.face === 'back' ? 'back' : 'front'; viewer.face(b.dataset.face); } else viewer.spin(); renderV3d(); });
     $('#tones').addEventListener('click', e => { const b = e.target.closest('[data-tone]'); if (!b || !viewer) return; viewer.setTone(+b.dataset.tone); renderV3d(); });
@@ -307,7 +307,7 @@
     $('#snapBtn').addEventListener('click', () => {
       const url = viewer?.snapshot?.(); if (!url) return;
       const c = document.createElement('canvas'), img = new Image();
-      img.onload = () => { c.width = img.width; c.height = img.height; const x = c.getContext('2d'), g = x.createRadialGradient(c.width / 2, c.height * 0.2, 10, c.width / 2, c.height * 0.4, c.height); g.addColorStop(0, '#1B2757'); g.addColorStop(1, '#0A1128'); x.fillStyle = g; x.fillRect(0, 0, c.width, c.height); x.drawImage(img, 0, 0); x.font = `600 ${Math.round(c.width / 34)}px Jost, sans-serif`; x.fillStyle = 'rgba(255,255,255,.8)'; x.fillText('FASHION TELLER', c.width * 0.04, c.height * 0.97);
+      img.onload = () => { c.width = img.width; c.height = img.height; const x = c.getContext('2d'), g = x.createRadialGradient(c.width / 2, c.height * 0.2, 10, c.width / 2, c.height * 0.4, c.height); g.addColorStop(0, '#F1EFEC'); g.addColorStop(0.6, '#DEDBD6'); g.addColorStop(1, '#C5C1BA'); x.fillStyle = g; x.fillRect(0, 0, c.width, c.height); x.drawImage(img, 0, 0); x.font = `600 ${Math.round(c.width / 34)}px Jost, sans-serif`; x.fillStyle = 'rgba(34,37,42,.72)'; x.fillText('FASHION TELLER', c.width * 0.04, c.height * 0.97);
         c.toBlob(async blob => { if (!blob) return; const file = new File([blob], 'fashion-teller-design.png', { type: 'image/png' }); if (navigator.canShare?.({ files: [file] })) { try { await navigator.share({ files: [file], title: design?.title || 'My design' }); return; } catch {} } const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = file.name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); FT.toast('Picture saved to your device'); }, 'image/png'); };
       img.src = url;
     });
@@ -320,7 +320,7 @@
     function renderVersions() {
       const g = $('#vgrid');
       if (!design) { g.innerHTML = '<li class="muted small">Save your design to start keeping versions. Every save is a new version you can go back to.</li>'; return; }
-      g.innerHTML = [...design.versions].reverse().map(v => `<li><button type="button" class="vcard${v.n === S.baseN ? ' on' : ''}" data-vn="${v.n}"><span class="tile-art">${E.render(v.spec, { id: 'vg' + v.n, viewBox: E.CROP.template })}</span><span><b>v${v.n}</b> ${FT.esc(v.instruction || '')}<small>${App.ago(v.createdAt)}</small></span></button></li>`).join('');
+      g.innerHTML = [...design.versions].reverse().map(v => `<li><button type="button" class="vcard${v.n === S.baseN ? ' on' : ''}" data-vn="${v.n}"><span class="tile-art">${App.art(v.spec, { crop: 'template' })}</span><span><b>v${v.n}</b> ${FT.esc(v.instruction || '')}<small>${App.ago(v.createdAt)}</small></span></button></li>`).join('');
     }
     $('#vgrid').addEventListener('click', e => { const b = e.target.closest('[data-vn]'); if (!b) return; const v = design.versions.find(x => x.n === +b.dataset.vn); S.baseN = v.n; save(); setDraft(v.spec, { dirty: false }); renderVersions(); FT.toast(`Showing v${v.n}`); });
     $('#backToDesign').addEventListener('click', () => go(1));
@@ -457,8 +457,8 @@
         if (S.method === 'paystack') result = await paystack(amount, kind);
         else if (S.method === 'card') result = await A.pay(order.id, { method: 'card', kind, card: { name: $('#cardName').value, number: cardNum.value, expiry: cardExp.value, cvv: $('#cardCvv').value } });
         else result = await A.pay(order.id, { method: 'transfer', kind });
-        order = result.order; save(); burst(); if (result.reward) showReward(result.reward);
-        FT.toast(kind === 'balance' ? 'Balance paid. Thank you.' : `Payment received. ${order.vendor?.name || 'Your tailor'} is starting.`);
+        order = result.order; save(); burst(); $('#payTick').innerHTML = window.FTCraft.check('gold'); if (result.reward) showReward(result.reward);
+        FT.toast(kind === 'balance' ? 'Balance paid. Thank you.' : `Payment received. ${order.vendor?.name || 'Your tailor'} is starting.`, { ok: true });
         $('#cardCvv').value = '';
         setTimeout(() => go(6, { force: true }), 700);
       } catch (e) { err.textContent = e.message || 'The payment did not go through.'; }
@@ -476,7 +476,7 @@
       });
     }
     function burst() {
-      if (reduced) return;
+      if (reduced) return; window.FTCraft.burst([$('#payBtn'), $('#saveBtn')].find(b => b && b.offsetWidth) || null);
       const paths = Array.from({ length: 14 }, (_, i) => { const a = (i / 14) * Math.PI * 2; return [[0.5 + Math.cos(a) * 0.06, 0.42 + Math.sin(a) * 0.04], [0.5 + Math.cos(a) * 0.42, 0.42 + Math.sin(a) * 0.28]]; });
       thread?.clear(); canvas.classList.remove('fade'); thread = FT.thread(canvas, { paths, duration: 900, width: 1.4 }); thread.done.then(() => setTimeout(fadeThread, 300));
     }
@@ -539,7 +539,7 @@
       const q = curQuote(); const drawer = $('#drawer');
       drawer.hidden = S.step !== 4 || !design;
       $('#priceNote').textContent = q ? `${q.vendor.name}, ${q.deliveryDays} days` : quotes.length ? 'Choose a tailor' : 'Waiting for quotes';
-      $('#price').textContent = q ? FT.money(q.price) : '—';
+      window.FTCraft.digits($('#price'), q ? FT.money(q.price) : '—');
       const cta = $('#ctaBtn'); cta.disabled = !q || !!busy; $('#ctaIcon').style.display = busy === 'approve' ? 'none' : '';
       $('#ctaText').textContent = busy === 'approve' ? 'Creating your order' : 'Approve design & continue to payment';
       if (busy === 'approve' && !$('#ctaBtn .spin')) cta.insertAdjacentHTML('afterbegin', '<span class="spin"></span>'); if (busy !== 'approve') $('#ctaBtn .spin')?.remove();
@@ -565,9 +565,9 @@
       let seed = null;
       if (S.designId && !design) { try { design = await A.getDesign(S.designId); } catch { design = null; S.designId = null; S.requested = false; } }
       if (design && design.view && design.view !== 'owner') { seed = App.version(design).spec; design = null; S.designId = null; S.requested = false; }
-      let stored = null; try { stored = JSON.parse(localStorage.getItem(DRAFT)); } catch {}
+      let stored = null; if (!wantNew) try { stored = JSON.parse(localStorage.getItem(DRAFT)); } catch {}
       if (openTpl && E.template(openTpl)) { design = null; S.designId = null; draft = clone(E.template(openTpl).spec); dirty = true; }
-      else if (handed) { design = null; S.designId = null; draft = { ...E.parse(handed), template: null }; dirty = true; }
+      else if (handed) { design = null; S.designId = null; draft = E.parse(handed); dirty = true; }
       else if (design) {
         if (order) S.baseN = order.versionN; if (!S.baseN || !design.versions.some(v => v.n === S.baseN)) S.baseN = design.current;
         const useStored = stored && stored.designId === design.id && stored.dirty && !openDesign && !order;

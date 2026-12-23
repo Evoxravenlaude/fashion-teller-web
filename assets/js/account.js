@@ -29,8 +29,10 @@
     App.avatar = (v, size = 40) => `<span class="vav" style="--h:${Number(v?.hue ?? 40) || 0};width:${size}px;height:${size}px;font-size:${Math.round(size * 0.4)}px" aria-hidden="true">${esc((v?.name || '?').split(/\s+/).slice(0, 2).map(w => w[0] || '').join('').toUpperCase())}</span>`;
     App.version = (d, n) => d.versions.find(v => v.n === (n ?? d.current)) || d.versions[d.versions.length - 1];
     let artSeq = 0;
-    /** A flat drawing of a design. crop is one of FTEngine.CROP's keys. */
-    App.art = (spec, { crop = null, view = 'front', bg = true } = {}) => E.render(spec, { id: 'a' + (artSeq++).toString(36), view, bg, sketch: true, ...(crop ? { viewBox: E.CROP[crop] || crop } : {}) });
+    /** A design as it is shown everywhere outside the 3D view: its photograph (looks.js). crop is one of FTEngine.CROP's keys. */
+    App.art = (spec, opt = {}) => window.FTLooks.html(spec, opt);
+    /** The flat drawing, as a pattern cutter would have it. */
+    App.flat = (spec, { crop = null, view = 'front', bg = true } = {}) => E.render(spec, { id: 'a' + (artSeq++).toString(36), view, bg, sketch: true, ...(crop ? { viewBox: E.CROP[crop] || crop } : {}) });
     App.thumb = (design, cls = 'thumb') => `<div class="${cls}">${App.art(App.version(design).spec)}</div>`;
     App.units = m => (m.unit === 'in' ? 'in' : 'cm');
     App.stars = (n, size = 14) => { const v = Math.max(0, Math.min(5, Number(n) || 0)); return `<span class="stars" style="--v:${v};--s:${size}px" role="img" aria-label="${v.toFixed(1)} out of 5"></span>`; };
@@ -174,8 +176,10 @@
       const flat = () => { el.classList.add('is-flat'); el.innerHTML = `<div class="v3d-flat">${App.art(s, { view: cur, bg: false })}</div>`; };
       const fallback = { flat: true, setSpec(n) { s = n; flat(); return Promise.resolve(); }, face(v) { cur = v === 'back' ? 'back' : 'front'; flat(); }, spin: () => false, spinning: false, zoom() {}, setTone() {}, tones: [], tone: 0, snapshot: () => null, resize() {}, dispose() {} };
       if (!(await App.load3d()) || !window.FT3D.supported()) { flat(); return fallback; }
-      el.insertAdjacentHTML('beforeend', '<div class="v3d-load"><span class="spin"></span><span>Building it in 3D</span></div>');
-      try { const v = await window.FT3D.mount(el, { spin: !!opt.spin, yaw: opt.yaw }); await v.setSpec(s); $('.v3d-load', el)?.remove(); el.addEventListener('v3d:error', () => { v.dispose(); flat(); Object.assign(v, fallback); }, { once: true }); return v; }
+      const photo = window.FTLooks.photo(s); /* the photograph stands in until the 3D one is dressed */
+      el.insertAdjacentHTML('beforeend', `<div class="v3d-load${photo ? ' pic' : ''}">${photo ? `<img src="${photo}" alt="" width="720" height="1080">` : ''}<span class="v3d-say"><span class="spin"></span><span>Building it in 3D</span></span></div>`);
+      const ready = () => { const l = $('.v3d-load', el); if (!l) return; if (!photo || FT.reduced) return l.remove(); l.classList.add('off'); setTimeout(() => l.remove(), 420); };
+      try { const v = await window.FT3D.mount(el, { spin: !!opt.spin, yaw: opt.yaw }); await v.setSpec(s); ready(); el.addEventListener('v3d:error', () => { v.dispose(); flat(); Object.assign(v, fallback); }, { once: true }); return v; }
       catch (e) { console.warn('Fashion Teller: 3D is not available here, showing the flat drawing.', e); $('.v3d-load', el)?.remove(); $('canvas', el)?.remove(); flat(); return fallback; }
     };
 
@@ -191,13 +195,14 @@
       $$('.lz', root).forEach(el => (lazyIO ? lazyIO.observe(el) : fill(el)));
     };
     /** A published design, as shown in Discover, on profiles and on the home page. */
-    App.dcard = (d, { rank = null } = {}) => `<article class="dcard" data-id="${esc(d.id)}">
-      <a class="dcard-art" href="/design?id=${encodeURIComponent(d.id)}" tabindex="-1" aria-hidden="true">${lazyBox(d.spec, 'template')}<span class="dcard-g">${esc(E.vocab.GARMENTS[d.garment]?.label || d.garment)}</span>${rank ? `<span class="dcard-r">#${rank}</span>` : ''}</a>
+    App.dcard = (d, { rank = null, n = 0 } = {}) => `<article class="dcard" data-id="${esc(d.id)}" style="--n:${n}">
+      <div class="dcard-w"><a class="dcard-art" href="/design?id=${encodeURIComponent(d.id)}" tabindex="-1" aria-hidden="true">${lazyBox(d.spec, 'template')}<span class="dcard-g">${esc({ twopiece: 'Two-piece', bomber: 'Bomber' }[d.garment] || E.vocab.GARMENTS[d.garment]?.label || d.garment)}</span>${rank ? `<span class="dcard-r">#${rank}</span>` : ''}</a><button class="more-btn" type="button" data-more="${esc(d.id)}" data-title="${esc(d.title)}" aria-haspopup="menu" aria-expanded="false" aria-label="More for ${esc(d.title)}"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.900"/><circle cx="12" cy="12" r="1.900"/><circle cx="19" cy="12" r="1.900"/></svg></button></div>
       <div class="dcard-t"><h3><a href="/design?id=${encodeURIComponent(d.id)}">${esc(d.title)}</a></h3><button class="likebtn" type="button" data-like="${esc(d.id)}" data-name="${esc(d.title)}" aria-pressed="${!!d.liked}" aria-label="${esc(App.likeLabel(d.title, d.likes))}">${App.ICON.heart}<b>${App.count(d.likes)}</b></button></div>
       <div class="dcard-m">${byline(d.by, 22)}${d.remixes ? `<span class="muted">${App.plural(d.remixes, 'remix', 'remixes')}</span>` : ''}</div>
     </article>`;
     /** A designer, as shown in the directory and on the home page. */
-    App.pcard = p => `<article class="pcard" data-id="${esc(p.id)}">
+    App.pcard = (p, specs = null) => `<article class="pcard" data-id="${esc(p.id)}">
+      ${specs?.length > 1 ? window.FTCraft.fan(specs) : ''}
       <a class="pcard-top" href="/designer?id=${encodeURIComponent(p.id)}">${App.avatar(p, 56)}<span><b>${esc(p.name)}</b><small>@${esc(p.handle)} · ${esc([p.city, p.country].filter(Boolean).join(', '))}</small></span></a>
       <p>${esc(p.bio)}</p>
       <div class="chips">${p.specialties.slice(0, 3).map(s => `<span class="tag">${esc(s)}</span>`).join('')}</div>
@@ -308,6 +313,14 @@
     document.addEventListener('ft:auth', () => { renderNav(); renderStreak(); lastCounts = { notifications: 0, messages: 0 }; refreshCounts(); });
     addEventListener('ft:storage-full', () => FT.toast('This browser’s storage is full. Older activity was trimmed to make room.'));
 
+    /** three recent designs of each designer, for the pictures on their card */
+    App.workOf = async () => { const by = {}; try { const r = await A.discover({ sort: 'trending', limit: 48 }); for (const d of r.items) (by[d.by.id] = by[d.by.id] || []).push(d.spec); } catch {} return by; };
+    /* the three dots on a design */
+    document.addEventListener('click', e => {
+      const b = e.target.closest('[data-more]'); if (!b) return; e.preventDefault(); const id = encodeURIComponent(b.dataset.more), S = window.FTCraft.svg;
+      window.FTCraft.menu(b, [{ label: 'Try it on', href: `/try-on?design=${id}`, icon: S('M12 3a3 3 0 1 1 0 6 3 3 0 0 1 0-6zM6 21v-6a6 6 0 0 1 12 0v6') }, { label: 'See it in 3D', href: `/design?id=${id}`, icon: S('M12 3l8 4.500v9L12 21l-8-4.500v-9zM4 7.500l8 4.500 8-4.500M12 12v9') }, { label: 'Share', icon: S('M12 15V4M8 7.500L12 4l4 3.500M5 13v6h14v-6'), run: () => App.share({ title: b.dataset.title, url: `${location.origin}/design?id=${id}` }) }]);
+    });
+
     /* ───── likes, saves, follows, messages: the same everywhere ───── */
     document.addEventListener('click', async e => {
       const like = e.target.closest('[data-like]'), sv = e.target.closest('[data-save]'), fol = e.target.closest('[data-follow]'), msg = e.target.closest('[data-msg]'), rep = e.target.closest('[data-report]');
@@ -317,7 +330,7 @@
       if (!(await Acc.ensure({ title: 'Join Fashion Teller', message: 'Create a free account to like and save designs, follow designers and message them.' }))) return;
       btn.dataset.busy = '1';
       try {
-        if (like) { const on = like.getAttribute('aria-pressed') !== 'true'; like.setAttribute('aria-pressed', on); if (on) { like.classList.remove('pop'); void like.offsetWidth; like.classList.add('pop'); } const r = await A.like(like.dataset.like, on); $$(`[data-like="${CSS.escape(like.dataset.like)}"]`).forEach(b => { b.setAttribute('aria-pressed', r.liked); const n = $('b', b); if (n) n.textContent = App.count(r.likes); b.setAttribute('aria-label', App.likeLabel(b.dataset.name, r.likes)); }); }
+        if (like) { const on = like.getAttribute('aria-pressed') !== 'true'; like.setAttribute('aria-pressed', on); if (on) window.FTCraft.like(like); const r = await A.like(like.dataset.like, on); $$(`[data-like="${CSS.escape(like.dataset.like)}"]`).forEach(b => { b.setAttribute('aria-pressed', r.liked); const n = $('b', b); if (n) window.FTCraft.digits(n, App.count(r.likes)); b.setAttribute('aria-label', App.likeLabel(b.dataset.name, r.likes)); }); }
         else if (sv) { const on = sv.getAttribute('aria-pressed') !== 'true'; const r = await A.saveForLater(sv.dataset.save, on); sv.setAttribute('aria-pressed', r.saved); const t = $('span', sv); if (t) t.textContent = r.saved ? 'Saved' : 'Save'; FT.toast(r.saved ? 'Saved. Find it under Discover → Saved.' : 'Removed from saved'); }
         else if (fol) { const on = fol.getAttribute('aria-pressed') !== 'true'; const r = await A.follow(fol.dataset.follow, on); $$(`[data-follow="${CSS.escape(fol.dataset.follow)}"]`).forEach(b => { b.setAttribute('aria-pressed', r.following); b.textContent = r.following ? 'Following' : 'Follow'; }); document.dispatchEvent(new CustomEvent('ft:follow', { detail: { id: fol.dataset.follow, ...r } })); }
         else if (msg) { const th = await A.openThread(msg.dataset.msg.startsWith('order:') ? { orderId: msg.dataset.msg.slice(6) } : msg.dataset.msg.startsWith('commission:') ? { commissionId: msg.dataset.msg.slice(11) } : { userId: msg.dataset.msg }); FT.go('/messages?t=' + encodeURIComponent(th.id)); }

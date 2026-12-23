@@ -148,7 +148,7 @@
     }
     async function designs() {
       const list = (await A.adminDesigns()).sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)).slice(0, 60);
-      panel('designs').innerHTML = `<h2 class="sr">Designs</h2><div class="cards small">${list.map(d => `<article class="card design"><a class="card-link" href="/design?id=${enc(d.id)}">${App.thumb(d)}</a><div class="card-body"><div class="card-top"><h3>${esc(d.title)}</h3>${d.published ? App.badge('published') : App.badge(d.status)}</div><p class="muted small">${esc(d.owner?.name || '')} · v${d.current} of ${d.versions.length} · ${App.plural(d.quotes, 'quote')} · ${App.ago(d.updatedAt)}</p></div></article>`).join('') || '<p class="muted">No designs yet.</p>'}</div>`;
+      panel('designs').innerHTML = `<h2 class="sr">Designs</h2><div class="cards small">${list.map(d => `<article class="card design"><a class="card-link" href="/design?id=${enc(d.id)}" aria-label="Open ${esc(d.title)}">${App.thumb(d)}</a><div class="card-body"><div class="card-top"><h3>${esc(d.title)}</h3>${d.published ? App.badge('published') : App.badge(d.status)}</div><p class="muted small">${esc(d.owner?.name || '')} · v${d.current} of ${d.versions.length} · ${App.plural(d.quotes, 'quote')} · ${App.ago(d.updatedAt)}</p></div></article>`).join('') || '<p class="muted">No designs yet.</p>'}</div>`;
     }
     async function inbox() {
       const msgs = await A.adminMessages(), apps = await A.adminApplications();

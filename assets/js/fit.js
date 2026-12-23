@@ -188,10 +188,10 @@
     const RQ = window.FT_RENDER || {}, lite = RQ.quality === 'lite', phone = RQ.device === 'phone';
     const renderer = new THREE.WebGLRenderer({ antialias: !lite, alpha: true, premultipliedAlpha: true, powerPreference: 'high-performance' });
     renderer.setPixelRatio(1); renderer.setClearColor(0x000000, 0);
-    renderer.outputColorSpace = THREE.SRGBColorSpace; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
-    const scene = new THREE.Scene(); scene.environment = kit.softEnv(renderer);
+    renderer.outputColorSpace = THREE.SRGBColorSpace; renderer.toneMapping = 7 /* neutral: keeps the fabric's own colour */; renderer.toneMappingExposure = 0.9;
+    const scene = new THREE.Scene(); scene.environment = kit.softEnv(renderer); scene.environmentIntensity = 0.7;
     const cam = new THREE.OrthographicCamera(0, 1, 0, -1, 0.1, 80); cam.position.set(0, 0, 40);
-    const hemi = new THREE.HemisphereLight(0xeef2ff, 0x2a2f45, 0.85); scene.add(hemi);
+    const hemi = new THREE.HemisphereLight(0xf4f6ff, 0x8d8a88, 0.55); scene.add(hemi);
     const key = new THREE.DirectionalLight(0xfff4e4, 2.1); key.position.set(3, 8, 9); const fill = new THREE.DirectionalLight(0xdfe8ff, 0.7); fill.position.set(-7, 3, 6);
     scene.add(key, fill);
     const holder = new THREE.Group(); holder.visible = false; scene.add(holder);
@@ -227,7 +227,7 @@
        cover the outline, and no further. The hidden body (no part) always takes the outline as it is. */
     let BF = kit.body('man');                             // the form being worn (set in wear)
     const at = (T, y, c) => { if (y <= T[0][0]) return T[0][c]; for (let i = 1; i < T.length; i++) if (y <= T[i][0]) return lerp(T[i - 1][c], T[i][c], (y - T[i - 1][0]) / (T[i][0] - T[i - 1][0])); return T[T.length - 1][c]; };
-    const armR0 = t => lerp(31, 18, clamp(t / R.len, 0, 1)) * BF.arm, COVER = 1.05, deep = f => 1 + (f - 1) * 0.7;
+    const armR0 = t => lerp(31, 18, clamp(t / R.len, 0, 1)) * BF.arm, COVER = 1.08, deep = f => 1 + (f - 1) * 0.7;
     /* gF: how much wider this point's part becomes; gD: how much deeper. own/ownD: the part's width and depth at this level; bw/bdp: the body's. */
     let gF = 1, gD = 1;
     function grow(fb, bw, bdp, bd, i) {
@@ -291,11 +291,21 @@
 
     async function setSpec(spec, opt = {}) {
       const my = ++token; if ('form' in opt) wantForm = opt.form || null;
-      const b = await kit.buildGarment(spec, { form: wantForm || undefined, seg: lite ? 16 : phone ? 20 : 26, texScale: lite ? 1 : phone ? 1.25 : 1.5, lite, fine: 6, aniso: renderer.capabilities.getMaxAnisotropy(), alive: () => my === token && !disposed });
+      const b = await kit.buildGarment(spec, { form: wantForm || undefined, seg: lite ? 16 : phone ? 20 : 26, texScale: lite ? 1 : phone ? 1.25 : 1.5, lite, hang: !lite, fine: 6, aniso: renderer.capabilities.getMaxAnisotropy(), alive: () => my === token && !disposed });
       if (!b) return;
+      /* Hang it on the mannequin first, as real cloth, so what is laid over the person has the folds this fabric makes. */
+      if (!lite && window.FTDrape) {
+        try { const D = window.FTDrape, m = await D.body(b.form), c = new D.Cloth(b, m.field, { frame: kit.frame, up: 1, panel: 0.36, ease: 0.09 }); if (!(await c.hang(phone ? 36 : 50, () => my === token && !disposed))) { kit.disposeBuilt(b); return; } c.write(); } catch (e) { console.warn('Fashion Teller try-on: cloth not hung.', e.message); }
+        if (my !== token || disposed) { kit.disposeBuilt(b); return; }
+      }
       b.group.traverse(m => { if (m.isMesh) { m.frustumCulled = false; m.castShadow = m.receiveShadow = false; } });
       if (built) { holder.remove(built.group); kit.disposeBuilt(built); }
       lid = null;
+      /* the seat of a pair of trousers under a long top is never seen, and would only show through its folds */
+      { const top = b.parts.find(x => x.part.id === 'body')?.part.rows, seat = b.parts.find(x => x.part.id === 'pelvis'); if (seat && top && top[top.length - 1][0] > 690) {
+        seat.part = { ...seat.part, styling: true }; const lim = (kit.frame.FLOOR - (top[top.length - 1][0] - 70)) * kit.frame.S;
+        for (const x of b.parts) if (x.part.depth === 'leg') { const Y = x.geometry.attributes.position, ix = x.geometry.index.array, keep = []; for (let i = 0; i < ix.length; i += 3) if (Y.getY(ix[i]) < lim) keep.push(ix[i], ix[i + 1], ix[i + 2]); x.geometry.setIndex(keep); }
+      } }
       for (const x of b.parts) if (x.part.styling) for (const m of b.group.children) if (m.geometry === x.geometry) m.visible = false;
       const own = b.parts.filter(x => !x.part.styling);
       wear(b.form); built = b; bound = own.map(x => bind(x.geometry, { part: x.part })); holder.add(b.group); snap = true;
@@ -420,7 +430,7 @@
     /* a draped panel (agbada wing): hangs from the shoulder line; where the arm goes, that part of the cloth goes too */
     function wingPt(bd, x, y, z) {
       const q = Q, i = bd.side > 0 ? 0 : 1, A = q.arms[i]; y = lenY(y);
-      const lx = x * q.g, ly = (R.shY - y) * (y <= R.shY ? q.sUp : q.sy), lz = z * q.gz;
+      const lx = x * q.g, ly = (R.shY - y) * (y <= R.shY ? q.sUp : q.sy), lz = z * q.gz * (z > 0 ? 2.2 : 1.25);          // the sheet in front passes over the arm and whatever sleeve is on it
       const u = clamp((Math.abs(x) - R.sh * 0.55) / Math.max(40, bd.xo - R.sh * 0.55), 0, 1), t = u * R.len;
       armLine(A, t); const rx = cx - q.mS[0], ry = cy - q.mS[1], rz = cz - q.mS[2];
       const ax = rx * q.Xc[0] + ry * q.Xc[1] + rz * q.Xc[2], ay = rx * q.Yc[0] + ry * q.Yc[1] + rz * q.Yc[2], az = rx * q.Zc[0] + ry * q.Zc[1] + rz * q.Zc[2];
@@ -532,7 +542,7 @@
       clearShape() { for (const k of SHAPE) { shapeBuf[k].length = 0; shapeT[k] = SH[k] = 1; } },
       /** match the cloth to the picture: l is its brightness (0 dark … 1 bright), tint the colour of its light [r,g,b], side where the light comes from (-1 left … 1 right) */
       light(l, o2 = {}) {
-        l = clamp(l, 0, 1); renderer.toneMappingExposure = lerp(0.72, 1.28, l); hemi.intensity = lerp(0.7, 0.95, l);
+        l = clamp(l, 0, 1); renderer.toneMappingExposure = lerp(0.58, 1.02, l); hemi.intensity = lerp(0.45, 0.65, l);
         if (o2.tint) { const [r, g, b] = o2.tint, m = Math.max(r, g, b, 1e-3); key.color.setRGB(lerp(1, r / m, 0.55), lerp(0.957, g / m, 0.55), lerp(0.894, b / m, 0.55)); hemi.color.setRGB(lerp(0.93, r / m, 0.4), lerp(0.95, g / m, 0.4), lerp(1, b / m, 0.4)); }
         if (o2.side != null) { const sd = clamp(o2.side, -1, 1); key.position.set(3 + sd * 7, 8, 9); fill.position.set(-7 + sd * 4, 3, 6); }
       },

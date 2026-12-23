@@ -25,7 +25,8 @@
   const TONES = [['Bronze', '#8E5B3E'], ['Espresso', '#4E3122'], ['Sand', '#C9A27E'], ['Porcelain', '#E4D8CB'], ['Graphite', '#4A4E57']];
 
   let THREE = null, loading = null;
-  const load = () => loading || (loading = import('/assets/vendor/three.ft.min.js').then(m => (THREE = m)));
+  const script = src => new Promise((res, rej) => { const s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = () => rej(new Error('could not load ' + src)); document.head.appendChild(s); });
+  const load = () => loading || (loading = Promise.all([import('/assets/vendor/three.ft.min.js'), window.FTDrape ? null : script('/assets/js/drape.js').catch(() => {})]).then(([m]) => (THREE = m)));
   const supported = () => { try { const c = document.createElement('canvas'); return !!(window.WebGLRenderingContext && (c.getContext('webgl2') || c.getContext('webgl'))); } catch { return false; } };
 
   /* The garments are cut on a standard block (BASE). Two mannequins wear them: a woman's form and a man's. A garment keeps
@@ -40,6 +41,7 @@
   };
   const rowAt = (T, y) => { if (y <= T[0][0]) return T[0]; for (let i = 1; i < T.length; i++) if (y <= T[i][0]) { const a = T[i - 1], b = T[i], t = smooth((y - a[0]) / (b[0] - a[0])); return a.map((v, k) => (k ? lerp(v, b[k], t) : y)); } return T[T.length - 1]; };
   let cur = BODY.man;                                  // the form being built on; set (synchronously) around each build
+  let hung = false, live = false;                                    // the part being built will be hung as cloth: its folds and their shading come from that
   const manAt = y => rowAt(cur.torso, y), baseAt = y => rowAt(BASE, y);
   /* below the hip the trunk narrows away between the legs, which carry on from there */
   const trunkK = y => (y <= 636 ? 1 : y <= B.crotch ? lerp(1, 0.42, smooth((y - 636) / (B.crotch - 636))) : lerp(0.42, 0.08, clamp((y - B.crotch) / 10, 0, 1)));
@@ -89,7 +91,7 @@
     for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const o = (j * n + i) * 4, dx = (h[j * n + (i + 1) % n] - h[j * n + (i + n - 1) % n]) * 26, dy = (h[((j + 1) % n) * n + i] - h[((j + n - 1) % n) * n + i]) * 26, l = Math.hypot(dx, dy, 1); d[o] = Math.round((-dx / l * 0.5 + 0.5) * 255); d[o + 1] = Math.round((dy / l * 0.5 + 0.5) * 255); d[o + 2] = Math.round((1 / l * 0.5 + 0.5) * 255); d[o + 3] = 255; }
     x.putImageData(im, 0, 0); return (crumpleC = c);
   }
-  const CREASE = { linen: 0.55, cotton: 0.34, ankara: 0.3, jersey: 0.22, denim: 0.3, silk: 0.3, chiffon: 0.36, nylon: 0.42, wool: 0.16, velvet: 0.14, 'aso-oke': 0.12, lace: 0.14, brocade: 0.12 };
+  const CREASE = { linen: 0.55, cotton: 0.34, ankara: 0.3, jersey: 0.22, denim: 0.3, silk: 0.3, chiffon: 0.36, nylon: 0.26, wool: 0.16, velvet: 0.14, 'aso-oke': 0.12, lace: 0.14, brocade: 0.12 };
   const LOOK = { // roughness, sheen, sheenRoughness, bump, env
     silk: [0.5, 0.8, 0.32, 0.25, 0.5], chiffon: [0.58, 0.4, 0.4, 0.2, 0.4], velvet: [0.96, 1, 0.55, 0.5, 0.25], wool: [0.92, 0.35, 0.7, 0.9, 0.2], linen: [0.94, 0.1, 0.8, 1.1, 0.15],
     jersey: [0.93, 0.22, 0.85, 0.85, 0.12], denim: [0.88, 0.1, 0.8, 1.25, 0.15], nylon: [0.4, 0.55, 0.28, 0.18, 0.75],
@@ -124,6 +126,39 @@
     }
     return idx;
   }
+  /* the neck of each display body: half-width and centre (forward) at the top and the foot of a collar */
+  const NECK = { man: [[34, 27, 4], [38, 30, 1]], woman: [[29, 24, 5], [34, 27, 2]] };
+  /** A collar that stands round the neck: a band with thickness, open a little at the front. */
+  function collarBand(p, form, tile, gap = 0.1) {
+    const [t, f] = NECK[form] || NECK.man, y0 = p.y0 + 4, y1 = p.y1 + 10, th = 2.6, prof = [[0, 1], [0.35, 1], [0.7, 1], [0.94, 0.8], [1, 0], [0.94, -0.8], [0.7, -1], [0.2, -1]], seg = 56, n = prof.length, pos = new Float32Array(n * (seg + 1) * 3), uv = new Float32Array(n * (seg + 1) * 2), idx = new Uint32Array((n - 1) * seg * 6); let k = 0;
+    for (let i = 0; i < n; i++) for (let j = 0; j <= seg; j++) { const [v, side] = prof[i], a = gap + (Math.PI * 2 - gap * 2) * j / seg, w = 1 - v, rx = lerp(t[0] + 4, Math.max(f[0] + 9, p.r + 5), w * w) + side * th, rz = lerp(t[1] + 5, Math.max(f[1] + 9, p.r * 0.86 + 3), w * w) + side * th, front = Math.max(0, Math.cos(a)), o = (i * (seg + 1) + j); pos[o * 3] = rx * Math.sin(a) * S; pos[o * 3 + 1] = Y(lerp(y1 + 10 * front, y0 + 7 * front, v)); pos[o * 3 + 2] = (lerp(f[2], t[2], v) + rz * Math.cos(a)) * S; uv[o * 2] = a * 44 / tile.w; uv[o * 2 + 1] = v * 30 / tile.h; }
+    for (let i = 0; i < n - 1; i++) for (let j = 0; j < seg; j++) { const a = i * (seg + 1) + j, b = a + 1, c = a + seg + 1, d = c + 1; idx[k++] = a; idx[k++] = b; idx[k++] = c; idx[k++] = b; idx[k++] = d; idx[k++] = c; }
+    return geo(pos, uv, null, idx);
+  }
+  /** The part of a shirt collar that folds over: from the top of the stand down to two points at the front. */
+  function collarFall(p, form, tile) {
+    const [t, f] = NECK[form] || NECK.man, y0 = p.y0 + 3, seg = 60, n = 9, pos = new Float32Array(n * (seg + 1) * 3), uv = new Float32Array(n * (seg + 1) * 2), idx = new Uint32Array((n - 1) * seg * 6), gap = 0.07; let k = 0;
+    for (let i = 0; i < n; i++) for (let j = 0; j <= seg; j++) { const v = i / (n - 1), a0 = gap + (Math.PI * 2 - gap * 2) * j / seg, fr = Math.max(0, Math.cos(a0)), pt = Math.pow(fr, 7), a = a0 + (a0 < Math.PI ? 1 : -1) * pt * v * 0.30, drop = 31 + 26 * pt + 5 * fr, out = 5 + 9 * Math.sin(v * Math.PI * 0.62) + v * (7 + 12 * fr), rx = t[0] + 4 + out, rz = t[1] + 5 + out, o = i * (seg + 1) + j; pos[o * 3] = rx * Math.sin(a) * S; pos[o * 3 + 1] = Y(y0 - 2.5 * Math.sin(Math.min(1, v * 6) * Math.PI) + 7 * fr + drop * v); pos[o * 3 + 2] = (lerp(t[2], f[2], v) + rz * Math.cos(a) + 5 * fr * v) * S; uv[o * 2] = a0 * 50 / tile.w; uv[o * 2 + 1] = v * 40 / tile.h; }
+    for (let i = 0; i < n - 1; i++) for (let j = 0; j < seg; j++) { const a = i * (seg + 1) + j, b = a + 1, c = a + seg + 1, d = c + 1; idx[k++] = a; idx[k++] = b; idx[k++] = c; idx[k++] = b; idx[k++] = d; idx[k++] = c; }
+    return geo(pos, uv, null, idx);
+  }
+  /** A hood, down: it rises off the neckline, rolls over and hangs behind the shoulders in a soft pouch. */
+  function hoodDown(p, tile) {
+    const seg = 72, n = 26, pos = new Float32Array(n * (seg + 1) * 3), uv = new Float32Array(n * (seg + 1) * 2), idx = new Uint32Array((n - 1) * seg * 6), w = p.nw; let k = 0;
+    for (let j = 0; j <= seg; j++) {
+      const a = 0.16 + (Math.PI * 2 - 0.32) * j / seg, bk = smooth((1 - Math.cos(a)) / 2), back = Math.pow(bk, 1.6), dx = Math.sin(a), dz = Math.cos(a), wr = 1 + 0.05 * Math.sin(a * 7 + 1) + 0.035 * Math.sin(a * 13 + 2);
+      const rise = 13 + 17 * bk, roll = 9 + 15 * bk, fall = 16 + 138 * back;
+      for (let i = 0; i < n; i++) {
+        const v = i / (n - 1); let r, y;                       // out and up over the roll, then down the back
+        if (v < 0.3) { const t = v / 0.3; r = w * 0.90 + 2 * t; y = B.hps + 12 + 12 * Math.max(0, dz) - rise * smooth(t); }
+        else if (v < 0.62) { const t = (v - 0.3) / 0.32 * Math.PI; r = w * 0.90 + 2 + roll * (1 - Math.cos(t)) * 0.62; y = B.hps + 12 + 12 * Math.max(0, dz) - rise - roll * 0.42 * Math.sin(t); }
+        else { const t = (v - 0.62) / 0.38; r = w * 0.90 + 2 + roll * 1.24 + (5 + 15 * back) * Math.sin(t * Math.PI) * wr - t * t * (4 + 26 * back); y = B.hps + 12 + 12 * Math.max(0, dz) - rise + fall * t; }
+        const sq = 1 - 0.42 * back * smooth((v - 0.6) / 0.4), o = i * (seg + 1) + j; pos[o * 3] = r * dx * sq * wr * S; pos[o * 3 + 1] = Y(y + (v > 0.62 ? 3 * Math.sin(a * 9) * back : 0)); pos[o * 3 + 2] = (-3 + r * dz * (dz < 0 ? 0.92 : 0.84)) * S; uv[o * 2] = a * 60 / tile.w; uv[o * 2 + 1] = v * 130 / tile.h;
+      }
+    }
+    for (let i = 0; i < n - 1; i++) for (let j = 0; j < seg; j++) { const a = i * (seg + 1) + j, b = a + 1, c = a + seg + 1, d = c + 1; idx[k++] = a; idx[k++] = b; idx[k++] = c; idx[k++] = b; idx[k++] = d; idx[k++] = c; }
+    return geo(pos, uv, null, idx);
+  }
   function depthOf(part, y, a, ctx) {
     const kind = part.depth, [, mw, md] = manAt(Math.min(y, B.crotch));
     if (kind === 'leg') return Math.max(a * 0.96, legAt(y)[3] + 5);
@@ -134,9 +169,17 @@
     const ah = ctx.aAt(B.hip), bh = top(B.hip), target = part.flare > 0.2 ? 0.9 : kind === 'robe' ? 0.66 : 0.74;
     return a * lerp(bh / ah, target, smooth((y - B.hip) / Math.max(1, ctx.lastY - B.hip)));
   }
+  /** A robe with its wings is one wide cloth: join the three outlines, so it hangs from the shoulders over the arms in one piece. */
+  function oneCloth(parts) {
+    const b = parts.find(p => p.id === 'body'), r = parts.find(p => p.id === 'wingR'), l = parts.find(p => p.id === 'wingL'); if (!b || !r || !l) return parts;
+    const at = (w, y, k) => { const R = w.rows; if (y < R[0][0]) return null; for (let i = 1; i < R.length; i++) if (y <= R[i][0]) return lerp(R[i - 1][k], R[i][k], (y - R[i - 1][0]) / (R[i][0] - R[i - 1][0])); return null; }, end = r.rows[r.rows.length - 1], endL = l.rows[l.rows.length - 1];
+    const rows = b.rows.map(([y, x0, x1]) => { const a = at(l, y, 1), c = at(r, y, 2), t = smooth((y - end[0]) / 110); return y > end[0] ? [y, Math.min(x0, lerp(endL[1], x0, t)), Math.max(x1, lerp(end[2], x1, t))] : [y, a == null ? x0 : Math.min(x0, a), c == null ? x1 : Math.max(x1, c)]; });
+    return parts.filter(p => p !== r && p !== l).map(p => (p === b ? { ...b, depth: 'drape', rows, core: b.rows } : p));
+  }
+  const thin = rows => rows.filter((_, i) => i % 2 === 0 || i === rows.length - 1);          // cloth points sit about 2 cm apart both ways
   /** Loft a part given as horizontal slices [[y, xLeft, xRight], ...] into a tube with a front and a back half. */
   function loftRows(part, tile, seg) {
-    const rows = part.rows, n = rows.length, cols = seg + 1, per = cols * 2, lastY = rows[n - 1][0];
+    const rows = live && !part.fork ? thin(part.rows) : part.rows, n = rows.length, cols = seg + 1, per = cols * 2, lastY = rows[n - 1][0];
     const fitTo = (a, y) => (['torso', 'dress', 'robe', 'jacket', 'round'].includes(part.depth) ? Math.max(a + formDx(y), y >= 250 && y <= B.crotch ? manAt(y)[1] + 3 : 0) : a);       // the cloth follows this form, and never sits inside it
     const aAt = y => fitTo(aRaw(y), y), aRaw = y => { for (let i = 1; i < n; i++) if (y <= rows[i][0]) { const p = rows[i - 1], q = rows[i], t = (y - p[0]) / Math.max(1e-6, q[0] - p[0]); return lerp((p[2] - p[1]) / 2, (q[2] - q[1]) / 2, t); } return (rows[n - 1][2] - rows[n - 1][1]) / 2; };
     const ctx = { aAt, lastY };
@@ -144,7 +187,7 @@
     const body = ['torso', 'dress', 'robe', 'jacket'].includes(part.depth), drop = part.hemDrop || 0, hug = body || part.depth === 'round';
     const fMax = !body ? 0 : part.depth === 'jacket' ? 0 : part.flare > 0.3 ? 0.085 : part.flare > 0.15 ? 0.055 : part.depth === 'robe' ? 0.045 : part.fit < 0 ? 0.012 : 0.03;
     const lobes = part.flare > 0.15 ? 12 : part.depth === 'panel' ? 11 : 9, phase = part.depth === 'panel' ? 1.1 : 0.6;
-    const ring = new Float32Array(cols * 2), K = Math.min(10, n - 1), panel = part.depth === 'panel', leg = part.depth === 'leg';
+    const ring = new Float32Array(cols * 2), K = Math.min(10, n - 1), robe1 = part.depth === 'drape', panel = robe1 || part.depth === 'panel', leg = part.depth === 'leg';
     const mid0 = rows[n >> 1], side = (mid0[1] + mid0[2]) / 2 >= CX ? 1 : -1;
     for (let i = 0; i < n; i++) {
       let [y, xl, xr] = rows[i];
@@ -161,7 +204,7 @@
       for (let h = 0; h < 2; h++) {
         let s = 0, px = 0, pz = 0;
         for (let j = 0; j < cols; j++) {
-          const th = (h + j / seg) * Math.PI, c = Math.cos(th), sn = Math.sin(th);
+          const u0 = 1 - 2 * j / seg, th = robe1 ? (h ? -1 : 1) * Math.acos(clamp(u0 * (h ? -1 : 1), -1, 1)) : (h + j / seg) * Math.PI, c = robe1 ? u0 * (h ? -1 : 1) : Math.cos(th), sn = robe1 ? (h ? -1 : 1) * Math.sqrt(Math.max(0, 1 - c * c)) : Math.sin(th);
           const k = 1 + fold * (Math.sin(lobes * th + phase) + 0.45 * Math.sin(lobes * 2.3 * th + 1.7));
           let wx = cx + a * c * k, wz = b * tuck * sn * k + zc, inner = leg ? -side * c : 0;
           if (fork > 0) {                                  // the legs side by side, bridged over what is left of the trunk between them
@@ -170,13 +213,13 @@
           }
           if (panel) { // a draped panel: thin cloth that tents over the arm and hangs in folds below it
             wx = cx + a * c; const off = Math.abs(wx - CX), [r, there] = armR(y), edge = Math.pow(Math.abs(sn), 0.42);
-            const tent = there * (r + 9) * Math.exp(-Math.pow((off - armX(y)) / (r * 1.5), 2));
+            const m = manAt(Math.min(y, B.crotch)), trunk = robe1 && off < m[1] + 6 ? (m[2] + 6) * Math.sqrt(Math.max(0, 1 - Math.pow(off / (m[1] + 6), 2))) : 0, tent = Math.max(trunk, there * (r + 9) * Math.exp(-Math.pow((off - armX(y)) / (r * 1.5), 2)));
             const hang = smooth((y - (ARM.jy + (off - ARM.jx) / Math.tan(ARM.a)) - 16) / 170), wave = 15 * hang * (Math.sin(off * 0.083 + 1.1) + 0.45 * Math.sin(off * 0.19 + 2.3));
             wz = wave * edge + (h ? -1 : 1) * (7 + tent) * edge;
           }
           if (j) s += Math.hypot(wx - px, wz - pz); px = wx; pz = wz; ring[j] = s;
           const fx = cx + a0 * c, fy = y + hw * drop * sn * sn, o = i * per + h * cols + j;
-          { const dip = fold ? clamp(-(k - 1) / fold, 0, 1.45) * Math.min(0.34, fold * 5) : 0, under = arm * 0.3 * Math.pow(Math.abs(c), 6), crotch = leg ? 0.28 * (1 - smooth((y - B.crotch) / 150)) * smooth((inner - 0.2) / 0.8) : fork > 0 ? 0.28 * fork * fork * smooth((inner - 0.2) / 0.8) : 0, v = 1 - Math.min(0.5, dip + under + crotch); col[o * 3] = col[o * 3 + 1] = col[o * 3 + 2] = v; }
+          { const dip = fold && !hung ? clamp(-(k - 1) / fold, 0, 1.45) * Math.min(0.34, fold * 5) : 0, under = arm * 0.3 * Math.pow(Math.abs(c), 6), crotch = leg ? 0.28 * (1 - smooth((y - B.crotch) / 150)) * smooth((inner - 0.2) / 0.8) : fork > 0 ? 0.28 * fork * fork * smooth((inner - 0.2) / 0.8) : 0, v = 1 - Math.min(0.5, dip + under + crotch); col[o * 3] = col[o * 3 + 1] = col[o * 3 + 2] = v; }
           pos[o * 3] = X(wx); pos[o * 3 + 1] = Y(fy); pos[o * 3 + 2] = wz * S;
           uv1[o * 2] = h === 0 ? fx / W * 0.5 : 0.5 + (W - fx) / W * 0.5; uv1[o * 2 + 1] = 1 - fy / H;
           uv[o * 2 + 1] = -fy / tile.h;
@@ -243,10 +286,43 @@
     }
     G.userData.form = form; return G;
   }
+  /** The display mannequin: a real body (see drape.js), falling back to the lofted one if the model cannot be fetched. */
+  async function figure(mat, form) {
+    try {
+      const b = await window.FTDrape.body(form), g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(b.pos, 3)); g.setIndex(new THREE.BufferAttribute(b.index, 1)); g.computeVertexNormals();
+      const G = new THREE.Group(), hand = [], rest = [], P = b.pos; for (let i = 0; i < b.index.length; i += 3) { const a = b.index[i] * 3; (Math.abs(P[a]) > 2.2 && P[a + 1] < 5.35 ? hand : rest).push(b.index[i], b.index[i + 1], b.index[i + 2]); }
+      for (const [kind, ix] of [['body', rest], ['hands', hand]]) { const q = new THREE.BufferGeometry(); q.setAttribute('position', g.attributes.position); q.setAttribute('normal', g.attributes.normal); q.setIndex(new THREE.BufferAttribute(new Uint16Array(ix), 1)); const m = new THREE.Mesh(q, mat); m.castShadow = m.receiveShadow = true; m.userData = { kind }; G.add(m); }
+      const sg = new THREE.BufferGeometry(); sg.setAttribute('position', new THREE.BufferAttribute(b.shoes, 3)); sg.setIndex(new THREE.BufferAttribute(b.shoeIndex, 1)); sg.computeVertexNormals(); const sm = new THREE.Mesh(sg, new THREE.MeshPhysicalMaterial({ color: 0x1d1411, roughness: 0.34, clearcoat: 0.5, clearcoatRoughness: 0.28, side: THREE.DoubleSide })); sm.castShadow = sm.receiveShadow = true; sm.userData = { kind: 'shoes', own: true }; G.add(sm); G.userData = { form, field: b.field }; return G;
+    } catch (e) { console.warn('Fashion Teller 3D: simple mannequin used.', e.message); return buildMannequin(mat, form); }
+  }
+  /** The skin under trousers and sleeves is not drawn: cloth close to a calf, a heel or an armpit would let it show through. */
+  function clothe(fig, parts) {
+    const skin = fig.children.find(c => c.userData.kind === 'body'); if (!skin) return; const g = skin.geometry, all = skin.userData.all || (skin.userData.all = g.index.array), P = g.attributes.position.array, legs = parts.filter(p => p.part.depth === 'leg' && !p.part.styling);
+    let hem = 0; for (const { geometry } of legs) { const { rows, cols } = geometry.userData.grid, a = geometry.attributes.position.array; for (let k = (rows - 1) * cols * 2; k < rows * cols * 2; k++) hem = Math.max(hem, a[k * 3 + 1]); }
+    const lo = hem + 0.06, hi = Y(B.crotch) - 0.15; const arms = parts.filter(p => p.part.type === 'tube' && !p.part.styling).map(({ part: { j, side, w } }) => { const [t1, w1] = w[w.length - 1]; return { j, side, a: w[0][0] + 12, b: w1 < 34 ? t1 - 14 : Math.min(170, t1 - 14) }; }), top = parts.find(p => p.part.id === 'body'), high = arms.length && top && top.part.rows[0][0] < 292;
+    const off = v => {
+      const x = P[v * 3], y = P[v * 3 + 1]; if (legs.length && y > lo && y < hi && Math.abs(x) < 1.5) return true;
+      const fx = CX + x / S, fy = FLOOR - y / S; if (high && Math.abs(x) > 0.86 && fy > 346 && fy < 440 && Math.abs(x) < 1.5) return true;
+      return arms.some(({ j, side, a, b }) => { if ((fx - CX) * side < 0) return false; const u = (fx - j[0]) * side, h = fy - j[1], t = u * SIN + h * COS; return t > a && t < b && Math.abs(u * COS - h * SIN) < 46; });
+    }, keep = [], some = legs.length || arms.length; if (some) for (let i = 0; i < all.length; i += 3) if (!(off(all[i]) && off(all[i + 1]) && off(all[i + 2]))) keep.push(all[i], all[i + 1], all[i + 2]);
+    g.setIndex(new THREE.BufferAttribute(some ? new Uint16Array(keep) : all, 1));
+  }
+  /** What a mannequin wears above trousers or a skirt: a plain vest, cut out of the body's own shape. */
+  function vest(fig, form) {
+    const src = fig.children[0].geometry, P = src.attributes.position.array, N = src.attributes.normal.array, n = P.length / 3, pos = new Float32Array(P.length), uv = new Float32Array(n * 2), ix = src.index.array, keep = [];
+    for (let i = 0; i < n; i++) { for (let k = 0; k < 3; k++) pos[i * 3 + k] = P[i * 3 + k] + N[i * 3 + k] * 0.02; uv[i * 2] = P[i * 3] / 3 + 0.5; uv[i * 2 + 1] = (P[i * 3 + 1] - 5) / 4.2; }
+    for (let i = 0; i < ix.length; i += 3) { const a = ix[i] * 3; if (P[a + 1] > 5.2 && P[a + 1] < 8.95 && Math.abs(P[a]) < 1.32) keep.push(ix[i], ix[i + 1], ix[i + 2]); }
+    const c = document.createElement('canvas'); c.width = 768; c.height = 1024; const x = c.getContext('2d'), U = f => (f * S / 3 + 0.5) * 768, V = y => (1 - (Y(y) - 5) / 4.2) * 1024, k = form === 'woman' ? 0.88 : 1;
+    x.fillStyle = '#000'; x.fillRect(0, 0, 768, 1024); x.fillStyle = '#fff'; x.beginPath(); x.moveTo(U(-74 * k), V(240)); x.bezierCurveTo(U(-70 * k), V(300), U(-72 * k), V(336), U(-101 * k), V(352)); x.lineTo(U(-122 * k), V(402)); x.lineTo(U(-150), V(480)); x.lineTo(U(-150), V(590)); x.lineTo(U(150), V(590)); x.lineTo(U(150), V(480)); x.lineTo(U(122 * k), V(402)); x.lineTo(U(101 * k), V(352)); x.bezierCurveTo(U(72 * k), V(336), U(70 * k), V(300), U(74 * k), V(240)); x.lineTo(U(44 * k), V(240)); x.bezierCurveTo(U(42 * k), V(300), U(24 * k), V(312), U(0), V(312)); x.bezierCurveTo(U(-24 * k), V(312), U(-42 * k), V(300), U(-44 * k), V(240)); x.closePath(); x.fill();
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('normal', src.attributes.normal); g.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); g.setIndex(new THREE.BufferAttribute(new Uint16Array(keep), 1));
+    const t = new THREE.CanvasTexture(c), w = new THREE.CanvasTexture(weave('jersey')); w.wrapS = w.wrapT = THREE.RepeatWrapping; w.repeat.set(26, 36);
+    const m = new THREE.Mesh(g, new THREE.MeshPhysicalMaterial({ color: 0xe6e1d8, roughness: 0.92, sheen: 0.12, sheenRoughness: 0.8, bumpMap: w, bumpScale: 0.6, alphaMap: t, alphaTest: 0.5, envMapIntensity: 0.4 })); m.castShadow = m.receiveShadow = true; m.userData = { kind: 'vest', own: true, texs: [t, w] }; return m;
+  }
   function softEnv(renderer) {
-    const sc = new THREE.Scene(), box = (w, h, d, x, y, z, i) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), new THREE.MeshBasicMaterial({ color: new THREE.Color(i, i, i * 0.97) })); m.position.set(x, y, z); sc.add(m); };
-    const room = new THREE.Mesh(new THREE.BoxGeometry(40, 40, 40), new THREE.MeshBasicMaterial({ color: 0x1a1d2b, side: THREE.BackSide })); sc.add(room);
-    box(14, 0.5, 14, 0, 19, 0, 5); box(0.5, 16, 10, 19, 4, 6, 7); box(0.5, 12, 8, -19, 2, -4, 2.2); box(12, 10, 0.5, -4, 4, 19, 3.2); box(10, 6, 0.5, 6, 6, -19, 1.6);
+    /* what the cloth reflects: a white cove, one big soft window to the left, a strip behind each shoulder, a dark gap that gives folds their edge */
+    const sc = new THREE.Scene(), box = (w, h, d, x, y, z, i, warm = 1) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), new THREE.MeshBasicMaterial({ color: new THREE.Color(i, i * (0.985 + 0.005 * warm), i * (1.02 - 0.05 * warm)) })); m.position.set(x, y, z); sc.add(m); };
+    const room = new THREE.Mesh(new THREE.BoxGeometry(40, 40, 40), new THREE.MeshBasicMaterial({ color: new THREE.Color(0.30, 0.30, 0.31), side: THREE.BackSide })); sc.add(room);
+    box(40, 0.4, 40, 0, -19.6, 0, 0.42); box(16, 0.5, 16, -3, 19, 3, 3.2); box(0.5, 20, 15, -19, 5, 9, 7.5); box(0.5, 18, 4, 19, 5, -8, 5, 0); box(0.5, 14, 4, -19, 4, -11, 3, 0); box(9, 22, 0.5, 13, 0, 19, 0.06);
     const pm = new THREE.PMREMGenerator(renderer), rt = pm.fromScene(sc, 0.05); pm.dispose();
     sc.traverse(o => { if (o.geometry) { o.geometry.dispose(); o.material.dispose(); } });
     return rt.texture;
@@ -258,6 +334,7 @@
   async function buildGarment(spec, o = {}) {
     await load();
     const m = E.build3d(spec), tile = E.tile(spec), look = LOOK[m.fabric] || LOOK.cotton, form = BODY[o.form] ? o.form : m.form;
+    if (o.live) m.parts = oneCloth(m.parts);
     const seg = o.seg || 28, texScale = o.texScale || 1.5, AW = Math.round(W * texScale), AH = Math.round(H * texScale);
     const [tileC, df, db] = await Promise.all([rasterize(tile.svg, tile.w * 4, tile.h * 4), rasterize(E.decoSvg(spec, 'front', 'd3f'), AW, AH), rasterize(E.decoSvg(spec, 'back', 'd3b'), AW, AH)]);
     if (o.alive && !o.alive()) return null;
@@ -267,33 +344,38 @@
        it reads as graph paper, so here it is drawn several times finer and blends into the colour unless seen close. */
     if (tile.fine) { const k = o.fine || 3; tTile.repeat.set(k, k); }
     const tBump = tex(weave(m.fabric), true); tBump.repeat.set(tile.w / 22, tile.h / 22);
-    const tCrease = o.lite ? null : tex(crumple(), true), crease = CREASE[m.fabric] ?? 0.3; if (tCrease) tCrease.repeat.set(tile.w / 300, tile.h / 300);
+    const tCrease = o.lite ? null : tex(crumple(), true), crease = (CREASE[m.fabric] ?? 0.3) * (o.live ? 0.4 : o.hang ? 0.5 : 1); if (tCrease) tCrease.repeat.set(tile.w / 300, tile.h / 300);
     const atlas = document.createElement('canvas'); atlas.width = AW * 2; atlas.height = AH; { const x = atlas.getContext('2d'); x.drawImage(df, 0, 0); x.drawImage(db, AW, 0); }
     const tDeco = tex(atlas); tDeco.colorSpace = THREE.SRGBColorSpace; tDeco.channel = 1;
     const mk = document.createElement('canvas'); mk.width = AW * 2; mk.height = AH; { const x = mk.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, mk.width, mk.height); x.fillStyle = '#000'; x.save(); x.scale(texScale, texScale); for (const c of m.cuts.front) x.fill(new Path2D(c)); x.restore(); x.save(); x.translate(AW, 0); x.scale(texScale, texScale); for (const c of m.cuts.back) x.fill(new Path2D(c)); x.restore(); }
     const tMask = tex(mk); tMask.channel = 1;
-    const base = { map: tTile, bumpMap: tBump, bumpScale: look[3], roughness: look[0], metalness: 0, sheen: look[1], sheenRoughness: look[2], sheenColor: new THREE.Color(E.shade(m.color, 0.45)), envMapIntensity: look[4], vertexColors: true, ...(tCrease ? { normalMap: tCrease, normalScale: new THREE.Vector2(crease, crease) } : {}) };
+    const base = { map: tTile, bumpMap: tBump, bumpScale: look[3], roughness: look[0], metalness: 0, sheen: look[1] * (o.live || o.hang ? 0.42 : 1), sheenRoughness: look[2], sheenColor: new THREE.Color(E.shade(m.color, 0.45)), envMapIntensity: look[4], vertexColors: true, ...(tCrease ? { normalMap: tCrease, normalScale: new THREE.Vector2(crease, crease) } : {}) };
     const cloth = new THREE.MeshPhysicalMaterial({ ...base, alphaMap: tMask, alphaTest: 0.5, side: THREE.FrontSide }); cloth.alphaToCoverage = !o.lite;
-    const inner = new THREE.MeshStandardMaterial({ map: tTile, color: 0x6a6a6a, roughness: 1, metalness: 0, alphaMap: tMask, alphaTest: 0.5, side: THREE.BackSide, envMapIntensity: 0.1 });
+    const inner = new THREE.MeshStandardMaterial({ map: tTile, color: o.live ? 0xd2d2d2 : 0x6a6a6a, roughness: 1, metalness: 0, alphaMap: tMask, alphaTest: 0.5, side: THREE.BackSide, envMapIntensity: o.live ? 0.9 : 0.1 });
     const plain = new THREE.MeshPhysicalMaterial({ ...base, side: THREE.DoubleSide });
     const deco = new THREE.MeshStandardMaterial({ map: tDeco, transparent: true, depthWrite: false, roughness: 0.55, metalness: 0.15, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3, envMapIntensity: 0.5 });
     const white = new THREE.MeshStandardMaterial({ color: 0xf4f1ea, roughness: 0.8, side: THREE.DoubleSide });
     const styling = new THREE.MeshStandardMaterial({ color: E.lum(m.color) < 0.22 ? 0x8d8a84 : 0x23262d, roughness: 0.9, bumpMap: tBump, bumpScale: 0.5, side: THREE.DoubleSide, envMapIntensity: 0.2 });
     mats.push(cloth, inner, plain, deco, white, styling);
     const group = new THREE.Group(), parts = [];
-    cur = BODY[form];                                   // everything from here to the end of the loop is built on this form, in one go
+    live = !!o.live; hung = live || !!o.hang; cur = BODY[form];                  // everything from here to the end of the loop is built on this form, in one go
     for (const p of m.parts) {
-      if (p.type === 'hood') { /* the hood, down: a roll around the neck and a pouch behind the shoulders */
+      if (o.live && (p.type === 'hood' || p.type === 'band')) {
+        const g = p.type === 'hood' ? hoodDown(p, tile) : collarBand(p, form, tile, m.spec.garment === 'suit' ? 0.02 : 0.1), mt = p.tone === 'white' ? white : plain, mesh = new THREE.Mesh(g, mt); mesh.castShadow = mesh.receiveShadow = true; group.add(mesh); parts.push({ part: p, geometry: g });
+        if (p.type === 'band' && (m.spec.collar === 'classic' || m.spec.collar === 'polo' || m.spec.garment === 'suit')) { const l = new THREE.Mesh(collarFall(p, form, tile), mt); l.castShadow = l.receiveShadow = true; group.add(l); }
+        continue;
+      }
+      if (p.type === 'hood') { /* the hood, down: a roll around the neck and a pouch behind the shoulders, in the same cloth as the rest, pattern and all */
         const w = p.nw, g = loftRings([[CX, B.hps - 34, -8, w + 4, w * 0.92], [CX, B.hps - 14, -12, w + 20, w + 6], [CX, B.hps + 10, -18, w + 26, w + 2], [CX, B.hps + 44, -34, w + 14, w * 0.62], [CX, B.hps + 84, -48, w - 6, w * 0.34], [CX, B.hps + 112, -54, w * 0.42, w * 0.14]], 32, false, true);
-        const mat = new THREE.MeshStandardMaterial({ color: new THREE.Color(m.color), roughness: look[0], bumpMap: tBump, bumpScale: look[3], side: THREE.DoubleSide, envMapIntensity: look[4] }); mats.push(mat);
-        const mesh = new THREE.Mesh(g, mat); mesh.castShadow = true; mesh.receiveShadow = true; group.add(mesh); parts.push({ part: p, geometry: g }); continue;
+        { const P = g.attributes.position, n = P.count, uv = new Float32Array(n * 2), one = new Float32Array(n * 3).fill(1); for (let i = 0; i < n; i++) { uv[i * 2] = Math.atan2(P.getX(i), P.getZ(i)) * (w + 14) / tile.w; uv[i * 2 + 1] = P.getY(i) / S / tile.h; } g.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); g.setAttribute('color', new THREE.BufferAttribute(one, 3)); }
+        const mesh = new THREE.Mesh(g, plain); mesh.castShadow = true; mesh.receiveShadow = true; group.add(mesh); parts.push({ part: p, geometry: g }); continue;
       }
       if (p.type === 'band') { const r0 = p.r + 9, g = loftRings([[CX, p.y0, -3, r0 - 4, r0 * 0.84], [CX, (p.y0 + p.y1) / 2, -2, r0 - 1, r0 * 0.88], [CX, p.y1, 0, r0 + 4, r0 * 0.94]], 32); const mesh = new THREE.Mesh(g, p.tone === 'white' ? white : new THREE.MeshStandardMaterial({ color: new THREE.Color(E.shade(m.color, E.lum(m.color) > 0.62 ? -0.06 : 0.1)), roughness: look[0], side: THREE.DoubleSide })); if (p.tone !== 'white') mats.push(mesh.material); mesh.castShadow = true; group.add(mesh); parts.push({ part: p, geometry: g }); continue; }
       const cut = p.id === 'body' || (m.cutSleeves && p.type === 'tube');
-      const g = p.type === 'tube' ? loftTube(p, tile, Math.max(10, seg - 10)) : loftRows(p, tile, p.depth === 'leg' ? Math.max(10, seg - 10) : seg);
+      const g = p.type === 'tube' ? loftTube(p, tile, Math.max(10, seg - 10)) : loftRows(p, tile, p.depth === 'leg' ? Math.max(10, seg - 10) : p.depth === 'drape' ? seg * 2 - 6 : seg);
       const a = new THREE.Mesh(g, p.styling ? styling : cut ? cloth : plain); a.castShadow = true; a.receiveShadow = true; group.add(a); parts.push({ part: p, geometry: g });
       if (p.styling) continue;
-      if (cut) { const b = new THREE.Mesh(g, inner); group.add(b); }
+      if (cut) { const b = new THREE.Mesh(g, inner); b.receiveShadow = !!o.live; group.add(b); }
       const d = new THREE.Mesh(g, deco); d.renderOrder = 2; group.add(d);
     }
     return { group, mats, texs, parts, model: m, form };
@@ -308,25 +390,25 @@
     const renderer = new THREE.WebGLRenderer({ antialias: !lite, alpha: true, powerPreference: 'high-performance', preserveDrawingBuffer: false });
     const baseDpr = Math.min(devicePixelRatio || 1, lite ? 1 : phone ? 1.75 : 2);
     renderer.setPixelRatio(baseDpr);
-    renderer.outputColorSpace = THREE.SRGBColorSpace; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.12;
+    renderer.outputColorSpace = THREE.SRGBColorSpace; renderer.toneMapping = 7 /* neutral: keeps the fabric's own colour */; renderer.toneMappingExposure = 0.78;
     renderer.shadowMap.enabled = !lite; renderer.shadowMap.type = THREE.PCFShadowMap;
     const cv = renderer.domElement; cv.className = 'v3d-canvas'; cv.setAttribute('role', 'img'); cv.setAttribute('aria-label', '3D view of your design. Drag to turn it.'); cv.style.touchAction = 'pan-y pinch-zoom';
     el.appendChild(cv);
     const scene = new THREE.Scene(); scene.environment = softEnv(renderer);
     const cam = new THREE.PerspectiveCamera(26, 1, 0.5, 120);
-    scene.add(new THREE.HemisphereLight(0xdfe6ff, 0x1a1f33, 0.75));
-    const key = new THREE.DirectionalLight(0xfff1dd, 2.5); key.position.set(3.4, 17, 10); key.castShadow = !lite;
-    key.shadow.mapSize.set(phone ? 1024 : 2048, phone ? 1024 : 2048); Object.assign(key.shadow.camera, { left: -8, right: 8, top: 12, bottom: -8, near: 1, far: 48 }); key.shadow.bias = -0.0006; key.shadow.normalBias = 0.03; key.shadow.radius = 6;
-    const rim = new THREE.DirectionalLight(0x9fb6ff, 1.5); rim.position.set(-7, 9, -9);
-    const fill = new THREE.DirectionalLight(0xffffff, 0.55); fill.position.set(-8, 5, 8);
+    scene.add(new THREE.HemisphereLight(0xffffff, 0xb9b2a8, 0.34));
+    const key = new THREE.DirectionalLight(0xfff4e8, 2.15); key.position.set(-6.2, 19, 9); key.castShadow = !lite;
+    key.shadow.mapSize.set(phone ? 1024 : 2048, phone ? 1024 : 2048); Object.assign(key.shadow.camera, { left: -8, right: 8, top: 12, bottom: -8, near: 1, far: 48 }); key.shadow.bias = -0.0006; key.shadow.normalBias = 0.03; key.shadow.radius = 9;
+    const rim = new THREE.DirectionalLight(0xf1f5ff, 1.15); rim.position.set(8, 10, -9);
+    const fill = new THREE.DirectionalLight(0xffffff, 0.22); fill.position.set(9, 5, 8);
     scene.add(key, rim, fill);
-    const floor = new THREE.Mesh(new THREE.CircleGeometry(18, 48), new THREE.ShadowMaterial({ opacity: 0.24 })); floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; scene.add(floor);
-    { const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d'), g = x.createRadialGradient(64, 64, 4, 64, 64, 64); g.addColorStop(0, 'rgba(0,0,0,.55)'); g.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = g; x.fillRect(0, 0, 128, 128); const t = new THREE.CanvasTexture(c); const blob = new THREE.Mesh(new THREE.PlaneGeometry(6.4, 4.2), new THREE.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false })); blob.rotation.x = -Math.PI / 2; blob.position.y = 0.004; scene.add(blob); }
+    const floor = new THREE.Mesh(new THREE.CircleGeometry(18, 48), new THREE.ShadowMaterial({ opacity: 0.17 })); floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; scene.add(floor);
+    { const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d'), g = x.createRadialGradient(64, 64, 4, 64, 64, 64); g.addColorStop(0, 'rgba(30,28,26,.42)'); g.addColorStop(0.5, 'rgba(30,28,26,.13)'); g.addColorStop(1, 'rgba(30,28,26,0)'); x.fillStyle = g; x.fillRect(0, 0, 128, 128); const t = new THREE.CanvasTexture(c); const blob = new THREE.Mesh(new THREE.PlaneGeometry(6.4, 4.2), new THREE.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false })); blob.rotation.x = -Math.PI / 2; blob.position.y = 0.004; scene.add(blob); }
     const pivot = new THREE.Group(); scene.add(pivot);
     let tone = 0; try { tone = clamp(parseInt(localStorage.getItem('ft.tone') || '0', 10) || 0, 0, TONES.length - 1); } catch {}
-    const manMat = new THREE.MeshStandardMaterial({ color: new THREE.Color(TONES[tone][1]), roughness: 0.62, metalness: 0, envMapIntensity: 0.5 });
-    let man = buildMannequin(manMat, opt.form), wantForm = opt.form || null; pivot.add(man);
-    const setMan = f => { if (man.userData.form === f) return; pivot.remove(man); man.traverse(o => { if (o.geometry) o.geometry.dispose(); }); man = buildMannequin(manMat, f); pivot.add(man); };
+    const manMat = new THREE.MeshPhysicalMaterial({ color: new THREE.Color(TONES[tone][1]), roughness: 0.46, metalness: 0, clearcoat: 0.22, clearcoatRoughness: 0.42, envMapIntensity: 0.75 });
+    let man = null, wantForm = opt.form || null, cloth = null;
+    const setMan = m => { if (man === m) return; if (man) { pivot.remove(man); man.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.userData.own) { o.material.dispose(); o.userData.texs?.forEach(t => t.dispose()); } }); } man = m; pivot.add(man); };
     let garment = null, token = 0, disposed = false;
 
     /* camera: fit the whole figure, orbit around it */
@@ -351,8 +433,18 @@
       if (st.spin && !st.drag) { st.yaw += dt * 0.00055; moving = true; }
       else if (target && !st.drag) { const d = target.yaw - st.yaw; if (Math.abs(d) > 0.002) { st.yaw += d * Math.min(1, dt * 0.006); moving = true; } else { st.yaw = target.yaw; target = null; } }
       if (!st.drag && Math.abs(st.vy) > 0.00005) { st.yaw += st.vy * dt; st.vy *= Math.pow(0.994, dt); moving = true; }
+      if (cloth && sway(dt / 1000)) { moving = true; }
       if (moving || st.dirty) { place(); renderer.render(scene, cam); st.dirty = false; }
       if ((moving || st.drag) && visible && !document.hidden) raf = requestAnimationFrame(frame); else run = 0;
+    }
+    /* the cloth follows the turn: it swings out, trails, and settles when the figure stops */
+    const sw = { yaw: null, w: 0, calm: 0, cost: 0, every: 1, n: 0, owed: 0 }; let hanging = 0;
+    function sway(dt) {
+      if (dt <= 0 || !sw.every) return false; sw.owed += dt; if (++sw.n % sw.every) return true; dt = Math.min(0.05, sw.owed); sw.owed = 0; if (sw.yaw == null) sw.yaw = st.yaw; let w = (st.yaw - sw.yaw) / dt; sw.yaw = st.yaw; w = clamp(w, -7, 7); const w1 = sw.w + (w - sw.w) * Math.min(1, dt * 14), a = clamp((w1 - sw.w) / dt, -60, 60); sw.w = w1;
+      if (Math.abs(w1) < 0.02 && sw.calm > 0.5) return false;
+      const t0 = performance.now(); cloth.step(Math.min(dt, 1 / 30), { sub: dt > 0.024 ? 6 : 4, w: w1, a, drag: Math.abs(w1) < 0.05 ? 1.8 : 1 }); cloth.write();
+      /* the cloth gets at most about a third of the time there is for a frame: every other frame if it needs more, and it hangs still if it needs far more */
+      sw.cost += (performance.now() - t0 - sw.cost) * 0.12; if (sw.every === 1 && sw.cost > 9) { sw.every = 2; sw.cost = 6; } else if (sw.every === 2 && sw.cost > 15) sw.every = 0; sw.calm = cloth.speed < 0.5 && Math.abs(w1) < 0.02 ? sw.calm + dt : 0; if (sw.calm > 0.5) cloth.v.fill(0); return true;
     }
     const kick = () => { st.dirty = true; if (!raf && !disposed && !perf.busy) { last = performance.now(); run = 0; raf = requestAnimationFrame(frame); } };
 
@@ -373,7 +465,7 @@
       return lastSpec && light() !== builtLight ? setSpec(lastSpec) : Promise.resolve();
     }
     function sample(ms) {
-      if (perf.busy) return; if (perf.skip) { perf.skip--; return; }
+      if (perf.busy || hanging) { perf.buf = []; perf.sum = 0; return; } if (perf.skip) { perf.skip--; return; }
       perf.buf.push(ms); perf.sum += ms; if (perf.buf.length < 30 && (perf.sum < 1500 || perf.buf.length < 4)) return;     // a reading: 30 frames, or a second and a half on a device that is crawling
       const b = perf.buf.sort((x, y) => x - y), med = b[b.length >> 1]; perf.ms = med; perf.p90 = b[Math.floor(b.length * 0.9)]; perf.buf = []; perf.sum = 0; show();
       if (perf.lock) return;
@@ -434,16 +526,19 @@
 
     async function setSpec(spec) {
       const my = ++token, lo = light(); lastSpec = spec;
-      const built = await buildGarment(spec, { form: wantForm || E.formOf(spec), seg: lo ? 16 : phone ? 22 : 28, texScale: lo ? 1 : phone ? 1.25 : 1.5, lite, aniso: renderer.capabilities.getMaxAnisotropy(), alive: () => my === token && !disposed });
+      const f = wantForm || E.formOf(spec), body = man && man.userData.form === f ? man : await figure(manMat, f); if (my !== token || disposed) return; const field = window.FTDrape && body.userData.field;
+      const built = await buildGarment(spec, { form: f, live: !!field, seg: lo ? 16 : phone ? 22 : 28, texScale: lo ? 1 : phone ? 1.25 : 1.5, lite, aniso: renderer.capabilities.getMaxAnisotropy(), alive: () => my === token && !disposed });
       if (!built) return;
       const { group, mats, texs } = built;
-      const old = garment; garment = { group, mats, texs }; setMan(built.form); pivot.add(group); disposeGarment(old);
+      cloth = null; sw.yaw = null; sw.w = 0; sw.calm = 1; sw.n = sw.owed = 0;
+      if (field) { cloth = new window.FTDrape.Cloth(built, field, { frame: { B, S, CX, FLOOR }, up: lo ? 1 : 2 }); const c = cloth; cloth = null; hanging++; const ok = await c.hang(lo ? 60 : 90, () => my === token && !disposed); hanging--; if (!ok) { disposeBuilt(built); return; } cloth = c; cloth.write(); sw.yaw = null; }
+      const old = garment; garment = { group, mats, texs }; setMan(body); if (field) clothe(man, built.parts); { const h = man.children.find(c => c.userData.kind === 'hands'), w = built.parts.find(p => p.part.depth === 'drape')?.part.rows.find(r => r[0] >= 640); if (h) h.visible = !(w && w[2] - CX > 272); let v = man.children.find(c => c.userData.kind === 'vest'); if (built.model.bottom && !v && man.userData.field) { v = vest(man, f); man.add(v); } if (v) v.visible = !!built.model.bottom; } pivot.add(group); disposeGarment(old);
       builtLight = lo; perf.skip = 5; perf.buf = []; perf.sum = 0;    // the first frames with a new garment upload its textures: not a fair reading
       el.classList.add('ready'); kick();
     }
 
     const api = {
-      el, tones: TONES, get tone() { return tone; }, get form() { return man.userData.form; },
+      el, tones: TONES, get tone() { return tone; }, get form() { return man ? man.userData.form : wantForm || 'man'; },
       /** show the design on the other mannequin ('woman' | 'man'); null goes back to the one saved with the design */
       setForm(f) { wantForm = BODY[f] ? f : null; return lastSpec ? setSpec(lastSpec) : Promise.resolve(); },
       setSpec: spec => setSpec(spec).catch(e => { console.warn('Fashion Teller 3D:', e); el.dispatchEvent(new CustomEvent('v3d:error')); }),
@@ -455,7 +550,7 @@
       resize: fit, info, benchmark,
       get step() { return perf.tier; }, setStep(t, lock = true) { perf.probe = false; perf.lock = lock; setTier(t); kick(); },
       snapshot(type = 'image/png') { place(); renderer.render(scene, cam); return cv.toDataURL(type, 0.92); },
-      dispose() { disposed = true; meter?.remove(); cancelAnimationFrame(raf); ro.disconnect(); io.disconnect(); disposeGarment(garment); man.traverse(o => { if (o.geometry) o.geometry.dispose(); }); manMat.dispose(); scene.environment?.dispose(); renderer.dispose(); cv.remove(); },
+      dispose() { disposed = true; meter?.remove(); cancelAnimationFrame(raf); ro.disconnect(); io.disconnect(); disposeGarment(garment); man?.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.userData.own) o.material.dispose(); }); manMat.dispose(); scene.environment?.dispose(); renderer.dispose(); cv.remove(); },
     };
     try { if (/[?&]fps=1/.test(location.search)) sessionStorage.setItem('ft.fps', '1'); else if (/[?&]fps=0/.test(location.search)) sessionStorage.removeItem('ft.fps'); if (opt.meter ?? !!sessionStorage.getItem('ft.fps')) { meter = document.createElement('pre'); meter.className = 'v3d-meter'; meter.setAttribute('aria-hidden', 'true'); el.appendChild(meter); } } catch {}
     if (!perf.lock) { try { const k = JSON.parse(localStorage.getItem(KEY) || 'null'); if (k && k.t > 0 && Date.now() - k.at < WEEK) setTier(k.t); } catch {} }
@@ -465,6 +560,6 @@
   }
 
   /* kit: the pieces the try-on builds on (same garment, same body, its own camera and motion) */
-  const kit = { load, three: () => THREE, buildGarment, disposeBuilt, buildMannequin, softEnv, weld, body: f => BODY[f] || BODY.man, base: BASE, frame: { W, H, CX, B, ARM, S, FLOOR } };
+  const kit = { load, three: () => THREE, buildGarment, disposeBuilt, buildMannequin, figure, softEnv, weld, body: f => BODY[f] || BODY.man, base: BASE, frame: { W, H, CX, B, ARM, S, FLOOR } };
   window.FT3D = { supported, mount, load, TONES, kit };
 })();

@@ -4,7 +4,7 @@ import pathlib
 R = pathlib.Path(__file__).parent
 SRC, OUT = R, R.parent  # _src/ -> site root
 PAGES = {
-  'index':        dict(page='home',     path='/',             js=['rail-meta', 'hang', 'rail', 'home'],     title='Fashion Teller — Design it. See it on you. Have it made.', desc='Design your own clothes from templates, colours and your own sketch. See them in 3D, share them, hire a designer, and have a verified tailor make and deliver them.'),
+  'index':        dict(page='home',     path='/',             js=['rail-meta', 'hang', 'rail', 'scene', 'home'],     title='Fashion Teller — Design it. See it on you. Have it made.', desc='Design your own clothes from templates, colours and your own sketch. See them in 3D, share them, hire a designer, and have a verified tailor make and deliver them.'),
   'how-it-works': dict(page='how',      path='/how-it-works', js=['how'],      title='How it works — Fashion Teller', desc='Four phases from your design to a finished garment: design approved, tailor assigned, tailoring, delivered to your door.'),
   'studio':       dict(page='studio',   path='/studio',       js=['studio'],   title='Studio — Fashion Teller', desc='Design a garment from templates, colours and your own sketch, see it in 3D, add your measurements, compare verified tailors, pay in naira and track production.', footer=False),
   'tailors':      dict(page='tailors',  path='/tailors',      js=['tailors'],  title='For tailors — Fashion Teller', desc='Quote on designs from customers beyond your area. See where your quote would rank, then apply to be verified.'),
@@ -14,7 +14,7 @@ PAGES = {
   'designers':    dict(page='designers', path='/designers',   js=['designers'], title='Designers — Fashion Teller', desc='Hire a designer to design something for you, or follow the ones whose work you like.'),
   'designer':     dict(page='designer', path='/designer',     js=['designer'], title='Designer — Fashion Teller', desc='A designer on Fashion Teller: published designs, reviews and commissions.'),
   'design':       dict(page='design',   path='/design',       js=['design'],   title='Design — Fashion Teller', desc='A design made in the Fashion Teller studio, in 3D.', footer=False),
-  'try-on':       dict(page='tryon',    path='/try-on',       js=['viewer3d', 'fit', 'tryon'], title='Try it on — Fashion Teller', desc='See a design on yourself: live through your camera, on a photo or in a video. It all happens on your device.', footer=False),
+  'try-on':       dict(page='tryon',    path='/try-on',       js=['viewer3d', 'blend', 'fit', 'tryon'], title='Try it on — Fashion Teller', desc='See a design on yourself: live through your camera, on a photo or in a video. It all happens on your device.', footer=False),
   'commissions':  dict(page='commissions', path='/commissions', js=['commissions'], title='Commissions — Fashion Teller', desc='Designs made for you by a designer, and designs you are making for clients.'),
   'messages':     dict(page='messages', path='/messages',     js=['messages'], title='Messages — Fashion Teller', desc='Conversations with designers and tailors.', footer=False),
   'designs':      dict(page='designs',  path='/designs',      js=['designs'],  title='My studio — Fashion Teller', desc='Every design you have saved, with all of its versions, your streak and your badges.'),
@@ -25,6 +25,7 @@ PAGES = {
   'speed':        dict(page='speed',    path='/speed',        js=['speed'],    title='Speed check — Fashion Teller', desc='Measure how smoothly this device draws the 3D view.'),
   '404':          dict(page='404',      path='/404',          js=['notfound'],           title='Page not found — Fashion Teller', desc='This page could not be found.'),
 }
+ENGRAVED = ('how-it-works', 'discover', 'designers', 'designer', 'about', 'tailors', '404')     # the walking procession at the foot of the page
 head = (SRC / 'partials/head.html').read_text(); foot = (SRC / 'partials/footer.html').read_text()
 for name, m in PAGES.items():
     body = (SRC / 'pages' / f'{name}.html').read_text()
@@ -32,6 +33,6 @@ for name, m in PAGES.items():
     h = head
     for k, v in dict(title=m['title'], desc=m['desc'], path=m['path'], page=m['page'], scripts=scripts).items():
         h = h.replace('{{' + k + '}}', v)
-    f = foot if m.get('footer', True) else '</body>\n</html>\n'   # the studio is full-screen: no footer
+    f = foot.replace('<footer class="foot">', '<footer class="foot engraved">') if name in ENGRAVED else foot if m.get('footer', True) else '</body>\n</html>\n'   # the studio is full-screen: no footer
     (OUT / f'{name}.html').write_text(h + body + f)
 print('built', len(PAGES), 'pages ->', OUT)

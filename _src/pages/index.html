@@ -1,10 +1,36 @@
 <main id="main">
+  <section class="hero">
+    <div class="hero-copy">
+      <h1 class="display split hero-h">Design it.<br>See it on you.<br>Have it made.</h1>
+      <p class="lead rv" style="--d:.35s">Pick a template, swap the collar and sleeves, choose colours made for that fabric, and sketch your own details with your finger. See it in real 3D and on your own photo, share it, then a verified tailor makes it and delivers it to your door.</p>
+      <div class="hero-try rv" style="--d:.5s">
+        <div class="row-btns hero-cta"><a class="btn gold mag" href="/studio">Start designing</a><a class="btn ghost mag" href="/studio?challenge=1">Today’s challenge</a></div>
+        <div class="chips" aria-label="Start from a template">
+          <a class="chip" href="/studio?template=grand-agbada">Grand agbada</a>
+          <a class="chip" href="/studio?template=ankara-flare">Ankara flare dress</a>
+          <a class="chip" href="/studio?template=senator">Senator kaftan</a>
+          <a class="chip" href="/studio?template=sharp-suit">Two-piece suit</a>
+        </div>
+        <p class="muted" style="font-size:14px;margin:0">Design something every day to keep your streak.</p>
+      </div>
+    </div>
+    <div class="hero-stage" id="heroStage">
+      <canvas class="hs-gl" aria-hidden="true"></canvas>
+      <img class="hs-model" src="/assets/media/hero/grand-agbada.webp" alt="A man in an ivory aso-oke agbada with gold embroidery" width="791" height="1180" fetchpriority="high">
+      <div class="demo rv" style="--d:.8s">
+        <div class="top"><span>Version <b id="demoV">v1</b></span><span id="demoState">Designing</span></div>
+        <div class="line" id="demoLine" aria-hidden="true"></div>
+        <div class="dfoot"><a id="demoName" href="/studio?template=grand-agbada">Grand agbada, ivory aso-oke</a><span class="look-dots" id="heroDots" role="group" aria-label="Choose a look"></span><button type="button" class="look-hold" id="heroHold" aria-label="Stop the pictures changing" hidden><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path class="i-a" d="M7 5h3.500v14H7zM13.500 5H17v14h-3.500z"/><path class="i-b" d="M8 5l11 7-11 7z"/></svg></button></div>
+      </div>
+    </div>
+  </section>
+
   <section class="rail" id="rail" aria-labelledby="railH" data-cursor="Drag">
     <canvas aria-hidden="true"></canvas>
     <p class="eyeb rail-tl">Made to your measure</p>
     <p class="eyeb rail-tr">Sewn by verified tailors</p>
     <div class="rail-hits" role="group" aria-label="Pieces on the rail"></div>
-    <h1 class="rail-h" id="railH">The Rail</h1>
+    <h2 class="rail-h" id="railH">The Rail</h2>
     <p class="eyeb rail-hint"><span>Click a piece to take it down</span><span>Its back is in your hand</span><span>Drag the rail to look along it</span></p>
     <aside class="rail-panel" aria-labelledby="rpName" hidden></aside>
     <p class="sr" id="railSay" role="status"></p>
@@ -19,33 +45,6 @@
       <button type="button" class="wk wk-m" data-cursor="Turn" aria-label="Turn the figure around"></button>
     </div>
     <aside class="walk-panel" aria-label="Pieces in this look"></aside>
-  </section>
-
-  <section class="hero">
-    <div class="hero-copy">
-      <h2 class="display split hero-h">Design it.<br>See it on you.<br>Have it made.</h2>
-      <p class="lead rv" style="--d:.35s">Pick a template, swap the collar and sleeves, choose colours made for that fabric, and sketch your own details with your finger. See it in real 3D and on your own photo, share it, then a verified tailor makes it and delivers it to your door.</p>
-      <div class="hero-try rv" style="--d:.5s">
-        <div class="row-btns hero-cta"><a class="btn gold mag" href="/studio">Start designing</a><a class="btn ghost mag" href="/studio?challenge=1">Today’s challenge</a></div>
-        <div class="chips" aria-label="Start from a template">
-          <a class="chip" href="/studio?template=grand-agbada">Grand agbada</a>
-          <a class="chip" href="/studio?template=ankara-flare">Ankara flare dress</a>
-          <a class="chip" href="/studio?template=senator">Senator kaftan</a>
-          <a class="chip" href="/studio?template=sharp-suit">Two-piece suit</a>
-        </div>
-        <p class="muted" style="font-size:14px;margin:0">Design something every day to keep your streak.</p>
-      </div>
-    </div>
-    <div class="hero-stage" id="heroStage">
-      <img class="poster" src="/assets/media/poster.jpg" alt="" aria-hidden="true">
-      <video data-src="/assets/media/kaftan.mp4" poster="/assets/media/poster.jpg" muted loop playsinline preload="none" aria-label="Concept video: a midnight kaftan with gold embroidery"></video>
-      <canvas id="heroTrail" aria-hidden="true"></canvas>
-      <div class="demo rv" style="--d:.8s" aria-live="polite">
-        <div class="top"><span>Version <b id="demoV">v1</b></span><span id="demoState">Designing</span></div>
-        <div class="line" id="demoLine"></div>
-        <div class="dfoot"><span>Kaftan, midnight silk</span><i id="demoQ">4-day streak</i></div>
-      </div>
-    </div>
   </section>
 
   <section class="sec">
@@ -64,11 +63,21 @@
     </div>
   </section>
 
+  <section class="film" aria-labelledby="filmH">
+    <b class="film-word" aria-hidden="true">One thread</b>
+    <div class="film-box" id="filmBox">
+      <video data-src="/assets/media/kaftan.mp4" poster="/assets/media/poster.jpg" muted loop playsinline preload="none" aria-label="Concept film: a needle and gold thread become a midnight kaftan"></video>
+      <canvas id="filmGl" aria-hidden="true"></canvas>
+      <canvas id="heroTrail" aria-hidden="true"></canvas>
+    </div>
+    <div class="wrap film-copy"><h2 class="h2 split" id="filmH">It starts with one thread</h2><p class="body rv">You choose the cloth, the cut and the stitching. A verified tailor works from the version you approved, stage by stage, until it is at your door.</p></div>
+  </section>
+
   <section class="sec" style="padding-top:0" id="community">
     <div class="wrap">
       <div class="band-head"><div><h2 class="h2 split">Trending in the studio</h2><p class="body rv">Designs people made and published this week. Like one, remix it into your own, or have it made.</p></div><a class="btn ghost mag rv" href="/discover">Open Discover</a></div>
       <div class="strip" id="homeFeed" aria-label="Trending designs"></div>
-      <div class="band-head" style="margin-top:56px"><div><h2 class="h3">Or hire a designer</h2><p class="body rv">Send a brief, get an offer, and receive a design made for you that you can change, see in 3D and send to a tailor.</p></div><a class="btn ghost mag rv" href="/designers">All designers</a></div>
+      <div class="band-head" style="margin-top:56px"><div><div id="homePeople"></div><h2 class="h3">Or hire a designer</h2><p class="body rv">Send a brief, get an offer, and receive a design made for you that you can change, see in 3D and send to a tailor.</p></div><a class="btn ghost mag rv" href="/designers">All designers</a></div>
       <div class="pgrid" id="homeDesigners"></div>
     </div>
   </section>

@@ -24,6 +24,8 @@
 <script src="/assets/js/store.js" defer></script>
 <script src="/assets/js/api.js" defer></script>
 <script src="/assets/js/site.js" defer></script>
+<script src="/assets/js/craft.js" defer></script>
+<script src="/assets/js/looks.js" defer></script>
 <script src="/assets/js/account.js" defer></script>
 <script src="/assets/js/pieces.js" defer></script>
 <script src="/assets/js/bag.js" defer></script>
@@ -88,7 +90,7 @@
 </header>
 <div class="menu" id="menu">
   <nav aria-label="Menu">
-    <a href="/" data-nav="home" style="--i:0">The rail</a>
+    <a href="/#rail" data-nav="home" style="--i:0">The rail</a>
     <a href="/studio" data-nav="studio" style="--i:1">Studio</a>
     <a href="/discover" data-nav="discover" style="--i:2">Discover</a>
     <a href="/designers" data-nav="designers" style="--i:3">Designers</a>
@@ -97,6 +99,7 @@
     <a href="/commissions" data-nav="commissions" data-auth="in" data-role="member" style="--i:6" hidden>Commissions</a>
     <a href="/workshop" data-nav="workshop" data-auth="in" data-role="tailor" style="--i:4" hidden>Workshop</a>
     <a href="/admin" data-nav="admin" data-auth="in" data-role="admin" style="--i:4" hidden>Admin</a>
+    <a href="/signin" data-auth="out" style="--i:7">Sign in</a>
     <a href="/account" data-nav="account" data-auth="in" style="--i:7" hidden>Account</a>
     <a href="/how-it-works" data-nav="how" data-auth="out" style="--i:4">How it works</a>
     <a href="/tailors" data-nav="tailors" data-auth="out" style="--i:5">For tailors</a>
@@ -171,13 +174,13 @@
           <div class="field"><label for="a-city">City</label><input id="a-city" name="city" autocomplete="address-level2"><span class="msg"></span></div>
           <div class="field"><label for="a-country">Country</label><select id="a-country" name="country"><option value="">Choose a country</option><option>Nigeria</option><option>Gabon</option><option>Ghana</option><option>Senegal</option><option>Côte d'Ivoire</option><option>Cameroon</option><option>Kenya</option><option>South Africa</option><option>Brazil</option><option>Mexico</option><option>Colombia</option><option>United Kingdom</option><option>United States</option><option>Other</option></select><span class="msg"></span></div>
           <div class="field full"><span class="lbl" id="specLbl">What you make</span><div class="chips" data-multi="specialties" role="group" aria-labelledby="specLbl">
-            <button class="chip" type="button" data-v="Kaftans">Kaftans</button><button class="chip" type="button" data-v="Agbada">Agbada</button><button class="chip" type="button" data-v="Dresses">Dresses</button><button class="chip" type="button" data-v="Suits">Suits</button><button class="chip" type="button" data-v="Embroidery">Embroidery</button><button class="chip" type="button" data-v="Bridal">Bridal</button><button class="chip" type="button" data-v="Production runs">Production runs</button>
+            <button class="chip" type="button" data-v="Kaftans">Kaftans</button><button class="chip" type="button" data-v="Agbada">Agbada</button><button class="chip" type="button" data-v="Dresses">Dresses</button><button class="chip" type="button" data-v="Suits">Suits</button><button class="chip" type="button" data-v="Shirts">Shirts</button><button class="chip" type="button" data-v="Streetwear">Streetwear</button><button class="chip" type="button" data-v="Embroidery">Embroidery</button><button class="chip" type="button" data-v="Bridal">Bridal</button><button class="chip" type="button" data-v="Production runs">Production runs</button>
           </div><input type="hidden" name="specialties"><span class="msg"></span></div>
           <div class="field full"><label for="a-about">Anything else we should know</label><textarea id="a-about" name="about" placeholder="Team size, typical lead times, a link to your work"></textarea></div>
           <div class="foot-row"><p>By applying you agree we can contact you about verification. A tailor account is created with these details.</p><button class="btn ink mag" type="submit">Send application</button></div>
         </form>
         <div class="done-card" id="applyDone" role="status">
-          <svg viewBox="0 0 52 52" fill="none"><circle cx="26" cy="26" r="24" stroke="#D4AF37" stroke-width="2"/><path d="M15 27l7 7 15-16" stroke="#22252A" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          <span class="tick gold" aria-hidden="true"><svg viewBox="0 0 52 52" fill="none"><circle cx="26" cy="26" r="24"/><path d="M15.5 27.2l7.2 7 14-15.4"/></svg></span>
           <h3 class="h3" id="applyDoneH">Application sent</h3>
           <p class="body">Your workshop is registered and awaiting verification. You can already fill in your profile.</p>
           <a class="btn ink" href="/workshop">Open my workshop</a>
@@ -186,16 +189,22 @@
     </div>
   </section>
 </main>
-<footer class="foot">
+<footer class="foot engraved">
+  <div class="ft-top">
+    <a class="ft-mark" href="/" aria-label="Fashion Teller home"><img src="/assets/media/mark.png" alt="" width="34" height="44" loading="lazy"><span class="wm"><b>Fashion</b> <i>Teller</i></span></a>
+    <p class="ft-line"><b>Design it. See it on you.</b><span>Have it made by a verified tailor.</span></p>
+    <div class="ft-cta"><a class="btn gold sm mag" href="/studio">Open studio</a><a class="btn ghost light sm mag" href="/try-on">Try something on</a></div>
+  </div>
   <div class="grid">
-    <div>
-      <img src="/assets/media/logo.png" alt="Fashion Teller. Design smarter, wear better." width="220" height="87" loading="lazy">
-    </div>
-    <div><h2>Product</h2><ul><li><a href="/">The rail</a></li><li><a href="/how-it-works">How it works</a></li><li><a href="/studio">Studio</a></li><li><a href="/discover">Discover</a></li><li><a href="/designs">My studio</a></li><li><a href="/orders">Orders</a></li></ul></div>
+    <div><h2>Product</h2><ul><li><a href="/#rail">The rail</a></li><li><a href="/studio">Studio</a></li><li><a href="/try-on">Try it on</a></li><li><a href="/discover">Discover</a></li><li><a href="/designs">My studio</a></li><li><a href="/orders">Orders</a></li><li><a href="/how-it-works">How it works</a></li></ul></div>
+    <div><h2>West Africa</h2><ul><li><a href="/studio?template=grand-agbada">Agbada</a></li><li><a href="/studio?template=senator">Senator</a></li><li><a href="/studio?template=iro-buba">Iro and buba</a></li><li><a href="/studio?template=isiagu">Isiagu</a></li><li><a href="/studio?template=kaba-slit">Kaba and slit</a></li><li><a href="/studio?template=fugu">Fugu smock</a></li><li><a href="/studio?template=adire-boubou">Adire boubou</a></li></ul></div>
+    <div><h2>Around the world</h2><ul><li><a href="/studio?template=habesha-kemis">Habesha kemis</a></li><li><a href="/studio?template=djellaba">Djellaba</a></li><li><a href="/studio?template=kanzu">Kanzu</a></li><li><a href="/studio?template=sherwani">Sherwani</a></li><li><a href="/studio?template=ao-dai">Áo dài</a></li><li><a href="/studio?template=qipao">Qipao</a></li><li><a href="/studio?template=silk-kimono">Kimono</a></li></ul></div>
+    <div><h2>Every day</h2><ul><li><a href="/studio?template=sharp-suit">Suits</a></li><li><a href="/studio?template=trench">Coats</a></li><li><a href="/studio?template=ankara-jumpsuit">Jumpsuits</a></li><li><a href="/studio?template=tracksuit">Tracksuits</a></li><li><a href="/studio?template=classic-shirt">Shirts</a></li><li><a href="/studio?template=jeans">Jeans</a></li></ul></div>
     <div><h2>Makers</h2><ul><li><a href="/designers">Designers</a></li><li><a href="/account#designer">Become a designer</a></li><li><a href="/tailors">For tailors</a></li><li><a href="/tailors#apply">Apply as a tailor</a></li><li><a href="/workshop">Workshop</a></li></ul></div>
     <div><h2>Company</h2><ul><li><a href="/about">About</a></li><li><a href="/about#contact">Contact</a></li><li><a href="/signin">Sign in</a></li></ul></div>
   </div>
   <div class="base"><span>© <span data-year></span> Fashion Teller</span><label class="qctl"><span>Graphics</span><select class="qsel" aria-label="Graphics quality"><option value="auto">Auto</option><option value="full">Full</option><option value="balanced">Balanced</option><option value="lite">Lite</option></select></label><span>Quotes and payments are in Nigerian naira (₦). Payments are held by Fashion Teller until you confirm delivery.</span></div>
+  <div class="ft-scene" aria-hidden="true"></div>
 </footer>
 </body>
 </html>

@@ -4,7 +4,7 @@ import pathlib
 R = pathlib.Path(__file__).parent
 SRC, OUT = R, R.parent  # _src/ -> site root
 PAGES = {
-  'index':        dict(page='home',     path='/',             js=['home'],     title='Fashion Teller — Design it. See it on you. Have it made.', desc='Design your own clothes from templates, colours and your own sketch. See them in 3D, share them, hire a designer, and have a verified tailor make and deliver them.'),
+  'index':        dict(page='home',     path='/',             js=['rail-meta', 'hang', 'rail', 'home'],     title='Fashion Teller — Design it. See it on you. Have it made.', desc='Design your own clothes from templates, colours and your own sketch. See them in 3D, share them, hire a designer, and have a verified tailor make and deliver them.'),
   'how-it-works': dict(page='how',      path='/how-it-works', js=['how'],      title='How it works — Fashion Teller', desc='Four phases from your design to a finished garment: design approved, tailor assigned, tailoring, delivered to your door.'),
   'studio':       dict(page='studio',   path='/studio',       js=['studio'],   title='Studio — Fashion Teller', desc='Design a garment from templates, colours and your own sketch, see it in 3D, add your measurements, compare verified tailors, pay in naira and track production.', footer=False),
   'tailors':      dict(page='tailors',  path='/tailors',      js=['tailors'],  title='For tailors — Fashion Teller', desc='Quote on designs from customers beyond your area. See where your quote would rank, then apply to be verified.'),

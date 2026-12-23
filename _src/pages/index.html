@@ -1,7 +1,29 @@
 <main id="main">
+  <section class="rail" id="rail" aria-labelledby="railH" data-cursor="Drag">
+    <canvas aria-hidden="true"></canvas>
+    <p class="eyeb rail-tl">Made to your measure</p>
+    <p class="eyeb rail-tr">Sewn by verified tailors</p>
+    <div class="rail-hits" role="group" aria-label="Pieces on the rail"></div>
+    <h1 class="rail-h" id="railH">The Rail</h1>
+    <p class="eyeb rail-hint"><span>Click a piece to take it down</span><span>Its back is in your hand</span><span>Drag the rail to look along it</span></p>
+    <aside class="rail-panel" aria-labelledby="rpName" hidden></aside>
+    <p class="sr" id="railSay" role="status"></p>
+  </section>
+
+  <section class="walk" id="walk" aria-labelledby="walkH">
+    <h2 class="sr" id="walkH">The walk: complete looks</h2>
+    <canvas aria-hidden="true"></canvas>
+    <div class="walk-stage" data-cursor="Drag" role="group" aria-label="Looks. Use the left and right arrow keys">
+      <button type="button" class="wk wk-l" data-cursor="View" data-tone="accent" aria-label="Previous look"></button>
+      <button type="button" class="wk wk-r" data-cursor="View" data-tone="accent" aria-label="Next look"></button>
+      <button type="button" class="wk wk-m" data-cursor="Turn" aria-label="Turn the figure around"></button>
+    </div>
+    <aside class="walk-panel" aria-label="Pieces in this look"></aside>
+  </section>
+
   <section class="hero">
     <div class="hero-copy">
-      <h1 class="display split hero-h">Design it.<br>See it on you.<br>Have it made.</h1>
+      <h2 class="display split hero-h">Design it.<br>See it on you.<br>Have it made.</h2>
       <p class="lead rv" style="--d:.35s">Pick a template, swap the collar and sleeves, choose colours made for that fabric, and sketch your own details with your finger. See it in real 3D and on your own photo, share it, then a verified tailor makes it and delivers it to your door.</p>
       <div class="hero-try rv" style="--d:.5s">
         <div class="row-btns hero-cta"><a class="btn gold mag" href="/studio">Start designing</a><a class="btn ghost mag" href="/studio?challenge=1">Today’s challenge</a></div>

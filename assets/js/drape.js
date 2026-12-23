@@ -8,7 +8,7 @@
  * (1 = 100 drawing units = 17.2 cm). The body is a distance field made with the mannequin (tools/render/webbody.py).
  */
 (() => {
-  const DIR = '/assets/models/', G = 57, CLEAR = 0.16, ANKLE = 0.8, clamp = (v, a, b) => (v < a ? a : v > b ? b : v), smooth = t => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); };
+  const DIR = '/assets/people/', G = 57, CLEAR = 0.16, ANKLE = 0.8, clamp = (v, a, b) => (v < a ? a : v > b ? b : v), smooth = t => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); };
   /* bend: how strongly it keeps from folding (compliance: larger = softer). shear likewise. drag: air. grip: friction on the body. */
   const FAB = {
     silk: [3.2e-3, 1.6e-3, 1.5, 0.12], chiffon: [4.5e-3, 2.4e-3, 3.2, 0.1], velvet: [2.6e-3, 1.2e-3, 1.4, 0.4], wool: [9e-4, 6e-4, 1.0, 0.4], linen: [1.5e-3, 6e-4, 1.5, 0.35], cotton: [2.4e-3, 8e-4, 1.5, 0.35], ankara: [1.6e-3, 6e-4, 1.4, 0.35],
@@ -18,12 +18,17 @@
   let shared = null; const bodies = {};
   /** The mannequin: {pos, index, field}. Both forms share their faces. */
   const body = form => bodies[form] || (bodies[form] = (async () => {
-    shared = shared || Promise.all([get('meta.json', 'json'), get('faces.bin')]); const [[meta, faces], bin, sh] = await Promise.all([shared, get(form + '.bin'), get(form + '-shoes.bin')]);
+    shared = shared || Promise.all([get('meta.json', 'json'), get('faces.bin')]); const [[meta, faces], bin, sh, fc, hb] = await Promise.all([shared, get(form + '.bin'), get(form + '-shoes.bin'), get(form + '-face.bin'), get(form + '-hair.bin')]);
     const m = meta.forms[form], raw = new Int16Array(bin, 0, m.verts * 3), pos = new Float32Array(raw.length); for (let i = 0; i < raw.length; i++) pos[i] = raw[i] / meta.scale;
     const [sv, sf] = m.shoes, sr = new Int16Array(sh, 0, sv * 3), shoes = new Float32Array(sv * 3); for (let i = 0; i < sr.length; i++) shoes[i] = sr[i] / meta.scale;
-    const all = new Uint16Array(faces), keep = []; for (let i = 0; i < all.length; i += 3) if (pos[all[i] * 3 + 1] > 0.24 || pos[all[i + 1] * 3 + 1] > 0.24 || pos[all[i + 2] * 3 + 1] > 0.24) keep.push(all[i], all[i + 1], all[i + 2]);     // the toes are inside the shoes
+    const nf = meta.faces * 3, all = new Uint16Array(faces, 0, nf), uvq = new Uint16Array(faces, nf * 2, meta.verts * 2), uv = new Float32Array(uvq.length), keep = [], inShoe = v => pos[v * 3 + 1] < (pos[v * 3 + 2] > 0.12 ? 0.50 : 0.24); for (let i = 0; i < uv.length; i++) uv[i] = uvq[i] / 65535; const twins = new Uint16Array(faces, nf * 2 + meta.verts * 4, meta.twins), kinds = new Uint8Array(faces, nf * 2 + meta.verts * 4 + meta.twins * 2, meta.verts);
+    /* the pieces of the face: each its own points, picture coordinates and triangles */
+    const face = {}; { let o = 0; for (const [k, [nv, nt]] of Object.entries(m.face)) { const p = new Int16Array(fc, o, nv * 3), q = new Uint16Array(fc, o + nv * 6, nv * 2), ix = new Uint16Array(fc, o + nv * 10, nt * 3); face[k] = { pos: Float32Array.from(p, v => v / meta.scale), uv: Float32Array.from(q, v => v / 65535), index: ix }; o += nv * 10 + nt * 6; } }
+    /* the toes are inside the shoes; the last ring of skin is drawn in towards the ankle so it goes down into the shoe instead of stopping above it */
+    const rim = new Set(); for (let i = 0; i < all.length; i += 3) { const t = [all[i], all[i + 1], all[i + 2]], n = t.filter(inShoe); if (n.length < 3) { keep.push(...t); n.forEach(v => rim.add(v)); } }
     const feet = [-1, 1].map(k => { const lo = [9, 9, 9], hi = [-9, -9, -9]; for (let i = 0; i < sv; i++) if (shoes[i * 3] * k > 0) for (let e = 0; e < 3; e++) { lo[e] = Math.min(lo[e], shoes[i * 3 + e]); hi[e] = Math.max(hi[e], shoes[i * 3 + e]); } return [(lo[0] + hi[0]) / 2, (lo[2] + hi[2]) / 2, (hi[0] - lo[0]) / 2 + 0.07, (hi[2] - lo[2]) / 2 + 0.07, hi[1] + 0.05]; });
-    return { form, pos, shoes, shoeIndex: new Uint16Array(sh, sv * 6, sf * 3), index: new Uint16Array(keep), field: new Field(new Int8Array(bin, m.verts * 6), m.grid, m.lo, m.h, meta.step, feet) };
+    for (const v of rim) { const f = feet[pos[v * 3] < 0 ? 0 : 1], cz = f[1] - f[3] * 0.42; pos[v * 3] += (f[0] - pos[v * 3]) * 0.24; pos[v * 3 + 2] += (cz - pos[v * 3 + 2]) * 0.3; pos[v * 3 + 1] -= 0.05; }
+    return { form, pos, uv, twins, kinds, parts: meta.parts, face, hair: new Uint8Array(hb), all, shoes, shoeIndex: new Uint16Array(sh, sv * 6, sf * 3), index: new Uint16Array(keep), field: new Field(new Int8Array(bin, m.verts * 6), m.grid, m.lo, m.h, meta.step, feet) };
   })().catch(e => { delete bodies[form]; shared = null; throw e; }));
 
   class Field {
@@ -47,11 +52,11 @@
         const gr = geometry.userData.grid; if (!gr) continue; const src = geometry.attributes.position.array, seg = gr.cols - 1, ring = seg * 2, rows = gr.rows; const q = { part, geometry, seg, ring, rows, at: n, src: src.slice() }; n += ring * rows; this.parts.push(q);
       }
       this.n = n; const P = (this.p = new Float32Array(n * 3)), W = (this.w = new Float32Array(n).fill(1)), M = (this.m = new Float32Array(n)), F = (this.f = new Float32Array(n)); this.q = new Float32Array(n * 3); this.v = new Float32Array(n * 3);
-      this.topped = this.parts.some(q => q.part.id === 'body'); this.legs = this.parts.some(q => q.part.id === 'pelvis');
+      this.topped = this.parts.some(q => q.part.id === 'body'); this.legs = this.parts.some(q => q.part.id === 'pelvis' || q.part.id === 'skirt');
       const I = [], J = [], R = [], C = []; const trim = this.trim = new Float32Array(n).fill(1); const add = (a, b, c, k = 1) => { const d = Math.hypot(P[a * 3] - P[b * 3], P[a * 3 + 1] - P[b * 3 + 1], P[a * 3 + 2] - P[b * 3 + 2]); if (d < 1e-4 || (!W[a] && !W[b])) return; I.push(a); J.push(b); R.push(d * k); C.push(c); };
       for (const q of this.parts) {
         const { part, seg, ring, rows, at, src } = q, per = (seg + 1) * 2, kind = part.type === 'tube' ? 'tube' : part.depth, y0 = part.rows ? part.rows[0][0] : 0;
-        const under = this.topped && (kind === 'round' || (kind === 'leg' && !ease)), margin = under ? 0.032 : kind === 'panel' ? panel : kind === 'drape' ? 0.12 : kind === 'jacket' ? 0.10 : kind === 'robe' ? 0.085 : kind === 'tube' ? 0.055 : this.topped && this.legs ? 0.075 : 0.05;
+        const under = this.topped && (kind === 'round' || part.id === 'skirt' || (kind === 'leg' && !ease)), margin = under ? (this.parts.some(q => q.part.sewn) ? 0.075 : 0.032) : kind === 'panel' ? panel : kind === 'drape' ? 0.12 : kind === 'jacket' ? 0.10 : kind === 'robe' ? 0.085 : kind === 'tube' ? 0.055 : this.topped && this.legs ? 0.075 : 0.05;
         const room = kind === 'tube' ? ease : kind === 'leg' ? ease * 0.8 : kind === 'panel' || under ? 0 : ease * 0.8;           // over a person's own clothes it needs more room
         /* a trouser leg goes round the whole leg at every height; from the ankle down it hangs straight, over the heel */
         const wrap = kind !== 'leg' ? null : Array.from({ length: rows }, (_, i) => {
@@ -74,6 +79,7 @@
           else if (kind === 'round') hold = part.fork || y < B.waist + 26 ? 1 : 0;
           else if (kind === 'panel') hold = (y < 276 && off < 116) || i === 0 ? 1 : 0;
           else if (kind === 'drape') hold = y < 268 && off < 74 ? 1 : 0;
+          else if (part.sewn && i >= rows - 2) hold = 1;
           else hold = y0 > 292 ? (i <= 1 ? 1 : 0) : y < 278 ? 1 : 0.3 * (1 - smooth((y - 278) / 26));
           if (kind === 'drape') { const u = Math.min(1, off / 300); trim[d] = y > 420 ? 1 - 0.17 * u * u : 1; if (off > 190 && y > 470) M[d] = 0.24; }
           if (kind === 'tube' && i > 9 && !part.puff) trim[d] = 1.05; if (kind === 'leg' && y > 760) trim[d] = 1.03;
@@ -136,9 +142,17 @@
       }
     }
     /** the same, a little at a time so the page stays quick. go() returns false when the result is no longer wanted. */
-    async hang(steps, go = () => true) { let t = performance.now(); for (let k = 0; k < steps; k++) { if (k === (steps * 0.5 | 0) || k === (steps * 0.75 | 0)) this.level(); this.step(1 / 60, { sub: 5, drag: k < 12 ? 6 : k < steps * 0.6 ? 1.4 : 4 }); if (performance.now() - t > 14) { await new Promise(r => setTimeout(r)); if (!go()) return false; t = performance.now(); } } this.v.fill(0); return true; }
+    async hang(steps, go = () => true) { let t = performance.now(); for (let k = 0; k < steps; k++) { if (k === (steps * 0.5 | 0) || k === (steps * 0.75 | 0)) this.level(); this.step(1 / 60, { sub: 5, drag: k < 12 ? 6 : k < steps * 0.6 ? 1.4 : 4 }); if (performance.now() - t > 14) { await new Promise(r => setTimeout(r)); if (!go()) return false; t = performance.now(); } } this.press(); this.v.fill(0); return true; }
+    /** trouser hems are pressed: the last hand's width of each leg runs round in one even line, with no corners caught on a heel */
+    press() {
+      const p = this.p; for (const { part, ring, rows, at } of this.parts) { if (part.type === 'tube' || part.depth !== 'leg') continue; const from = Math.max(1, rows - Math.max(4, Math.round(rows * 0.2))), t = new Float32Array(ring * 3);
+        for (let i = from; i < rows; i++) { const k = 0.85 * smooth((i - from + 1) / (rows - from)); for (let e = 0; e < 9; e++) { for (let j = 0; j < ring; j++) for (let c = 0; c < 3; c++) t[j * 3 + c] = (p[(at + i * ring + (j + 1) % ring) * 3 + c] + p[(at + i * ring + (j + ring - 1) % ring) * 3 + c]) / 2; const s = e % 2 ? -0.42 : 0.6; for (let j = 0; j < ring; j++) for (let c = 0; c < 3; c++) { const o = (at + i * ring + j) * 3 + c; p[o] += (t[j * 3 + c] - p[o]) * k * s; } } }
+        /* and it hangs straight: no wider at the hem than a little above it */
+        const box = i => { let a = 9, b = -9, c = 9, d = -9; for (let j = 0; j < ring; j++) { const o = (at + i * ring + j) * 3; a = Math.min(a, p[o]); b = Math.max(b, p[o]); c = Math.min(c, p[o + 2]); d = Math.max(d, p[o + 2]); } return [a, b, c, d]; }, A = box(from), home = this.home, hb = i => { let a = 9, b = -9; for (let j = 0; j < ring; j++) { const x = home[(at + i * ring + j) * 3]; a = Math.min(a, x); b = Math.max(b, x); } return b - a; }, g = Math.max(1, hb(rows - 1) / Math.max(0.01, hb(from))) * 1.05;
+        for (let i = from + 1; i < rows; i++) { const B2 = box(i), kx = Math.min(1, (A[1] - A[0]) * g / Math.max(0.01, B2[1] - B2[0])), kz = Math.min(1, (A[3] - A[2]) * g * 1.12 / Math.max(0.01, B2[3] - B2[2])), mx = (B2[0] + B2[1]) / 2, mz = (B2[2] + B2[3]) / 2; for (let j = 0; j < ring; j++) { const o = (at + i * ring + j) * 3; p[o] = mx + (p[o] - mx) * kx; p[o + 2] = mz + (p[o + 2] - mz) * kz; } } }
+    }
     /** let it hang until it is still */
-    settle(steps = 80) { for (let k = 0; k < steps; k++) { if (k === (steps * 0.5 | 0) || k === (steps * 0.75 | 0)) this.level(); this.step(1 / 60, { sub: 5, drag: k < 12 ? 6 : k < steps * 0.6 ? 1.4 : 4 }); } this.v.fill(0); }
+    settle(steps = 80) { for (let k = 0; k < steps; k++) { if (k === (steps * 0.5 | 0) || k === (steps * 0.75 | 0)) this.level(); this.step(1 / 60, { sub: 5, drag: k < 12 ? 6 : k < steps * 0.6 ? 1.4 : 4 }); } this.press(); this.v.fill(0); }
     get speed() { let m = 0; const v = this.v; for (let k = 0; k < v.length; k += 7) { const a = Math.abs(v[k]); if (a > m) m = a; } return m; }
 
     /* ───── drawing: a smooth surface through the particles, finer than they are ───── */

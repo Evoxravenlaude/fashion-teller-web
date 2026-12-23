@@ -95,11 +95,30 @@ def deliver(mail_id):
     m.save(update_fields=['status', 'sent_at', 'error', 'tries'])
 
 
+RETRY = (2, 15, 90, 480)                          # minutes after it was written that a failed email is tried again
+
+
+def retry_mail(limit=5):
+    """Send again what could not be sent, or was cut off by a restart before it was. Runs with every new email and from `manage.py send_mail_queue`."""
+    if settings.MAIL_MODE == 'off':
+        return 0
+    n = 0
+    for m in Mail.objects.filter(Q(status='failed', tries__gte=1) | Q(status='queued'), tries__lte=len(RETRY), created_at__gt=now() - timedelta(days=2)).select_related('user').order_by('id'):
+        if n >= limit:
+            break
+        age = now() - m.created_at
+        if age < timedelta(minutes=RETRY[max(0, m.tries - 1)]) or (m.kind == 'reset' and age > timedelta(minutes=50)) or not deliverable(m.user):      # a reset link is dead after an hour
+            continue
+        if Mail.objects.filter(id=m.id, tries=m.tries).exclude(status='sent').update(status='queued'):
+            deliver(m.id); n += 1
+    return n
+
+
 def send_mail(user, kind, subject, text, link):
     """Queue one email to a member. Sample and demo addresses are logged but never sent to."""
     m = Mail.objects.create(user=user, to=user.email, kind=kind, subject=txt(subject, 160), text=txt(text, 1000), link=link[:400])
     if deliverable(user) and settings.MAIL_MODE != 'off':
-        after_commit(lambda: deliver(m.id))
+        after_commit(lambda: (deliver(m.id), retry_mail()))
     else:
         Mail.objects.filter(id=m.id).update(status='sent' if settings.MAIL_MODE != 'off' else 'failed', error='' if settings.MAIL_MODE != 'off' else 'Email is not set up (EMAIL_HOST).', sent_at=now())
     old = list(Mail.objects.filter(user=user).values_list('id', flat=True)[80:])

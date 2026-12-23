@@ -12,7 +12,7 @@
   const img = name => {
     let i = cache.get(name); if (i) return i;
     i = new Image(); i.decoding = 'async'; i.ready = new Promise(r => { i.onload = () => (i.decode ? i.decode().catch(() => {}) : Promise.resolve()).then(() => { i.ok = true; r(true); }); i.onerror = () => r(false); });
-    i.src = DIR + name + '.webp'; cache.set(name, i); return i;
+    i.src = `${DIR}${name}.webp${M.v ? '?v=' + M.v : ''}`; cache.set(name, i); return i;
   };
   const drop = name => cache.delete(name);
   /** A small blurred dark copy: drawn large it is a soft shadow, without canvas filters (Safari has none). */

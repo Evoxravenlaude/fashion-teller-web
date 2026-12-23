@@ -4,6 +4,7 @@ API tests:  python manage.py test
   - every product flow over HTTP, with the access rules that go with it
 """
 import hashlib, hmac, json, urllib.parse
+from datetime import timedelta
 from pathlib import Path
 from unittest import mock
 
@@ -15,7 +16,7 @@ from rest_framework.test import APIClient
 from rest_framework.throttling import SimpleRateThrottle
 
 from . import extras as X, rules as R
-from .api import notify
+from .api import notify, now
 from .models import Audit, Commission, Mail, Notification, Order, Payment, Payout, PayoutAccount, Quote, User
 
 DATA = Path(__file__).parent / 'data'
@@ -61,10 +62,10 @@ class ApiTest(TestCase):
         self.assertLess(r.status_code, 300, f'{method.upper()} {path} -> {r.status_code} {getattr(r, "data", None)}')
         return r.data
 
-    def fails(self, method, path, body, status, text):
+    def fails(self, method, path, body, status, text=''):
         r = getattr(self.c, method)('/api/v1' + path, body, format='json')
         self.assertEqual(r.status_code, status, f'{method.upper()} {path} -> {r.status_code} {r.data}')
-        self.assertIn(text, r.data['detail'])
+        self.assertIn(text, str(r.data['detail']))
 
     def login(self, who):
         self.c.credentials()
@@ -88,7 +89,12 @@ class ApiTest(TestCase):
         self.assertEqual(self.ok('patch', '/me/', {'name': 'Bola A.', 'role': 'admin'})['role'], 'customer')
         self.fails('post', '/me/password/', {'current': 'nope', 'next': 'anotherlong1'}, 400, 'current password')
         self.ok('post', '/me/password/', {'current': 'longenough1', 'next': 'anotherlong1'})
-        self.assertIn('access', self.ok('post', '/auth/refresh/', {'refresh': d['refresh']}))
+        # changing the password ends every other session; the device that did it goes on with new tokens
+        self.fails('post', '/auth/refresh/', {'refresh': d['refresh']}, 401)
+        fresh = self.ok('post', '/auth/login/', {'email': 'bola@example.com', 'password': 'anotherlong1'}); nxt = self.ok('post', '/auth/refresh/', {'refresh': fresh['refresh']}); self.assertIn('access', nxt)
+        self.fails('post', '/auth/refresh/', {'refresh': fresh['refresh']}, 401)                            # a refresh token works once
+        self.assertEqual(self.ok('post', '/auth/logout/', {'refresh': nxt['refresh']}), {'ok': True}); self.fails('post', '/auth/refresh/', {'refresh': nxt['refresh']}, 401)       # signing out ends the session on the server
+        self.assertEqual(self.ok('post', '/auth/logout/', {'refresh': 'junk'}), {'ok': True}); self.assertEqual(self.ok('post', '/auth/logout/', {}), {'ok': True})
         self.fails('get', '/admin/stats/', None, 403, 'admin accounts')
         self.c.credentials(); self.fails('get', '/me/', None, 401, 'Sign in')
         self.c.credentials(HTTP_AUTHORIZATION='Bearer nonsense'); self.fails('get', '/me/', None, 401, 'Sign in')
@@ -306,6 +312,14 @@ class ExtrasTest(TestCase):
             self.fails('post', '/auth/forgot/', {'email': 'ngozi2@example.com'}, 503, 'not set up'); self.assertEqual(self.ok('get', '/config/')['mail'], 'off')
             d = self.ok('post', '/auth/register/', {'name': 'No Mail', 'email': 'nomail@example.com', 'password': 'a-good-pass-1', 'role': 'tailor'}); self.c.credentials(HTTP_AUTHORIZATION='Bearer ' + d['access'])
             self.assertEqual(self.ok('put', '/me/payout-account/', {'bank_code': '058', 'number': '0123456789'})['last4'], '6789')
+
+    def test_a_failed_email_is_tried_again(self):
+        u = User.objects.create_user('ada@example.com', 'a-good-pass-1', name='Ada')
+        with mock.patch('core.extras.EmailMultiAlternatives.send', side_effect=OSError('mail server is down')), self.captureOnCommitCallbacks(execute=True): X.send_mail(u, 'order', 'Hello', 'Text', '/orders')
+        m = Mail.objects.get(to='ada@example.com'); self.assertEqual((m.status, m.tries), ('failed', 1)); self.assertEqual(X.retry_mail(), 0)                      # too soon
+        Mail.objects.filter(id=m.id).update(created_at=now() - timedelta(minutes=5)); self.assertEqual(X.retry_mail(), 1); m.refresh_from_db(); self.assertEqual((m.status, m.tries, len(mail.outbox)), ('sent', 2, 1)); self.assertEqual(X.retry_mail(), 0)
+        cut = Mail.objects.create(user=u, to=u.email, kind='order', subject='Cut off', text='x', created_at=now() - timedelta(minutes=3)); self.assertEqual(X.retry_mail(), 1); cut.refresh_from_db(); self.assertEqual(cut.status, 'sent')          # the server stopped before it went
+        old = Mail.objects.create(user=u, to=u.email, kind='reset', subject='Reset', text='x', status='failed', tries=1, created_at=now() - timedelta(hours=3)); X.retry_mail(); old.refresh_from_db(); self.assertEqual(old.tries, 1)       # its link has expired
 
     def test_notifications_are_emailed_once_and_only_when_wanted(self):
         u = User.objects.create_user('real@example.com', 'a-good-pass-1', name='Real Person', email_verified=True)

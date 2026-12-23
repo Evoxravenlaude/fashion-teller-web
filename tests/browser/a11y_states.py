@@ -18,6 +18,9 @@ with sync_playwright() as p:
             total += 1; print(f"[{tag}] {v['impact']} {v['id']}: {v['help']}")
             for n in v['nodes']: print('    ·', n['t'][:80], '|', n['h'].replace('\n', ' ')[:130], '|', n['s'][:140])
     def esc(): s.page.keyboard.press('Escape'); s.page.wait_for_timeout(800)
+    # the rail with a piece taken down, and the bag with something in it
+    s.go('/', 1500); s.page.locator('.rail-hit').nth(0).click(); s.page.wait_for_timeout(900); check('rail: a piece taken down'); s.page.click('.rail-panel [data-add]'); check('rail: size asked for'); esc()
+    s.page.evaluate("() => { FTBag.add('chinos', 'M', 2); FTBag.add('tank', 'S') }"); s.page.click('#bagBtn'); check('bag: open'); esc(); s.page.evaluate('() => FTBag.clear()'); s.page.click('#bagBtn'); check('bag: empty'); esc()
     s.go('/signin'); s.page.click('.auth-tabs [data-mode="up"]'); check('signin: create account')
     s.go('/signin?forgot=someone@example.com', 700); check('signin: forgot password')
     s.go('/signin?reset=not-a-real-link', 700); check('signin: reset link')

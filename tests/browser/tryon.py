@@ -39,13 +39,10 @@ MAKE = """
   const host = document.createElement('div'); host.className = 'v3d'; host.style.cssText = 'position:fixed;left:0;top:0;width:480px;height:640px;z-index:99'; document.body.appendChild(host);
   const t = FTEngine.TEMPLATES.find(x => x.id === 'classic-shirt'), v = await FT3D.mount(host, { yaw: 0, adapt: false, spec: FTEngine.normalize(t.spec || t) });
   v.setTone(1); await new Promise(r => setTimeout(r, 400)); const bare = new Image(); bare.src = v.snapshot(); await bare.decode(); v.dispose(); host.remove();
-  // the mannequin's head is a plain egg, and a body tracker tells front from back by the face: draw one on
-  const fig = document.createElement('canvas'); fig.width = 960; fig.height = 1280; { const x = fig.getContext('2d'); x.drawImage(bare, 0, 0, 960, 1280); x.translate(480, 158);
-    x.fillStyle = '#f4efe6'; for (const s of [-1, 1]) { x.beginPath(); x.ellipse(s * 17, -8, 8, 5, 0, 0, 7); x.fill(); }
-    x.fillStyle = '#1a1210'; for (const s of [-1, 1]) { x.beginPath(); x.arc(s * 17, -8, 3.6, 0, 7); x.fill(); x.fillRect(s * 17 - 10, -20, 20, 3.5); }
-    x.strokeStyle = '#3a211a'; x.lineWidth = 3; x.lineCap = 'round'; x.beginPath(); x.moveTo(0, -4); x.lineTo(-4, 14); x.lineTo(3, 15); x.stroke();
-    x.strokeStyle = '#7a2f2a'; x.lineWidth = 4; x.beginPath(); x.moveTo(-13, 32); x.quadraticCurveTo(0, 39, 13, 32); x.stroke();
-    x.fillStyle = '#4a2c20'; for (const s of [-1, 1]) { x.beginPath(); x.ellipse(s * 42, 0, 5, 12, 0, 0, 7); x.fill(); } }
+  // the mannequin has a face but no eyes; a body tracker is surer of front and back with them
+  const fig = document.createElement('canvas'); fig.width = 960; fig.height = 1280; { const x = fig.getContext('2d'); x.drawImage(bare, 0, 0, 960, 1280); x.translate(480, 200);
+    x.fillStyle = '#f4efe6'; for (const s of [-1, 1]) { x.beginPath(); x.ellipse(s * 15, -6, 6.5, 3.4, 0, 0, 7); x.fill(); }
+    x.fillStyle = '#1a1210'; for (const s of [-1, 1]) { x.beginPath(); x.arc(s * 15, -6, 3, 0, 7); x.fill(); x.fillRect(s * 15 - 9, -16, 18, 3); } }
   const wall = (x, w, h) => { const g = x.createLinearGradient(0, 0, 0, h); g.addColorStop(0, '#cfd6dd'); g.addColorStop(0.72, '#b9c0c8'); g.addColorStop(0.73, '#8d8478'); g.addColorStop(1, '#7c7468'); x.fillStyle = g; x.fillRect(0, 0, w, h); };
   const pic = (w, h, draw) => { const c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d'); wall(x, w, h); if (draw) draw(x); return c; };
   const b64 = u8 => { let s = ''; for (let i = 0; i < u8.length; i += 32768) s += String.fromCharCode.apply(null, u8.subarray(i, i + 32768)); return btoa(s); };

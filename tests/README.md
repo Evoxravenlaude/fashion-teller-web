@@ -17,7 +17,7 @@ people's ids).
 
     cd backend && python manage.py test
 
-19 tests: the Python rules produce exactly what the site's JavaScript engine produces (313 recorded designs), every
+20 tests: the Python rules produce exactly what the site's JavaScript engine produces (313 recorded designs), every
 journey through the API, access between accounts, test and live payment paths, the production guards, and the three
 things that reach outside services, each against a stand-in: email (real messages built and "sent" to an in-memory
 outbox), Paystack Transfers and its signed webhook, and the Photoreal service; and the platform fee set by an admin.
@@ -48,6 +48,7 @@ then `migrate` and `seed`). The email and payouts journey can be repeated on the
 | Script | What it does |
 |---|---|
 | `smoke.py [size]` | Opens every page (and the states emailed links land on); fails on script errors, failed requests or sideways scroll. |
+| `rail.py [size]` | The opening screens and the bag (47 checks): dragging the rail, taking a piece down by keyboard, turning it, being asked for a size, bagging it, hanging it back; the walk by click, drag and arrow keys; complete the look; the bag drawer on another page, signed out, as a customer (each piece becomes a design and a request, with one measurement profile per size) and as a tailor; and all of it with reduced motion. |
 | `flow_customer.py [size]` | A customer designs, sees it in 3D, saves, requests quotes, pays, tracks, confirms delivery, reviews, messages the tailor, publishes, then commissions a designer through to approval (27 checks). |
 | `flow_roles.py [size]` | A designer makes an offer and delivers; a tailor quotes, posts a photo update and delivers; an admin verifies, moderates and resolves a problem; the offer form shows what the designer receives (26 checks). |
 | `flow_extras.py [size]` | A new member confirms their email from the link, forgets and resets their password; a tailor adds bank details, delivers, the customer confirms, and the payout arrives less the fee; the admin sees it, changes the platform rate (a bad value refused, the example following what is typed) and gives the tailor an own rate, which the tailor sees (42 checks; 41 against the backend). Built-in mode reads the links from the demo mailbox, backend mode from the development mail log. |

@@ -8,7 +8,7 @@
     { "source": "/assets/fonts/(.*)", "headers": [
       {"key": "Cache-Control", "value": "public, max-age=31536000, immutable"}
     ] },
-    { "source": "/assets/models/(.*)", "headers": [
+    { "source": "/assets/people/(.*)", "headers": [
       {"key": "Cache-Control", "value": "public, max-age=2592000"}
     ] },
     { "source": "/assets/media/(.*)", "headers": [

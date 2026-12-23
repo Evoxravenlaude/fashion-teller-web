@@ -3,8 +3,21 @@
     const { $, reduced } = FT;
 
 
-    /* gold thread follows the pointer over the concept video */
-    FT.trail($('#heroTrail'), $('#heroStage'));
+    /* the opening picture: three looks, each with its own wall and its own word */
+    const LOOKS = [
+      { id: 'grand-agbada', name: 'Grand agbada, ivory aso-oke', word: 'Owambe', img: '/assets/media/hero/grand-agbada.webp', alt: 'A man in an ivory aso-oke agbada with gold embroidery', wall: ['#4a2c0c', '#b07a2e', '#ecd09a'], h: 1.0 },
+      { id: 'ankara-jumpsuit', name: 'Ankara jumpsuit, red wax print', word: 'Lagos', img: '/assets/media/hero/ankara-jumpsuit.webp', alt: 'A woman in a red ankara jumpsuit with a gold belt', wall: ['#0c2f2c', '#2c7466', '#b5dcc0'], h: 1.0 },
+      { id: 'isiagu', name: 'Isiagu, red velvet and gold', word: 'Enugu', img: '/assets/media/hero/isiagu.webp', alt: 'A man in a red velvet isiagu with gold buttons on a chain', wall: ['#1d1a2c', '#5d5a78', '#e2cfc2'], h: 1.0 },
+    ];
+    const dots = $('#heroDots'), name = $('#demoName'); dots.innerHTML = LOOKS.map((l, i) => `<button type="button" data-l="${i}" aria-label="${FT.esc(l.name)}" aria-pressed="${!i}"></button>`).join('');
+    const heroP = window.FTScene.hero($('#heroStage'), LOOKS, { onlook: (l, i) => { window.FTCraft.swap(name, FT.esc(l.name)); name.href = '/studio?template=' + l.id; [...dots.children].forEach((b, k) => b.setAttribute('aria-pressed', k === i)); } });
+    /* anything that moves by itself can be stopped */
+    const holdBtn = $('#heroHold'), held = v => { holdBtn.classList.toggle('on', v); holdBtn.setAttribute('aria-label', v ? 'Let the pictures change' : 'Stop the pictures changing'); }; heroP.then(h => { holdBtn.hidden = !h.live; });
+    holdBtn.addEventListener('click', async () => { const v = !holdBtn.classList.contains('on'); (await heroP).pause(v); held(v); });
+    dots.addEventListener('click', async e => { const b = e.target.closest('[data-l]'); if (!b) return; const h = await heroP; h.go(+b.dataset.l); if (h.live) { h.pause(true); held(true); } });
+
+    /* gold thread follows the pointer over the concept film, which bends as it passes */
+    FT.trail($('#heroTrail'), $('#filmBox')); window.FTScene.film($('#filmGl'), $('#filmBox video'));
 
     /* marquee */
     const star = FT.STAR;
@@ -23,14 +36,14 @@
     (async () => {
       const App = window.FTApp, feed = $('#homeFeed'), ds = $('#homeDesigners'); if (!App || !feed) return;
       feed.innerHTML = Array.from({ length: 5 }, () => '<div class="dcard sk"><div class="dcard-art"></div><div class="sk-l"></div></div>').join('');
-      try { const r = await FTApi.discover({ sort: 'trending', limit: 8 }); feed.innerHTML = r.items.map((d, i) => App.dcard(d, { rank: i < 3 ? i + 1 : null })).join(''); App.hydrate(feed); if (!r.items.length) $('#community').hidden = true; } catch { $('#community').hidden = true; }
-      try { const list = (await FTApi.listDesigners({ open: true })).slice(0, 3); ds.innerHTML = list.map(App.pcard).join(''); } catch { ds.innerHTML = ''; }
+      try { const r = await FTApi.discover({ sort: 'trending', limit: 12 }); feed.innerHTML = r.items.map((d, i) => App.dcard(d, { rank: i < 3 ? i + 1 : null, n: i })).join(''); App.hydrate(feed); if (!r.items.length) $('#community').hidden = true; } catch { $('#community').hidden = true; }
+      try { const all = await FTApi.listDesigners({}), work = await App.workOf(), list = all.filter(p => p.open).slice(0, 3); ds.innerHTML = list.map(p => App.pcard(p, work[p.id])).join(''); const row = $('#homePeople'); if (row) row.innerHTML = window.FTCraft.people(all.slice(0, 6), Math.max(0, all.length - 6), 'Designers on Fashion Teller'); } catch { ds.innerHTML = ''; }
     })();
 
     await FT.ready;
 
     /* refine demo on the hero */
-    const lines = ['Collar → mandarin', 'Palette → Royal Owambe', 'Sketch: gold motif on the cuffs', 'Embroidery → chest and hem'];
+    const lines = ['Embroidery → chest and hem', 'Palette → Royal Owambe', 'Sketch: gold motif on the cuffs', 'Cloth → hand-woven aso-oke'];
     const el = $('#demoLine'), ver = $('#demoV'), st = $('#demoState'); let i = 0, v = 1;
     if (reduced) { el.textContent = lines[0]; }
     else {

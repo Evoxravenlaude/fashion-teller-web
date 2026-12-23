@@ -21,7 +21,7 @@ HEX = re.compile(r'^#[0-9a-f]{6}$', re.I)
 SLUG40, SLUG30 = re.compile(r'^[a-z0-9-]{1,40}$'), re.compile(r'^[a-z0-9-]{1,30}$')
 EMB_COST = {'none': 0, 'neck': 6000, 'chest': 14000, 'chest-hem': 24000, 'full': 36000}
 SPECIALTY = {'kaftan': 'Kaftans', 'agbada': 'Agbada', 'boubou': 'Dresses', 'dress': 'Dresses', 'suit': 'Suits', 'shirt': 'Shirts', 'tee': 'Streetwear', 'hoodie': 'Streetwear', 'bomber': 'Streetwear',
-             'joggers': 'Streetwear', 'trousers': 'Streetwear', 'skirt': 'Dresses', 'kimono': 'Dresses'}
+             'joggers': 'Streetwear', 'trousers': 'Streetwear', 'skirt': 'Dresses', 'kimono': 'Dresses', 'twopiece': 'Dresses', 'jumpsuit': 'Dresses', 'aodai': 'Dresses', 'smock': 'Kaftans', 'coat': 'Suits'}
 FORMS = ('woman', 'man')
 
 jsround = lambda x: math.floor(x + 0.5)                      # JavaScript's Math.round
@@ -65,7 +65,7 @@ def blank(garment='kaftan'):
     g = garment if isinstance(garment, str) and garment in GARMENTS else 'kaftan'
     G = GARMENTS[g]
     return {'garment': g, 'fabric': G['fabric'], 'color': G['color'], 'accent': 'gold', 'length': G['length'], 'sleeves': G['sleeves'], 'collar': G['collar'], 'fit': G['fit'],
-            'embroidery': G['emb'], 'density': 2, 'buttons': 'buttons' in G.get('on', ()), 'pockets': 'pockets' in G.get('on', ()), 'puff': False, 'belt': 'belt' in G.get('on', ()),
+            'embroidery': G['emb'], 'density': 2, 'buttons': 'buttons' in G.get('on', ()), 'pockets': 'pockets' in G.get('on', ()), 'puff': False, 'belt': 'belt' in G.get('on', ()), 'matching': False, 'contrast': False, 'corset': False,
             'pattern': 'ankara' if G['fabric'] == 'ankara' else 'stripe' if G['fabric'] == 'aso-oke' else 'plain', 'notes': [], 'sketch': [], 'sketchClip': True, 'customColor': False, 'template': None, 'palette': None, 'form': None}
 
 
@@ -100,6 +100,8 @@ def normalize(raw):
     out['density'] = int(clamp(jsround(num(s.get('density'), 2)), 1, 3))
     for k in ('buttons', 'pockets', 'puff', 'belt', 'customColor'):
         out[k] = truthy(s.get(k))
+    for k in ('matching', 'contrast', 'corset'):               # only where the style has the choice
+        out[k] = truthy(s.get(k)) and k in C['detailsFor'][g]
     for k in GARMENTS[g].get('lock', ()): out[k] = True
     if GARMENTS[g].get('kind') == 'bottom':                    # trousers and skirts: nothing above the waist to set
         out['embroidery'], out['sleeves'], out['puff'] = 'none', 'sleeveless', False
@@ -118,7 +120,8 @@ def price(spec, price_factor=1.0, speed_factor=1.0, lead_min=5):
     base = jsround(GARMENTS[g]['base'] * FABRICS[s['fabric']]['x'])
     emb = jsround(EMB_COST[s['embroidery']] * (0.7 + s['density'] * 0.3))
     has = lambda k: k in C['detailsFor'][g] and s[k]
-    extras = (min(15000, 3000 + len(s['sketch']) * 400) if s['sketch'] else 0) + (2500 if has('pockets') else 0) + (3000 if has('belt') else 0) + (2000 if s['puff'] else 0) + (4000 if s['length'] == 'full' else 0)
+    extras = (min(15000, 3000 + len(s['sketch']) * 400) if s['sketch'] else 0) + (2500 if has('pockets') else 0) + (3000 if has('belt') else 0) + (2000 if s['puff'] else 0) + (4000 if s['length'] == 'full' else 0) \
+        + (18000 if s['corset'] else 0) + (jsround(16000 * FABRICS[s['fabric']]['x']) if s['matching'] else 0)
     labour = jsround(base * 0.12)
     total = jsround(((base + emb + extras + labour) * (price_factor or 1)) / 500) * 500
     complexity = 1 + (0 if s['embroidery'] == 'none' else s['density'] * 0.6) + GARMENTS[g].get('complex', 0) + (0.6 if s['sketch'] else 0)
@@ -159,9 +162,10 @@ def diff(a, b):
     for k, label in LABELS.items():
         if a[k] != b[k]:
             out.append(f"{label} → {['', 'light', 'medium', 'heavy'][b[k]] if k == 'density' else color_name(b[k]) if k in ('color', 'accent') else str(b[k]).replace('-', ' ')}")
-    for k in ('puff', 'pockets', 'buttons', 'belt'):
+    names = {'puff': 'Puff sleeves', 'matching': 'Matching trousers', 'contrast': 'Contrast sleeves', 'corset': 'Boned bodice'}
+    for k in ('puff', 'pockets', 'buttons', 'belt', 'matching', 'contrast', 'corset'):
         if a[k] != b[k]:
-            out.append(f"{'Puff sleeves' if k == 'puff' else k.capitalize()} {'added' if b[k] else 'removed'}")
+            out.append(f"{names.get(k) or k.capitalize()} {'added' if b[k] else 'removed'}")
     sa, sb = len(a['sketch']), len(b['sketch'])
     if sb > sa: out.append(f"Sketch +{sb - sa} stroke{'' if sb - sa == 1 else 's'}")
     elif sb < sa: out.append(f'Sketch −{sa - sb}' if sb else 'Sketch cleared')

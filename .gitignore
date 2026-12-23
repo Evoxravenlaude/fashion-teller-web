@@ -7,3 +7,6 @@ backend/db.sqlite3
 backend/staticfiles/
 node_modules/
 tests/browser/shots/
+tools/render/out/
+tools/render/cloth.so
+tools/render/mpfb2/

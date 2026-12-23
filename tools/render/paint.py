@@ -39,6 +39,18 @@ class Atlas:
             h.set_line_width(max(.0012, float(np.mean(wd)) * q)); h.set_source_rgba(v, v, v, 1); s.path(h, np.stack([x, z], 1)); h.stroke()
         for i in range(0, n, 2):
             a = wd[i] / 2; nx, nz = -tz[i] + slant * tx[i], tx[i] + slant * tz[i]; h.set_line_width(dens * .8); h.set_source_rgba(.5, .5, .5, .35); h.move_to(x[i] - nx * a, z[i] - nz * a); h.line_to(x[i] + nx * a, z[i] + nz * a); h.stroke()
+    def fill(s, side, poly, col, hi=0):
+        c, h = s.on(side); c.set_source_rgba(*col[:3], 1); s.path(c, poly, True); c.fill()
+        if hi: h.set_source_rgba(.5 + hi, .5 + hi, .5 + hi, 1); s.path(h, poly, True); h.fill()
+    def band(s, side, P, w, col, hi=.05):
+        c, h = s.on(side); c.set_line_width(w); c.set_source_rgba(*col[:3], 1); s.path(c, P); c.stroke(); h.set_line_width(w); h.set_source_rgba(.5 + hi, .5 + hi, .5 + hi, 1); s.path(h, P); h.stroke()
+    def pleats(s, side, top, bot, xs, d=.46):
+        """knife pleats: every fold rises to its edge and drops under the next one"""
+        c, h = s.on(side); (x0, z0), (x1, z1) = top, bot
+        for a, b in zip(xs[:-1], xs[1:]):
+            q = [(a * x0, z0), (b * x0, z0), (b * x1, z1), (a * x1, z1)]; zm = (z0 + z1) / 2; xm = (x0 + x1) / 2
+            for ctx, st in ((h, ((0, .5 + d, 1), (.80, .5 - d * .55, 1), (1, .5 - d, 1))), (c, ((0, 1, .07), (.10, 1, .0), (.62, 0, .0), (1, 0, .34)))):
+                g = cairo.LinearGradient(a * xm, zm, b * xm, zm); [g.add_color_stop_rgba(p, v, v, v, al) for p, v, al in st]; ctx.set_source(g); s.path(ctx, q, True); ctx.fill()
     def dot(s, side, x, z, r, col, hi=.34):
         c, h = s.on(side)
         for a in np.linspace(0, np.pi * 2, max(10, int(r * 9000)), endpoint=False):

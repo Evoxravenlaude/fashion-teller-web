@@ -21,7 +21,7 @@ def robe(F, h=.015, half=.66, hem=.30, arm=.36, neckw=.10, nf=.13, nb=.02, flare
         return R + [('o:front', np.array([[c0, hem - .03], N]))]
     if open_: R = out(True, True); Lf = [(t + 'R' if t[0] == 's' else t, flip(p)) for t, p in R[::-1]]; P = [(Panel(R, h), -1), (Panel(Lf, h), -1)]
     else: P = [(Panel(out(True, False), h), -1)]
-    g = Garment(P + [(Panel(out(False, False), h), 1)], h, bulge=.03); g.info = dict(NS=NS, NF=NF, NB=NB, SH=SH, A=B, H=Hm, hem=hem, zn=zn, TC=TC); return g
+    g = Garment(P + [(Panel(out(False, False), h), 1)], h, bulge=.03); g.info = dict(NS=NS, NF=NF, NB=NB, SH=SH, A=B, H=Hm, hem=hem, zn=zn, TC=TC, ax=ax); return g
 # ─────────────────────────── finding a flat point on the draped cloth
 class Surf:
     def __init__(s, g, V):
@@ -86,22 +86,20 @@ def rib_collar(g, V, hgt=.02, thick=.0022, lean=.35, closed=True, name='ribcolla
     f = grid_faces(n, m); 
     if closed: f += [[(n - 1) * m + j, (n - 1) * m + j + 1, j + 1, j] for j in range(m - 1)]
     o = mesh_obj(name, A, f, uv=UV); o.data.uv_layers[0].name = 'UVm'; s = o.modifiers.new('so', 'SOLIDIFY'); s.thickness = thick; b = o.modifiers.new('s', 'SUBSURF'); b.levels = 0; b.render_levels = 2; return o
-def shirt_collar(g, V, S, stand=.026, fall=.042, point=.072, gap=.0045, spread=.9, name='collar'):
-    """a stand, a roll and a fall that lies on the shoulders"""
-    L, fl, sd = neckline(g, V, 90); n = len(L); O = frame_out(L); u = np.linspace(0, 1, n); e = np.minimum(u, 1 - u) * 2; keep = slice(0, n); rows = []; Zp = np.array([0, 0, 1.])
-    ln = fall + (point - fall) * np.clip(1 - e / .16, 0, 1) ** 1.2; st = stand * np.interp(e, [0, .10, 1], [.72, 1, 1.12]); t = np.gradient(L, axis=0); t /= np.linalg.norm(t, axis=1, keepdims=True)
-    top_ = L + Zp * st[:, None] - O * .003; fwd = np.zeros_like(L); w = np.clip(1 - e / .14, 0, 1)[:, None]; sgn = np.where(u < .5, 1., -1.)[:, None]; fwd = t * -sgn * 0
-    outd = O * 1.; outd = outd + w * np.array([0, -spread, 0]) ; outd /= np.linalg.norm(outd, axis=1, keepdims=True)
-    tree = cKDTree(V); N = S.N
-    for k, (a, b) in enumerate([(0, 0), (.5, 0), (1, 0)]): rows.append(L + (top_ - L) * a + O * .0014)
-    rows.append(top_ + O * gap * .7 + Zp * .0035); prev = top_ + O * gap * 1.7 + Zp * .0005; rows.append(prev)
-    for q in np.linspace(.2, 1, 7):
-        p = top_ + O * gap * 1.6 + (outd * np.interp(e, [0, .12, .35, 1], [.10, .34, .78, .34])[:, None] + Zp * np.interp(e, [0, .2, .35, .6, 1], [-.97, -.9, -.66, -.9, -.95])[:, None]) * (ln * q)[:, None]
-        for _ in range(4):                                  # keep it above the cloth under it
-            dd, ii = tree.query(p); h = ((p - V[ii]) * N[ii]).sum(1); push = np.clip(gap * .75 - h, 0, .05); p = p + N[ii] * push[:, None] * .9
-        rows.append(p)
-    A = np.stack(rows, 1); from scipy.ndimage import gaussian_filter1d; A[:, 2:] = gaussian_filter1d(A[:, 2:], 2.2, axis=0, mode='nearest'); m = A.shape[1]; d = np.r_[0, np.cumsum(np.linalg.norm(np.diff(L, axis=0), axis=1))]
-    UV = np.array([[d[i], .5 + .012 * j] for i in range(n) for j in range(m)]); o = mesh_obj(name, A.reshape(-1, 3), grid_faces(n, m), uv=UV); o.data.uv_layers[0].name = 'UVm'; s = o.modifiers.new('so', 'SOLIDIFY'); s.thickness = .0016; s.offset = 0; b = o.modifiers.new('s', 'SUBSURF'); b.levels = 0; b.render_levels = 2; b.boundary_smooth = 'PRESERVE_CORNERS'; return o
+def shirt_collar(g, V, S, stand=.028, fall=.044, point=.074, gap=.0040, wide=.42, name='collar'):
+    """a stand round the neck, a roll at its top, and a fall that lies down over the stand and the shoulders to two points at the front"""
+    from scipy.ndimage import gaussian_filter1d as gf
+    L, fl, sd = neckline(g, V, 110); n = len(L); O = frame_out(L); u = np.linspace(0, 1, n); e = np.minimum(u, 1 - u) * 2; Zp = np.array([0, 0, 1.]); sg = np.where(u < .5, 1., -1.) * np.sign(L[2, 0] if abs(L[2, 0]) > 1e-4 else L[8, 0]); X_ = np.array([1., 0, 0])
+    st = stand * np.interp(e, [0, .10, .5, 1], [.80, .96, 1.05, 1.18]); lean = np.interp(e, [0, .3, 1], [.10, .16, .22]); top_ = L + Zp * st[:, None] - O * (st * lean)[:, None]; fr = np.clip(1 - e / .30, 0, 1)
+    ln = (fall + (point - fall) * fr ** 1.6) * np.interp(e, [0, .5, 1], [1, .95, 1.0]); d = -Zp * np.interp(e, [0, .2, .45, 1], [.90, .93, .80, .97])[:, None] + O * np.interp(e, [0, .2, .45, 1], [.16, .30, .60, .26])[:, None] + X_ * (sg * wide * fr ** .8)[:, None]; d /= np.linalg.norm(d, axis=1, keepdims=True)
+    tree = cKDTree(V); N = S.N; rows = [L + (top_ - L) * a + O * .0014 for a in (0, .5, 1)]; rows += [top_ + O * .0022 + Zp * .0028, top_ + O * (gap * 1.35) + Zp * .0016]; b0 = rows[-1]; up_ = np.interp(e, [0, .3, 1], [.0052, .0046, .0040])
+    for q in np.linspace(.12, 1, 9):
+        p = b0 + d * (ln * q)[:, None]
+        for _ in range(6):                                  # it rests on the cloth below it, a finger's thickness of air near the fold
+            dd, ii = tree.query(p); h = ((p - V[ii]) * N[ii]).sum(1); push = np.clip(up_ - h, 0, .05); p = p + N[ii] * push[:, None] * .7
+        r = p - (L + Zp * np.minimum(st, np.maximum(p[:, 2] - L[:, 2], 0))[:, None]); out_ = (r * O).sum(1); p = p + O * np.clip(gap * 1.25 - out_, 0, .02)[:, None]; rows.append(p)
+    A = np.stack(rows, 1); A[:, 3:] = gf(A[:, 3:], 1.8, axis=0, mode='nearest'); A[:, 5:] = gf(A[:, 5:], .7, axis=1, mode='nearest'); m = A.shape[1]; dd = np.r_[0, np.cumsum(np.linalg.norm(np.diff(L, axis=0), axis=1))]
+    UV = np.array([[dd[i], .5 + .012 * j] for i in range(n) for j in range(m)]); o = mesh_obj(name, A.reshape(-1, 3), grid_faces(n, m), uv=UV); o.data.uv_layers[0].name = 'UVm'; s = o.modifiers.new('so', 'SOLIDIFY'); s.thickness = .0017; s.offset = 0; b = o.modifiers.new('s', 'SUBSURF'); b.levels = 0; b.render_levels = 2; b.boundary_smooth = 'PRESERVE_CORNERS'; return o
 def hood(g, V, S, back=.23, front=.05, name='hood'):
     """down: it stands behind the neck, rolls over and hangs on the back in soft folds"""
     L, fl, sd = neckline(g, V, 110); n = len(L); O = frame_out(L); u = np.linspace(0, 1, n); e = np.minimum(u, 1 - u) * 2; Zp = np.array([0, 0, 1.]); tree = cKDTree(V); N = S.N; rows = []; bk = e ** 1.25

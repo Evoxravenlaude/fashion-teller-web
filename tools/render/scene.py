@@ -1,7 +1,8 @@
 """Scene helpers: a white fashion studio, the materials, the camera."""
+import os; HERE_ = os.path.dirname(os.path.abspath(__file__)) + '/'
 import bpy, numpy as np, math, os
 from mathutils import Vector
-os.makedirs(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'out'), exist_ok=True)
+os.makedirs(HERE_ + 'out', exist_ok=True)
 def reset(w, h, spp=64, transparent=True):
     bpy.ops.wm.read_factory_settings(use_empty=True); S = bpy.context.scene; S.render.engine = 'CYCLES'; c = S.cycles; c.device = 'CPU'; c.samples = spp; c.use_adaptive_sampling = True; c.adaptive_threshold = .03; c.use_denoising = True; c.denoiser = 'OPENIMAGEDENOISE'
     c.max_bounces = 6; c.diffuse_bounces = 3; c.glossy_bounces = 2; c.transmission_bounces = 2; c.caustics_reflective = c.caustics_refractive = False
@@ -46,10 +47,10 @@ def WALK(sex):
     f = sex == 'female'; a = 1
     P = {'pelvis': [(Z, -5), (Y, 2.5 if f else 1)], 'spine_01': [(Z, 3)], 'spine_02': [(Z, 4)], 'spine_03': [(Z, 3), (Y, -1.5 if f else -.6)], 'neck_01': [(Z, -3)], 'head': [(Z, -2), (X, 2)],
          'thigh_l': [(X, -17), (Y, 5 if f else 3)], 'calf_l': [(X, 5)], 'foot_l': [(X, 5)], 'thigh_r': [(X, 9), (Y, -5 if f else -3)], 'calf_r': [(X, 24)], 'foot_r': [(X, 16)], 'ball_r': [(X, -20)],
-         'clavicle_l': [(Y, 4)], 'clavicle_r': [(Y, -4)], 'upperarm_l': [(Y, 34), (X, 13)], 'lowerarm_l': [(Y, 4), (X, 14)], 'hand_l': [(X, 8), (Y, 3)], 'upperarm_r': [(Y, -34), (X, -5)], 'lowerarm_r': [(Y, -4), (X, 8)], 'hand_r': [(X, 10), (Y, -3)]}
+         'clavicle_l': [(Y, 4)], 'clavicle_r': [(Y, -4)], 'upperarm_l': [(Y, 34), (X, 13), (Z, 12)], 'lowerarm_l': [(Y, 5), (X, 14)], 'hand_l': [(X, 8), (Y, 3)], 'upperarm_r': [(Y, -34), (X, -5), (Z, -12)], 'lowerarm_r': [(Y, -4), (X, 8)], 'hand_r': [(X, 10), (Y, -3)]}
     for s, k in (('l', 1), ('r', -1)):
-        for fi in ('index', 'middle', 'ring', 'pinky'):
-            for j, d in (('01', 12), ('02', 18), ('03', 12)): P[f'{fi}_{j}_{s}'] = [(X, 0), (Y, k * d)]
+        for fi, q in (('index', 8), ('middle', 13), ('ring', 17), ('pinky', 21)):            # a hand at rest: each finger a little more curled than the one before
+            for j, d in (('01', 1.), ('02', 1.5), ('03', .8)): P[f'{fi}_{j}_{s}'] = [(X, 0), (Y, k * q * d)]
     return P
 
 def foot_faces(F, sex):
@@ -79,7 +80,7 @@ def PASS(sex):
     """the moment the back leg swings past the standing one"""
     f = sex == 'female'; P = {k: list(v) for k, v in WALK(sex).items()}
     P.update({'pelvis': [(Z, 0), (Y, 3 if f else 1.5)], 'spine_01': [(Z, 0)], 'spine_02': [(Z, 0)], 'spine_03': [(Z, 0), (Y, -2 if f else -.8)], 'neck_01': [(Z, 0)], 'head': [(Z, 0), (X, 2)], 'thigh_l': [(X, -1), (Y, 5 if f else 3)], 'calf_l': [(X, 4)], 'foot_l': [(X, -3)], 'thigh_r': [(X, -15), (Y, -5 if f else -3)], 'calf_r': [(X, 42)], 'foot_r': [(X, 6)], 'ball_r': [(X, -3)],
-      'upperarm_l': [(Y, 34), (X, 4)], 'lowerarm_l': [(Y, 4), (X, 10)], 'upperarm_r': [(Y, -34), (X, 4)], 'lowerarm_r': [(Y, -4), (X, 10)]}); return P
+      'upperarm_l': [(Y, 34), (X, 4), (Z, 12)], 'lowerarm_l': [(Y, 5), (X, 10)], 'upperarm_r': [(Y, -34), (X, 4), (Z, -12)], 'lowerarm_r': [(Y, -4), (X, 10)]}); return P
 def CYCLE(sex):
     from body import mirror
     from scipy.interpolate import CubicSpline

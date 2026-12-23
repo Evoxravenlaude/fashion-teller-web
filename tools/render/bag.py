@@ -1,14 +1,15 @@
 """the shopping bag, in two layers: what is behind the garment (back wall, inside) and what is in front of it (front wall)"""
-import os, sys
+import os; HERE_ = os.path.dirname(os.path.abspath(__file__)) + '/'
+import sys
 from scene import *
 from PIL import Image, ImageDraw, ImageFont
-W, H, D = .40, .47, .15; HERE = os.path.dirname(os.path.abspath(__file__)) + '/'; O = HERE + 'out/'
+W, H, D = .40, .47, .15; O = HERE_ + 'out/'
 def logo():
-    im = Image.new('L', (1600, int(1600 * H / W)), 0); d = ImageDraw.Draw(im); g = Image.new('L', im.size, 0); dg = ImageDraw.Draw(g); f = ImageFont.truetype(HERE + 'jost-600.ttf', 92); tr = 30
+    im = Image.new('L', (1600, int(1600 * H / W)), 0); d = ImageDraw.Draw(im); g = Image.new('L', im.size, 0); dg = ImageDraw.Draw(g); f = ImageFont.truetype(HERE_ + 'jost-600.ttf', 92); tr = 30
     def line(dr, t, y):
         w = sum(f.getlength(c) + tr for c in t) - tr; x = (1600 - w) / 2
         for c in t: dr.text((x, y), c, fill=255, font=f); x += f.getlength(c) + tr
-    line(d, 'FASHION', 880); line(dg, 'TELLER', 1010); m = Image.open(HERE + '../../assets/media/mark.png').convert('RGBA'); k = 330 / m.height; m = m.resize((int(m.width * k), 330), Image.LANCZOS)
+    line(d, 'FASHION', 880); line(dg, 'TELLER', 1010); m = Image.open(HERE_ + '../../assets/media/mark.png').convert('RGBA'); k = 330 / m.height; m = m.resize((int(m.width * k), 330), Image.LANCZOS)
     out = Image.new('RGBA', im.size, (0, 0, 0, 0)); out.paste((34, 37, 42, 255), (0, 0), im); out.paste((184, 148, 43, 255), (0, 0), g); out.alpha_composite(m, ((1600 - m.width) // 2, 470)); out.save(O + 'baglogo.png')
 def paper(tex=None, dark=1.):
     m = bpy.data.materials.new('paper'); m.use_nodes = True; nt = m.node_tree; b = nt.nodes['Principled BSDF']; b.inputs['Roughness'].default_value = .62; b.inputs['Base Color'].default_value = (.86 * dark, .85 * dark, .83 * dark, 1)

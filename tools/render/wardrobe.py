@@ -1,7 +1,8 @@
 """Every piece on the rail and in the looks. Names, colours and prints are the studio's own templates."""
+import os; HERE_ = os.path.dirname(os.path.abspath(__file__)) + '/'
 from garments import *
 import os
-HERE = os.path.dirname(os.path.abspath(__file__)) + '/'
+HERE = HERE_
 def near(g, tag, d):
     ids = np.concatenate([g.where(t) for t in ([tag] if isinstance(tag, str) else tag)]); return cKDTree(g.P[ids]).query(g.P)[0] < d
 def mid(a, b, t): return (np.array(a) * (1 - t) + np.array(b) * t)
@@ -28,12 +29,20 @@ def armhole(a, g, sides=(-1, 1), t=.0):
 def yoke_back(a, g, dz=.10): i = g.info; P = np.array([[-i['SH'][0] - .02, i['SH'][1] - dz], [0, i['SH'][1] - dz + .004], [i['SH'][0] + .02, i['SH'][1] - dz]]); a.crease(1, curve(P)); a.stitch(1, curve(P) - [0, .005])
 class Piece:
     def __init__(s, g, fab, mat, paint=None, trims=None, rib=None, opts=None, hang='top'): s.g, s.fab, s.mat, s.paint, s.trims, s.rib, s.opts, s.hang = g, fab, mat, paint, trims, rib, opts or {}, hang
+    def grain(s):
+        """where the cloth lies on each piece: body cut straight up and down, sleeves cut along the arm"""
+        g = s.g; uv_ = g.uvf[:, :, :2].copy(); i = g.info; tile = s.mat.get('tile')
+        if not tile or 'ax' not in i: return uv_
+        ax = np.array(i['ax'], float); ax /= np.linalg.norm(ax); c = uv_.mean(1); x = np.abs(c[:, 0]); SH = np.array(i['SH'], float)
+        if 'TC' in i: out = x > SH[0] + .10
+        else: A = np.array(i['A'], float); d = A - SH; out = (x - SH[0]) * d[1] - (c[:, 1] - SH[1]) * d[0] < 0
+        sg = np.sign(c[:, 0])[:, None]; p = np.stack([np.abs(uv_[:, :, 0]) * 1.0, uv_[:, :, 1]], 2) - SH; t = p @ ax; w = p[..., 0] * ax[1] - p[..., 1] * ax[0]; rot = np.stack([w * sg + sg * .31, SH[1] - t], 2); uv_[out] = rot[out]; return uv_
     def build(s, V, key):
         g = s.g; a = Atlas(); a.on(-1); a.on(1); 
         if s.paint: s.paint(a, g)
         at = a.save(HERE + f'out/atlas-{key}', ); ms = [cloth(f'{key}-f', **s.mat, atlas=at, side=-1), cloth(f'{key}-b', **s.mat, atlas=at, side=1)]; rm = {k: v for k, v in s.mat.items() if k not in ('tile', 'tile_m', 'rot90', 'twill')}; rm['bump'] = .3; ms.append(cloth(f'{key}-r', **{**rm, 'rib': 150, **(s.rib or {}).get('mat', {})}))
-        nv = len(V); zone = s.rib['where'](g)[g.F].all(1) if s.rib else np.zeros(len(g.F), bool); tag = np.where(zone, 2, (g.uvf[:, 0, 2] > 0).astype(int)); C = np.concatenate([g.uvf, np.repeat(tag[:, None, None], 3, 1).astype(float)], 2); keep = g.P[g.F][:, :, 1].min(1) < getattr(s, 'cover', 9); cov = getattr(s, 'cov', None); keep &= ~cov[g.F].all(1) if cov is not None else True; W2, F2, C2 = loop_sub(V, g.F[keep], C[keep]); q = C2.reshape(-1, 4)
-        o = mesh_obj(key, W2, F2.tolist()); m = o.data; u1 = m.uv_layers.new(name='UVMap'); u2 = m.uv_layers.new(name='UVm'); a0, a1 = uv(q[:, 0], q[:, 1]); u1.data.foreach_set('uv', np.stack([a0, a1], 1).ravel()); u2.data.foreach_set('uv', (np.stack([q[:, 0], q[:, 1]], 1) + np.where(q[:, 2:3] > 0, 1.37, 0)).ravel())
+        nv = len(V); zone = s.rib['where'](g)[g.F].all(1) if s.rib else np.zeros(len(g.F), bool); tag = np.where(zone, 2, (g.uvf[:, 0, 2] > 0).astype(int)); C = np.concatenate([g.uvf, np.repeat(tag[:, None, None], 3, 1).astype(float), s.grain()], 2); keep = g.P[g.F][:, :, 1].min(1) < getattr(s, 'cover', 9); cov = getattr(s, 'cov', None); keep &= ~cov[g.F].all(1) if cov is not None else True; W2, F2, C2 = loop_sub(V, g.F[keep], C[keep]); q = C2.reshape(-1, 6)
+        o = mesh_obj(key, W2, F2.tolist()); m = o.data; u1 = m.uv_layers.new(name='UVMap'); u2 = m.uv_layers.new(name='UVm'); a0, a1 = uv(q[:, 0], q[:, 1]); u1.data.foreach_set('uv', np.stack([a0, a1], 1).ravel()); u2.data.foreach_set('uv', (np.stack([q[:, 4], q[:, 5]], 1) + np.where(q[:, 2:3] > 0, 1.37, 0)).ravel())
         [m.materials.append(x) for x in ms]; m.polygons.foreach_set('material_index', C2[:, 0, 3].astype(np.int32)); so = o.modifiers.new('so', 'SOLIDIFY'); so.thickness = s.opts.get('thick', .0014); so.offset = 0; so.use_rim = True; obs = [o]
         S = Surf(g, V)
         for t in (s.trims(S, g, V) if s.trims and not hasattr(s, 'cover') else []):
@@ -132,7 +141,7 @@ def agbada(F, col='#F1EAD6'):
         for sd in (-1, 1):
             q = bez([-i['H'][0], i['hem']], [0, i['hem'] - .045], [i['H'][0], i['hem']], 60)
             for d, w in ((.030, .006), (.044, .003), (.066, .006)): a.thread(sd, offset(q, d), w, g_, dens=.0011)
-    m = dict(col=col, rough=.60, sheen=.35, tile=HERE + 'tile-grand-agbada.png', tile_m=(.076, .065), rot90=False, bump=.32, weave=500, sheen_col='#FFE9B8', vary=.03)
+    m = dict(col=col, rough=.60, sheen=.35, tile=HERE + 'tile-grand-agbada.png', tile_m=(.076, .065), rot90=True, bump=.32, weave=500, sheen_col='#FFE9B8', vary=.03)
     return Piece(g, 'brocade', m, P, None, opts=dict(thick=.0018, hands=True, coat=.02, off=.018))
 def hoodie(F, col='#9A9EA6'):
     hem = F.hipz - .055; g = top(F, sleeve=1.02, hem=hem, cuff=.24, ease=.26, nf=.07, neckw=.085, head=.04, hemw=F.girth(F.hipz) + .08); rib = dict(where=lambda g: near(g, 'o:hem', .06) | near(g, 'o:cuff', .06))

@@ -1,8 +1,10 @@
-"""Helpers for dressing and hanging: smoothing, keeping layers apart, where a garment is held, and the hangers."""
+"""Dressing: the garments start flat round a flattened figure; the figure fills out, takes its pose, and the cloth settles (Blender's cloth solver)."""
 import bpy, numpy as np, time, sys
 from scene import *
 from draft import *
 from scipy.spatial import cKDTree
+CLOTH = {  # mass per vertex scale, stretch, shear, bend, damping
+ 'jersey': (.22, 12, 6, .12), 'cotton': (.18, 28, 12, .14), 'poplin': (.14, 32, 15, .06), 'linen': (.2, 30, 14, .16), 'wool': (.34, 35, 18, 1.4), 'denim': (.42, 45, 25, 2.2), 'silk': (.12, 18, 8, .05), 'nylon': (.30, 32, 20, .25), 'brocade': (.36, 40, 22, 1.2), 'fleece': (.36, 22, 12, .9)}
 def smooth(g, V, it=5):
     """take the solver's grain out of the cloth (Taubin: no shrinking). Open edges only slide along themselves."""
     from scipy.sparse import coo_matrix, diags
@@ -33,6 +35,29 @@ def outside(V, F_, under, gap, it=6, g=None, tris=None, hold=None):
             w = (np.clip(moved, 0, 1) * .5)[:, None]; V = V + w * (A @ V - V)
         if not cnt: break
     return V
+def add_cloth(o, g, fab, q=6, selfc=True, coll=None, pin=None, coldist=.0035, press=0):
+    m = o.modifiers.new('cloth', 'CLOTH'); s = m.settings; c = m.collision_settings; ms, st, sh, bd = CLOTH[fab]
+    s.quality = q; s.mass = ms; s.tension_stiffness = s.compression_stiffness = st; s.shear_stiffness = sh; s.bending_stiffness = bd; s.tension_damping = s.compression_damping = 5; s.shear_damping = 5; s.bending_damping = .5; s.air_damping = 1.0
+    c.use_collision = True; c.collision_quality = 3; c.distance_min = coldist; c.use_self_collision = selfc; c.self_distance_min = .0014; c.self_friction = 5; c.friction = 2
+    seam = np.array([any(t.startswith('s:') for t in tg) for tg in g.tag]); d = cKDTree(g.P[seam]).query(g.P)[0] < g.h * 2.2; vg = o.vertex_groups.new(name='noself'); vg.add(np.where(d)[0].tolist(), 1., 'REPLACE'); c.vertex_group_self_collisions = 'noself'
+    if coll: c.collection = coll
+    if press: s.use_pressure = True; s.uniform_pressure_force = press
+    return m
+def add_rest(o, rest):
+    b = o.shape_key_add(name='Basis'); k = o.shape_key_add(name='rest'); k.data.foreach_set('co', rest.ravel().astype(np.float32)); k.value = 0; return k
+def animated(o, frames):
+    """frames: list of (frame, verts): straight-line motion between them"""
+    o.shape_key_add(name='Basis'); ks = []
+    for i, (f, v) in enumerate(frames): k = o.shape_key_add(name=f'k{i}'); k.data.foreach_set('co', v.ravel().astype(np.float32)); k.value = 0; ks.append(k)
+    for i, (f, _) in enumerate(frames):
+        for j, k in enumerate(ks): k.value = 1. if i == j else 0.; k.keyframe_insert('value', frame=f)
+    linear(o)
+def linear(o):
+    ad = o.data.shape_keys.animation_data.action
+    try: fcs = ad.fcurves
+    except AttributeError: fcs = [fc for l in ad.layers for st in l.strips for bag in st.channelbags for fc in bag.fcurves]
+    for fc in fcs:
+        for kp in fc.keyframe_points: kp.interpolation = 'LINEAR'
 def pins(F, g, op):
     """what a wearer's body holds up: a waistband at the waist; the back of the neck and the inner shoulder of a coat. -> ids, place at the cutting pose, body vertex to follow"""
     V = F.V; T = np.where(F.tor)[0]; ids, pos = [], []
@@ -48,8 +73,66 @@ def pins(F, g, op):
             if sh and abs(x) < NS[0] + op['coat']: q = T[(np.abs(V[T][:, 0] - x) < .014)]; q = q[np.argmax(V[q][:, 2])]; ids.append(i); pos.append(V[q] + [0, 0, op.get('off', .008)])
             elif nk: q = T[(np.abs(V[T][:, 0] - x) < .014) & (np.abs(V[T][:, 2] - z) < .02)]; 
             if nk and not sh and len(q): q = q[np.argmax(V[q][:, 1])]; ids.append(i); pos.append(V[q] + [0, op.get('off', .008), 0])
+    if op.get('hold'):                                       # an edge that is held where it is by boning or elastic: it stays on the skin
+        tr = cKDTree(V); C = V[T].mean(0)
+        for t in op['hold']:
+            for i in g.where(t):
+                x, z = g.P[i]; sd = g.side[i]; q = np.where((np.abs(V[:, 0] - x) < .02) & (np.abs(V[:, 2] - z) < .02))[0]
+                if not len(q): q = tr.query([x, 0, z], k=6)[1]
+                y = V[q][:, 1]; q = q[np.argmin(y) if sd <= 0 else np.argmax(y)]; o = V[q] - [C[0], C[1], V[q][2]]; o /= np.linalg.norm(o) + 1e-9; ids.append(i); pos.append(V[q] + o * op.get('off', .005))
     if not ids: return None
     pos = np.array(pos); return np.array(ids), pos, cKDTree(V).query(pos)[1]
+def dress(F, garments, pose, N=(26, 54, 84), log=True, nohands=True):
+    """garments: [(Garment, fabric, opts)] from the inside out. Returns world-space vertices for each and the posed body."""
+    bpy.ops.wm.read_factory_settings(use_empty=True); S = bpy.context.scene; S.frame_start = 0; S.frame_end = N[2]; S.gravity = (0, 0, -9.81); S.render.fps = 25
+    full = F.at(F.P0); mid = -.02; flat = full.copy(); flat[:, 1] = mid + (flat[:, 1] - mid) * .045
+    w = F.b.W[F.b.used]; hand = F.grp('hand', 'index', 'middle', 'ring', 'pinky', 'thumb') > .5; fv = [f for f in F.b.Fr if not (nohands and all(hand[i] for i in f))]
+    keys = [(0, flat)]; 
+    for k in (.35, .7, 1): v = full.copy(); v[:, 1] = mid + (v[:, 1] - mid) * lerp(.045, 1, k); keys.append((int(1 + N[0] * k), v))
+    def P_at(t):
+        P = {}
+        for b in set(F.P0) | set(pose):
+            if b == 'move': P[b] = tuple(np.array(pose[b]) * t); continue
+            e0 = F.P0.get(b, []); e1 = pose.get(b, []); M0 = np.eye(3); 
+            for e in e0: M0 = (rot(*e) if isinstance(e, tuple) else e) @ M0
+            M1 = np.eye(3)
+            for e in e1: M1 = (rot(*e) if isinstance(e, tuple) else e) @ M1
+            from scipy.spatial.transform import Rotation as R, Slerp
+            P[b] = [Slerp([0, 1], R.from_matrix([M0, M1]))(t).as_matrix()]
+        return P
+    for t in np.linspace(0, 1, 9)[1:]: keys.append((int(N[0] + 1 + (N[1] - N[0] - 1) * t), F.at(P_at(t * t * (3 - 2 * t)))))
+    body = mesh_obj('body', flat, fv); animated(body, keys); body.modifiers.new('c', 'COLLISION'); body.collision.thickness_outer = .004; body.collision.thickness_inner = .02; body.collision.cloth_friction = 3; body.collision.damping = .4
+    obs = []; mid_off = np.array([0, mid, 0])
+    for i, (g, fab, op) in enumerate(garments):
+        v = g.V0.copy(); v[:, 1] *= 1 + .42 * i; o = mesh_obj(g.name, v + mid_off, g.F.tolist()); rest = add_rest(o, g.rest()); m = add_cloth(o, g, fab, **{'selfc': i == len(garments) - 1 and not g.info.get('waist'), **{k: x for k, x in op.items() if k in ('q', 'selfc', 'coldist')}}); m.settings.rest_shape_key = rest
+        zones = [(g.where(t), d, f) for t, d, f in op.get('shrink', [])]
+        if g.info.get('waist'): zones.append((g.where('o:waist'), .035, op.get('grip', .06)))
+        if zones:
+            sg = o.vertex_groups.new(name='shr'); mx = max(f for _, _, f in zones); w8 = np.zeros(len(g.P))
+            for ids, d, f in zones: near = cKDTree(g.P[ids]).query(g.P)[0] < d; w8[near] = np.maximum(w8[near], f / mx)
+            for v_ in np.unique(w8[w8 > 0]): sg.add(np.where(w8 == v_)[0].tolist(), float(v_), 'REPLACE')
+            m.settings.vertex_group_shrink = 'shr'; m.settings.shrink_min = 0; m.settings.shrink_max = mx
+        pn = pins(F, g, op)
+        if pn is not None:
+            ids, pos, fol = pn; vg = o.vertex_groups.new(name='pin'); vg.add(ids.tolist(), 1., 'REPLACE'); m.settings.vertex_group_mass = 'pin'; m.settings.pin_stiffness = 1; B0 = v + mid_off; ks = []
+            for f_, bv in keys:
+                D = B0.copy(); t_ = min(1, f_ / (N[0] + 1)); D[ids] = B0[ids] * (1 - t_) + (pos + (bv[fol] - full[fol] if f_ > N[0] else 0)) * t_; k_ = o.shape_key_add(name=f'p{f_}'); k_.data.foreach_set('co', D.ravel().astype(np.float32)); ks.append((f_, k_))
+            for f_, _ in ks:
+                for f2, k2 in ks: k2.value = 1. if f2 == f_ else 0.; k2.keyframe_insert('value', frame=f_)
+            linear(o)
+        ew = m.settings.effector_weights
+        for f_, x_ in ((0, .0), (N[0] - 4, .05), (N[0] + 6, 1.)): ew.gravity = x_; ew.keyframe_insert('gravity', frame=f_)
+        if i < len(garments) - 1: o.modifiers.new('c', 'COLLISION'); o.collision.thickness_outer = .005; o.collision.cloth_friction = 1
+        m.point_cache.frame_start = 0; m.point_cache.frame_end = N[2]; obs.append(o)
+    t0 = time.time(); dg = bpy.context.evaluated_depsgraph_get()
+    for f in range(0, N[2] + 1):
+        S.frame_set(f)
+        if log and f % 10 == 0: print(f'  frame {f} {time.time() - t0:.0f}s', flush=True)
+    dg = bpy.context.evaluated_depsgraph_get(); out = []
+    for o in obs: e = o.evaluated_get(dg).data; a = np.zeros(len(e.vertices) * 3); e.vertices.foreach_get('co', a); out.append(smooth(garments[len(out)][0], a.reshape(-1, 3)))
+    bd = F.at(pose); quads = F.b.Fr; under = [(bd, quads)]
+    for k, (g, _, op) in enumerate(garments): out[k] = outside(out[k], None, under, .0035 + .0005 * k, g=g); under.append((out[k], g.F.tolist()))
+    return out, bd
 
 def hanger_mesh(kind, i, name='hanger', off=0.):
     """kind top: a shaped wooden hanger under the shoulder line. kind waist: a wooden clamp bar."""
@@ -91,3 +174,28 @@ def rbox(c, r, name):
 def wood_mat():
     m, b = principled('wood', Roughness=.34, Coat_Weight=.35, Coat_Roughness=.2); nt = m.node_tree; tc = nt.nodes.new('ShaderNodeTexCoord'); mp = nt.nodes.new('ShaderNodeMapping'); mp.inputs['Scale'].default_value = (3, 60, 60); n = nt.nodes.new('ShaderNodeTexNoise'); n.inputs['Scale'].default_value = 3; n.inputs['Detail'].default_value = 6; r = nt.nodes.new('ShaderNodeValToRGB'); r.color_ramp.elements[0].color = srgb('#A87443'); r.color_ramp.elements[1].color = srgb('#D9AE79'); r.color_ramp.elements[0].position = .3; r.color_ramp.elements[1].position = .7
     nt.links.new(tc.outputs['Object'], mp.inputs[0]); nt.links.new(mp.outputs[0], n.inputs['Vector']); nt.links.new(n.outputs[0], r.inputs[0]); nt.links.new(r.outputs[0], b.inputs['Base Color']); return m
+def hang(p, N=84, log=False):
+    """let a piece hang from its hanger until it is still"""
+    g, i = p.g, p.g.info; bpy.ops.wm.read_factory_settings(use_empty=True); S = bpy.context.scene; S.frame_start = 0; S.frame_end = N; S.gravity = (0, 0, -9.81); V0 = g.V0.copy(); top_ = p.hang == 'top'
+    if not top_: z = g.P[:, 1]; k = np.clip((i['wz'] - z) / .10, 0, 1); V0[:, 1] = np.sign(V0[:, 1]) * (.0035 + (np.abs(V0[:, 1]) * .9) * k)
+    r = np.random.RandomState(1); V0[:, 1] += .0015 * np.sin(g.P[:, 0] * 37 + g.P[:, 1] * 9)
+    o = mesh_obj(p.g.name, V0, g.F.tolist()); rest = add_rest(o, g.rest()); m = add_cloth(o, g, p.fab, q=7); m.settings.rest_shape_key = rest; m.settings.air_damping = 2.5
+    zones = [(g.where(t), d, f) for t, d, f in p.opts.get('shrink', [])]
+    if zones:
+        sg = o.vertex_groups.new(name='shr'); mx = max(f for _, _, f in zones); w8 = np.zeros(len(g.P))
+        for ids, d, f in zones: near = cKDTree(g.P[ids]).query(g.P)[0] < d; w8[near] = np.maximum(w8[near], f / mx)
+        for v_ in np.unique(w8[w8 > 0]): sg.add(np.where(w8 == v_)[0].tolist(), float(v_), 'REPLACE')
+        m.settings.vertex_group_shrink = 'shr'; m.settings.shrink_max = mx
+    vg = o.vertex_groups.new(name='pin'); x, z = g.P[:, 0], g.P[:, 1]; D = V0.copy()
+    if top_:                                                # it rests on the hanger along the shoulder seams
+        sh = g.where('s:sh'); sh = np.concatenate([sh, g.where('s:shR')]); ex = i['SH'][0] - .004; on = sh[np.abs(x[sh]) < ex]; d, j = cKDTree(g.P[on]).query(g.P); q = np.where((d < .0125) & (np.abs(x) < ex + .004))[0]
+        D[q, 1] = np.sign(D[q, 1]) * np.minimum(.0085, .0045 + d[q] * .5) - .010 * (1 - (np.abs(x[q]) / ex) ** 2) * 1.0 + .004; D[q, 0] *= .985
+    else: q = np.where(z > i['wz'] - .024)[0]; D[q, 0] = x[q] * .945 + .0045 * np.sin(x[q] * 70); D[q, 1] = np.sign(V0[q, 1]) * .0042
+    vg.add(q.tolist(), 1., 'REPLACE'); k0 = o.data.shape_keys; ky = o.shape_key_add(name='place'); ky.data.foreach_set('co', D.ravel().astype(np.float32)); ky.value = 0; ky.keyframe_insert('value', frame=0); ky.value = 1; ky.keyframe_insert('value', frame=16)
+    # a little air to begin with, so the cloth finds its own folds
+    bpy.ops.object.effector_add(type='TURBULENCE'); w = bpy.context.object
+    for f_, v_ in ((0, p.opts.get('air', 5.)), (26, p.opts.get('air', 5.)), (40, 0.)): w.field.strength = v_; w.field.keyframe_insert('strength', frame=f_)
+    w.field.size = .35; w.field.noise = 1
+    m.settings.vertex_group_mass = 'pin'; m.settings.pin_stiffness = 1; m.point_cache.frame_start = 0; m.point_cache.frame_end = N
+    for f in range(N + 1): S.frame_set(f)
+    e = o.evaluated_get(bpy.context.evaluated_depsgraph_get()).data; a = np.zeros(len(e.vertices) * 3); e.vertices.foreach_get('co', a); return smooth(g, a.reshape(-1, 3))

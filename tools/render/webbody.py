@@ -1,10 +1,11 @@
 """The site's live mannequins: the same CC0 bodies as the pictures, posed and proportioned to the studio's drawing frame
 (720 x 1150, floor at 1128), with a distance field round each one for the cloth to rest on.   python3 webbody.py <site root>"""
 import sys, os, json, bpy, numpy as np
+import person
 from scipy.interpolate import PchipInterpolator
 from scipy.spatial import cKDTree
 from draft import *
-from body import rot
+from body import rot, conv, shape
 ROOT = sys.argv[1]; S = .01; CX = 360; FL = 1128; A = 0.4363323; U = .00172
 B = dict(crotch=664, knee=855, ankle=1078, waist=505, hip=615)
 TORSO = dict(man=[[194,32,34,0],[224,34,36,0],[244,54,40,0],[260,97,45,0],[276,113,52,0],[300,115,59,1],[356,104,68,2],[430,91,62,1],[505,82,57,0],[560,88,60,0],[615,96,64,0],[664,94,61,0]],
@@ -20,11 +21,11 @@ def build(form):
         for q in ('index', 'middle', 'ring', 'pinky'): P[f'{q}_01_{d}'] = [((0, 1, 0), 0)]
     for k in list(P):
         if k not in F.b.head: del P[k]
-    v = F.b.pose(P); G = F.b.G; jt = lambda n: (G[n] @ np.r_[H[n], 1])[:3]; low = v[:, 2].min(); v = v.copy(); v[:, 2] -= low; j = {n: jt(n) - [0, 0, low] for n in ('upperarm_l', 'hand_l', 'calf_l', 'foot_l', 'neck_01', 'thigh_l', 'head')}
+    v = F.b.pose(P); G = F.b.G; jt = lambda n: (G[n] @ np.r_[H[n], 1])[:3]; face = person.raw_of('tobi' if form == 'man' else 'amara'); face = conv(face + (shape(F.sex)[F.b.used[F.grp('neck') > .5]].mean(0) - face[F.b.used[F.grp('neck') > .5]].mean(0))); v = v + (face[F.b.used] - conv(shape(F.sex))[F.b.used]) * F.grp('head', 'neck')[:, None]; low = v[:, 2].min(); v = v.copy(); v[:, 2] -= low; j = {n: jt(n) - [0, 0, low] for n in ('upperarm_l', 'hand_l', 'calf_l', 'foot_l', 'neck_01', 'thigh_l', 'head')}
     arm = F.grp('upperarm_l', 'lowerarm_l', 'hand_l', 'index', 'middle', 'ring', 'pinky', 'thumb'); wl = np.where(v[:, 0] > 0, 1, 0) * F.grp('upperarm', 'lowerarm', 'hand', 'index', 'middle', 'ring', 'pinky', 'thumb'); wr = np.where(v[:, 0] <= 0, 1, 0) * F.grp('upperarm', 'lowerarm', 'hand', 'index', 'middle', 'ring', 'pinky', 'thumb'); wa = wl + wr
     q = v[F.tor & (np.abs(v[:, 0]) < .0015)]; crotch = q[:, 2].min(); top = v[:, 2].max(); chin = v[(F.grp('head') > .9) & (np.abs(v[:, 0]) < .02) & (v[:, 1] < v[:, 1].min() + .09)][:, 2]; shz = j['upperarm_l'][2]
     zs = [0, j['foot_l'][2] + .015, j['calf_l'][2], crotch, None, shz, j['neck_01'][2], top]; waist = crotch + (shz - crotch) * (.40 if form == 'man' else .42); zs[4] = waist
-    ys = [1128, 1072, 855, 668, 505, 290, 246, 74 if form == 'man' else 80]; fy = PchipInterpolator(zs, ys); y = fy(v[:, 2]); x = v[:, 0] / U; z = -v[:, 1] / U; z -= np.median(z[(wa < .1) & (y > 420) & (y < 560)])
+    ys = [1128, 1072, 855, 668, 505, 290, 246, 74 if form == 'man' else 80]; fy = PchipInterpolator(zs, ys); y = fy(v[:, 2]); x = v[:, 0] / U; z = -v[:, 1] / U; zm = np.median(z[(wa < .1) & (y > 420) & (y < 560)]); z -= zm
     # the torso, the neck and the legs take the frame's own measurements, height by height
     rows = np.array(TORSO[form], float); leg = np.array(LEG[form], float); body = wa < .35; Y_ = np.arange(236, 672, 6.); hw, hd, zc = [], [], []
     for t in Y_:
@@ -56,7 +57,7 @@ def build(form):
     soft = np.clip((out[:, 1] - 300) / 20, 0, 1) * np.clip((700 - out[:, 1]) / 30, 0, 1) * (wa < .5); soft = np.maximum(soft, np.where(out[:, 1] > 660, .9, .35) * (hd_ < .5) * (F.grp('hand', 'index', 'middle', 'ring', 'pinky', 'thumb', 'foot', 'ball') < .3))[:, None]
     for _ in range(34):
         for w in (.5, -.52): out = out + soft * w * (Am @ out - out)
-    out[:, 1] = np.minimum(out[:, 1], FL); return out, T, F
+    out[:, 1] = np.minimum(out[:, 1], FL); onhead = lambda P: np.stack([P[:, 0] / U, fy(P[:, 2] - low), -P[:, 1] / U - zm], 1); return out, T, F, onhead, face
 def world(o): return np.stack([o[:, 0] * S, (FL - o[:, 1]) * S, o[:, 2] * S], 1)
 def sdf(V, T, lo, hi, h, solid=True):
     """signed distance to the body on a grid, in the band the cloth needs"""
@@ -92,11 +93,48 @@ def shoes_(V, T, f, lo, h):
             for j in range(m): a, b, c, d = i * m + j, i * m + (j + 1) % m, (i + 1) * m + j, (i + 1) * m + (j + 1) % m; F_ += [[a, b, c], [b, d, c]] if True else []
         k = n * m; F_ += [[k, (j + 1) % m, j] for j in range(m)] + [[k + 1, (n - 1) * m + j, (n - 1) * m + (j + 1) % m] for j in range(m)]; out.append(np.array(cap)); F_ = np.array(F_) + base; tri.append(F_); base += k + 2
     return np.concatenate(out), np.concatenate(tri)
+
+PART = {'torso': 0, 'arm': 1, 'hand': 2, 'leg': 3, 'neck': 4, 'head': 5, 'foot': 6}
+def corners(F):
+    """the skin without the eyeballs, as triangles over points that have one place on the skin picture each"""
+    uv_ = person.skin_uv(); key, ids, P, UV, T = {}, None, [], [], []
+    fs = [(q, t) for (g, t), q in zip(uv_, F.F) if g == 'body']; first = {}
+    for q, t in fs:
+        for v, w in zip(q, t): first.setdefault(v, tuple(np.round(w, 5)))
+    order = sorted(first); idx = {v: i for i, v in enumerate(order)}; P = list(order); UV = [first[v] for v in order]; extra = {}
+    def at(v, w):
+        w = tuple(np.round(w, 5))
+        if first[v] == w: return idx[v]
+        k = (v, w)
+        if k not in extra: extra[k] = len(P); P.append(v); UV.append(w)
+        return extra[k]
+    for q, t in fs: c = [at(v, w) for v, w in zip(q, t)]; T += [[c[0], c[1], c[2]], [c[0], c[2], c[3]]] if len(c) == 4 else [c]
+    return np.array(P), np.array(UV), np.array(T), len(order), np.array([idx[v] for v in P[len(order):]])
+def merge(V, F_, U):
+    key, P, UV, T, c = {}, [], [], [], 0
+    for f in F_:
+        k = []
+        for i, v in enumerate(f):
+            q = (v, round(float(U[c + i][0]), 5), round(float(U[c + i][1]), 5))
+            if q not in key: key[q] = len(P); P.append(V[v]); UV.append(q[1:])
+            k.append(key[q])
+        c += len(f); T += [[k[0], k[i], k[i + 1]] for i in range(1, len(k) - 1)]
+    return np.array(P), np.array(UV), np.array(T)
+def scalp(F, form, face, Vv):
+    """how much hair grows at each point of the skin, 0 to 1"""
+    raw = person.raw_of('tobi' if form == 'man' else 'amara'); uv_ = person.skin_uv(); Fs = [q for (g, _), q in zip(uv_, F.F) if g == 'body']; Vr = person.conv(raw)[F.b.used]; hw = F.grp('head') > .6; hv = Vr[hw]; C = np.array([0, (hv[:, 1].min() + hv[:, 1].max()) / 2 + .008, hv[:, 2].max() - .105]); r, n = person.hairline(*person.roots(raw, Vr, Fs, 42000), C, np.random.RandomState(5), .052 if form == 'man' else .046)
+    t = cKDTree(r); k = np.array([len(x) for x in t.query_ball_point(Vr, .0075)], float); k /= np.percentile(k[k > 0], 80); return np.clip(k * 1.15 - .12, 0, 1) * (hw > 0)
 if __name__ == '__main__':
-    os.makedirs(ROOT + '/assets/models', exist_ok=True); meta = {}; idx = None
+    os.makedirs(ROOT + '/assets/people', exist_ok=True); meta = {}; u16 = lambda a: np.clip(np.round(a), 0, 65535).astype('<u2').tobytes(); i16 = lambda V: np.round(V * 3000).astype('<i2').tobytes()
     for form in ('man', 'woman'):
-        o, T, F = build(form); V = world(o); used = np.unique(T); rm = -np.ones(len(V), int); rm[used] = np.arange(len(used)); V = V[used]; T = rm[T]
-        lo = np.array([-3.4, -.1, -1.3]); hi = np.array([3.4, 10.7, 1.5]); h = .1; f, n = sdf(V, T, lo, hi, h); SV, ST = shoes_(V, T, f, lo, h); sh = sdf(SV, ST, lo, hi, h, False)[0]; over = (lo[1] + np.arange(n[1]) * h) > .42; f = np.minimum(f, np.where(over[None, :, None], np.abs(sh), sh))   # a shoe is open at the top: nothing above its rim is inside it
-        q = np.clip(np.round(f * 200), -127, 127).astype(np.int8)   # 1 step = 0.005
-        d = open(ROOT + f'/assets/models/{form}.bin', 'wb'); d.write(np.round(V * 3000).astype('<i2').tobytes()); d.write(q.transpose(2, 1, 0).tobytes()); d.close(); meta[form] = dict(verts=len(V), grid=n.tolist(), lo=lo.tolist(), h=h); meta[form]['shoes'] = [len(SV), len(ST)]; open(ROOT + f'/assets/models/{form}-shoes.bin', 'wb').write(np.round(SV * 3000).astype('<i2').tobytes() + ST.astype('<u2').tobytes()); idx = T; np.savez('out/web-' + form, V=np.concatenate([V, SV]), T=np.concatenate([T, ST + len(V)])); print(form, V.min(0).round(2), V.max(0).round(2), n, os.path.getsize(ROOT + f'/assets/models/{form}.bin') // 1024, 'KB')
-    idx = idx.astype('<u2'); open(ROOT + '/assets/models/faces.bin', 'wb').write(idx.tobytes()); json.dump(dict(faces=len(idx), forms=meta, scale=3000, step=.005), open(ROOT + '/assets/models/meta.json', 'w')); print(meta)
+        o, T0, F, onhead, face = build(form); ids, UV, T, n0, twin = corners(F); V = world(o)[ids]
+        lo = np.array([-3.4, -.1, -1.3]); hi = np.array([3.4, 10.7, 1.5]); h = .1; f, n = sdf(world(o), T0, lo, hi, h); SV, ST = shoes_(V[:n0], None, f, lo, h); f = np.minimum(f, sdf(SV, ST, lo, hi, h, False)[0]); q = np.clip(np.round(f * 200), -127, 127).astype(np.int8)   # 1 step = 0.005
+        g = {k: F.grp(*w) for k, w in dict(torso=('pelvis', 'spine', 'clavicle', 'Root'), arm=('upperarm', 'lowerarm'), hand=('hand', 'index', 'middle', 'ring', 'pinky', 'thumb'), leg=('thigh', 'calf'), neck=('neck',), head=('head',), foot=('foot', 'ball')).items()}; names = list(PART); W = np.stack([g[k] for k in names], 1); part = np.array([PART[names[i]] for i in W.argmax(1)], np.uint8)[ids]; hair = scalp(F, form, face, None)[ids]
+        d = open(ROOT + f'/assets/people/{form}.bin', 'wb'); d.write(i16(V)); d.write(q.transpose(2, 1, 0).tobytes()); d.close(); meta[form] = dict(verts=len(V), grid=n.tolist(), lo=lo.tolist(), h=h, shoes=[len(SV), len(ST)]); open(ROOT + f'/assets/people/{form}-shoes.bin', 'wb').write(i16(SV) + ST.astype('<u2').tobytes())
+        # the pieces of the face
+        raw = person.raw_of('tobi' if form == 'man' else 'amara'); raw0 = shape(F.sex); nb = F.b.used[F.grp('neck') > .5]; raw = raw + (raw0[nb].mean(0) - raw[nb].mean(0)); e = open(ROOT + f'/assets/people/{form}-face.bin', 'wb'); meta[form]['face'] = {}
+        for name, pc in (('eyes', 'eyes_high-poly'), ('brows', 'eyebrows_' + ('eyebrow001' if form == 'man' else 'eyebrow009')), ('lashes', 'eyelashes_eyelashes0' + ('1' if form == 'man' else '4'))):
+            X, F2, U2 = person.fit(pc, raw); P, U_, T_ = merge(world(onhead(X)), F2, U2); meta[form]['face'][name] = [len(P), len(T_)]; e.write(i16(P)); e.write(u16(U_ * 65535)); e.write(T_.astype('<u2').tobytes())
+        e.close(); open(ROOT + f'/assets/people/{form}-hair.bin', 'wb').write(np.round(hair * 255).astype(np.uint8).tobytes()); np.savez('out/web-' + form, V=np.concatenate([V, SV]), T=np.concatenate([T, ST + len(V)])); print(form, len(V), n0, len(T), V.min(0).round(2), V.max(0).round(2), meta[form]['face'], flush=True)
+        topo = (T, UV, part, twin, n0)
+    T, UV, part, twin, n0 = topo; open(ROOT + '/assets/people/faces.bin', 'wb').write(T.astype('<u2').tobytes() + u16(UV * 65535) + twin.astype('<u2').tobytes() + part.tobytes()); json.dump(dict(faces=len(T), verts=len(UV), twins=len(twin), forms=meta, scale=3000, step=.005, parts=PART), open(ROOT + '/assets/people/meta.json', 'w'))

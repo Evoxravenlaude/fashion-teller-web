@@ -2,12 +2,12 @@
 import sys, os, time, pickle, numpy as np
 from drape import *
 from wardrobe import *
-import solve
+import solve, person
 O = HERE + 'out/'; os.makedirs(O + 'sim', exist_ok=True)
 import cut
 cut.SCALE = float(os.environ.get('FINE', '1'))
 def figs(sex): return Fig(sex)
-SKIN = {'weekend': '#4A2E20', 'studio': '#6B4430', 'owambe': '#3E261B', 'market': '#54331F', 'off-duty': '#5B3A29', 'indigo': '#432A1D'}
+CAST = {'weekend': 'kofi', 'studio': 'amara', 'owambe': 'tobi', 'market': 'zuri', 'off-duty': 'sami', 'indigo': 'ife'}
 WORN = {('weekend', 'classic-tee'): dict(sleeve=0), ('weekend', 'olive-bomber'): dict(gap=.055), ('studio', 'haori'): dict(gap=.075), ('owambe', 'senator'): dict(short=True)}
 def piece(k, n, F): return PIECES[n][1](F, **WORN.get((k, n), {}))
 HIDE = {('weekend', 'chinos'): 'classic-tee', ('off-duty', 'grey-joggers'): 'grey-hoodie', ('market', 'iro-wrapper'): 'classic-shirt', ('owambe', 'sokoto'): 'senator'}
@@ -34,13 +34,13 @@ def look_scene(k, h, spp, step=None):
         ps = [piece(k, n, F) for n in ids]; v, c, bc = solve.tidy(F, [(p.g, p.fab, p.opts) for p in ps], d['body'], [d[n] for n in ids]); d['bcov'] = bc | np.load(O + f'sim/look-{k}.npz')['bcov']
         for n, a, b in zip(ids, v, c): d[n], d['c-' + n] = a, b
     W_ = int(h * .62) // 2 * 2; S = reset(W_, h, spp); obs = []; b = d['body']; hid = foot_faces(F, sex)
-    if k in ('owambe', 'indigo'): d['bcov'] = d['bcov'] | (F.grp('hand', 'index', 'middle', 'ring', 'pinky', 'thumb', 'lowerarm') > .3)
-    bo = mesh_obj('body', b, [f for f in F.F if not all(hid[i] for i in f) and not all(d['bcov'][i] for i in f)]); bo.data.materials.append(mannequin(SKIN.get(k, '#5B3A29'))); sub(bo, 1); obs.append(bo); obs += shoes(F, b, sex)
+    if k in ('owambe', 'indigo') and not os.environ.get('SIDE'): d['bcov'] = d['bcov'] | (F.grp('hand', 'index', 'middle', 'ring', 'pinky', 'thumb', 'lowerarm') > .3)
+    S.cycles_curves.shape = 'RIBBONS'; pe, b = person.build(CAST[k], F, b, d['bcov'] | hid, hairn=1. if step is None else .6); obs += pe; obs += shoes(F, b, sex)
     for n in ids:
         p = piece(k, n, F); ov = HIDE.get((k, n))
         if ov: p.cover = piece(k, ov, F).g.info['hem'] + .18        # what is under a top is left out, so it can never show through
         p.cov = d['c-' + n] | under(k, n, p, F); obs += p.build(d[n], n)
-    top_ = b[:, 2].max(); e = spin(obs, 0); studio(world=.24, key=300, fill=34, rim=130, z=1.0); cam((0, -8.2, 1.02), (0, 0, top_ / 2 - .005), 36 * 8.2 / (max(top_ + .10, 2.0) / 1.0) * 1.0); bpy.context.scene.camera.data.sensor_fit = 'VERTICAL'; bpy.context.scene.camera.data.sensor_height = 36; return S, e
+    top_ = b[:, 2].max() + dict(amara=.05, kofi=.015).get(CAST[k], .008); e = spin(obs, 0); studio(world=.24, key=300, fill=34, rim=130, z=1.0); cam((0, -8.2, 1.02), (0, 0, top_ / 2 - .005), 36 * 8.2 / (max(top_ + .10, 2.0) / 1.0) * 1.0); bpy.context.scene.camera.data.sensor_fit = 'VERTICAL'; bpy.context.scene.camera.data.sensor_height = 36; return S, e
 def render(S, f): S.render.filepath = f; bpy.ops.render.render(write_still=True)
 def look(k, frames, h, spp, only=None):
     S, e = look_scene(k, h, spp)

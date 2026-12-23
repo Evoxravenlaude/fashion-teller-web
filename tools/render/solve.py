@@ -1,13 +1,12 @@
 """Dressing with our own cloth solver (cloth.c). Each layer rests on the body plus the thickness of what is under it, so layers never snag."""
-import ctypes, os, subprocess, numpy as np, time
+import os; HERE_ = os.path.dirname(os.path.abspath(__file__)) + '/'
+import ctypes, numpy as np, time
 from scipy.spatial import cKDTree, ConvexHull
 from scipy.ndimage import gaussian_filter, grey_dilation
 from draft import *
-SO = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'cloth.so')
-if not os.path.exists(SO): subprocess.check_call(['gcc', '-O3', '-march=native', '-ffast-math', '-shared', '-fPIC', '-o', SO, SO[:-2] + 'c', '-lm'])
-L_ = ctypes.CDLL(SO)
+L_ = ctypes.CDLL(HERE_ + 'cloth.so')
 # stretch compliance, bend compliance, air drag, thickness
-FAB = {'jersey': (2e-7, 2.2e-4, 1.1), 'cotton': (6e-8, 7e-5, 1.2), 'poplin': (5e-8, 1.4e-4, 1.3), 'linen': (6e-8, 7e-5, 1.2), 'nylon': (4e-8, 9e-5, 1.2), 'silk': (1.0e-7, 4e-4, 1.1), 'brocade': (4e-8, 3e-5, 1.1), 'fleece': (1e-7, 3e-5, 1.2)}
+FAB = {'wool': (4e-8, 2.2e-5, 1.2), 'denim': (4e-8, 1.8e-5, 1.2), 'crepe': (7e-8, 1.6e-4, 1.1), 'jersey': (2e-7, 2.2e-4, 1.1), 'cotton': (6e-8, 7e-5, 1.2), 'poplin': (5e-8, 1.4e-4, 1.3), 'linen': (6e-8, 7e-5, 1.2), 'nylon': (4e-8, 9e-5, 1.2), 'silk': (1.0e-7, 4e-4, 1.1), 'brocade': (4e-8, 3e-5, 1.1), 'fleece': (1e-7, 3e-5, 1.2)}
 def cons(g, fab, shrink=()):
     F, P, n = g.F, g.P, len(g.P); e = np.sort(np.concatenate([F[:, [0, 1]], F[:, [1, 2]], F[:, [2, 0]]]), 1); u, inv = np.unique(e, axis=0, return_inverse=True); inv = inv.ravel(); opp = np.concatenate([F[:, 2], F[:, 0], F[:, 1]]); cs, cb, dr = FAB[fab]
     r = np.linalg.norm(P[u[:, 0]] - P[u[:, 1]], axis=1); k = np.ones(n)

@@ -1,5 +1,5 @@
 """Turn the rendered frames into what the site loads: assets/media/rail/*.webp and assets/js/rail-meta.js.   python3 pack.py <site root>"""
-import sys, os, glob, json
+import sys, os, glob, json, hashlib
 import numpy as np
 from PIL import Image
 O = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'out/'); ROOT = sys.argv[1]; D = ROOT + '/assets/media/rail/'; os.makedirs(D, exist_ok=True); PPM = 620; N, NT, NW = 16, 20, 16
@@ -33,5 +33,5 @@ for k in ('weekend', 'studio', 'owambe', 'market', 'off-duty', 'indigo'):
 B = json.load(open(O + 'bag.json')) if os.path.exists(O + 'bag.json') else None
 for s in ('front', 'back'):
     if os.path.exists(O + f'bag-{s}.png'): a = np.asarray(Image.open(O + f'bag-{s}.png').convert('RGBA')).astype(np.float32); c = a[..., :3] / 255; c = np.clip(c * 1.10, 0, 1) if s == 'front' else np.clip(c * 1.06, 0, 1); a[..., :3] = c * 255; save(Image.fromarray(a.astype(np.uint8)), 'bag-' + s)
-open(ROOT + '/assets/js/rail-meta.js', 'w').write('/* Written by tools/render/pack.py: sizes and anchor points of the pictures in assets/media/rail. Lengths in pixels of the pictures; ppm = pixels per metre. */\nwindow.FT_RAIL = ' + json.dumps(dict(ppm=PPM, pieces=P, looks=L, bag=B), separators=(',', ':'), default=int) + ';\n')
+open(ROOT + '/assets/js/rail-meta.js', 'w').write('/* Written by tools/render/pack.py: sizes and anchor points of the pictures in assets/media/rail. Lengths in pixels of the pictures; ppm = pixels per metre. */\nwindow.FT_RAIL = ' + json.dumps(dict(v=hashlib.sha1(b''.join(open(f, 'rb').read() for f in sorted(glob.glob(D + '*.webp')))).hexdigest()[:8], ppm=PPM, pieces=P, looks=L, bag=B), separators=(',', ':'), default=int) + ';\n')
 print(len(P), 'pieces,', len(L), 'looks,', round(sum(os.path.getsize(x) for x in glob.glob(D + '*')) / 1e6, 1), 'MB')

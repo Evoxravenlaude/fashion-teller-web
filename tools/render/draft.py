@@ -26,7 +26,7 @@ class Fig:
     def armgirth(s, t):
         a, b = s.S, s.W; d = (b - a) / np.linalg.norm(b - a); q = s.V[s.arm]; u = (q - a) @ d / np.linalg.norm(b - a); r = q[abs(u - t) < .03]; r = r - np.outer((r - a) @ d, d) - a
         e1 = np.cross(d, [0, 1, 0]); e1 /= np.linalg.norm(e1); e2 = np.cross(d, e1); return ConvexHull(np.stack([r @ e1, r @ e2], 1)).area
-def top(F, h=.013, ease=.10, hem=.70, hemw=None, sleeve=1.0, cuff=.27, head=.0, neckw=.075, nf=.085, nb=.02, drop=.03, flare=0, open_=False, overlap=.02, vneck=False, wide=None, side_curve=.0, square=False, rise=.004, vent=0, neckpts=None, layer=0, gap=0):
+def top(F, h=.013, ease=.10, hem=.70, hemw=None, sleeve=1.0, cuff=.27, head=.0, neckw=.075, nf=.085, nb=.02, drop=.03, flare=0, open_=False, overlap=.02, vneck=False, wide=None, side_curve=.0, square=False, rise=.004, vent=0, neckpts=None, layer=0, gap=0, arc=False, via=None):
     """hem: height of the hem above the floor. sleeve: 0..1 of the arm (0 none). ease: added to the chest girth. open_: opens down the front."""
     rise = rise + .013 * layer; S2 = np.array([F.S[0], F.S[2]]); W2 = np.array([F.W[0], F.W[2]]); ax = W2 - S2; L = np.hypot(*ax); ax /= L; up = np.array([-ax[1], ax[0]]) * (1 if ax[0] > 0 else -1); up = up if up[1] > 0 else -up
     chz = F.S[2] - .13; gc = F.girth(chz); ch = (gc + ease) / 4; waz = F.hipz + .20; hz = F.hipz + .0
@@ -34,6 +34,7 @@ def top(F, h=.013, ease=.10, hem=.70, hemw=None, sleeve=1.0, cuff=.27, head=.0, 
     q = F.V[(abs(F.V[:, 0] - neckw) < .012) & F.tor]; zn = q[:, 2].max() + rise; NS = np.array([neckw, zn]); NF = np.array([0, zn - nf]); NB = np.array([0, zn - nb])
     q = F.V[(abs(F.V[:, 0] - (F.S[0] + .0)) < .012) & (F.V[:, 2] > F.S[2])]; zs = q[:, 2].max() + rise; SH = np.array([F.S[0] + .005, zs])
     A = np.array([ch, chz - drop]); hw = hemw / 4 if hemw else (max(F.girth(hz), gc) + ease) / 4 + flare; H = np.array([hw, hem])
+    if arc: wl = waz - hem; H = np.array([hw, waz - np.sqrt(max(wl * wl - (hw - ch * .78) ** 2, (wl * .5) ** 2)) + .008])       # a flared hem is cut as an arc, so it hangs level
     if sleeve > 0:
         T = sleeve; ga = lambda t: F.armgirth(np.clip(t, .12, .95)); wt = lambda t: np.interp(t, [0, .2, T], [0, (ga(.2) + .09 + head) / 2, cuff / 2]) if wide is None else np.interp(t, [0, .2, T], [0, wide * .9, wide])
         rt = lambda t: ga(t) / 4 * .86 + .004 + .006 * layer                          # the top edge follows the top of the arm
@@ -44,13 +45,15 @@ def top(F, h=.013, ease=.10, hem=.70, hemw=None, sleeve=1.0, cuff=.27, head=.0, 
         edges_r = [('s:sh', topedge), ('o:cuff', np.array([cu, cl])), ('s:un', under)]
     else:
         SP = NS + (SH - NS) * (.82 if head == 0 else head); edges_r = [('s:sh', np.array([NS, SP])), ('o:arm', bez(SP, [SP[0] - .012, A[1] + .02], A))]
-    side = curve([A, [np.interp(waz, [min(hem, waz - .01), A[1]], [hw, ch]) - side_curve, waz], H], 60) if hem < waz - .06 else np.array([A, H])
-    edges_r.append(('s:si', side))
+    side = curve([A, [np.interp(waz, [min(hem, waz - .01), A[1]], [hw, ch]) - side_curve, waz], *(via or []), H], 60 if not via else 100) if hem < waz - .06 else np.array([A, H])
+    if vent:                                                    # open down the side from this height: two hems hang apart
+        k = int(np.argmin(np.abs(side[:, 1] - vent))); edges_r += [('s:si', side[:k + 1]), ('o:vent', side[k:])]
+    else: edges_r.append(('s:si', side))
     def outline(front, op):
         N = NF if front else NB; lo = [0, hem - (.0 if square else .006)]
         if op and gap: N = NF + [gap * .45, .018]; lo = [gap, lo[1]]
-        nk = np.array([N, NS]) if (front and vneck) else bez(N, [neckw * .96, N[1] + (0 if front else -.002)], NS)
-        hm = bez(H, [hw * .5, lo[1] - (0 if square else .004)], lo) if not square else np.array([H, lo])
+        nk = np.array(neckpts(N, NS), float) if (front and neckpts) else np.array([N, NS]) if (front and vneck) else bez(N, [neckw * .96, N[1] + (0 if front else -.002)], NS)
+        hm = (np.stack([np.linspace(H[0], lo[0], 40), waz - np.sqrt(np.maximum((waz - hem) ** 2 - np.linspace(H[0] - ch * .9, 0, 40).clip(0) ** 2, 0))], 1) if arc else bez(H, [hw * .5, lo[1] - (0 if square else .004)], lo)) if not square else np.array([H, lo])
         R = [('o:neck', nk)] + edges_r + [('o:hem', hm)]
         if not op: return R + [('o:hem' if t == 'o:hem' else t if t[0] == 'o' else t + 'R', flip(p)) for t, p in R[::-1]]
         return R + [('o:front', np.array([lo, N]))]
@@ -58,7 +61,7 @@ def top(F, h=.013, ease=.10, hem=.70, hemw=None, sleeve=1.0, cuff=.27, head=.0, 
     if open_:
         R = outline(True, True); L_ = [(t + 'R' if t[0] == 's' else t, flip(p)) for t, p in R[::-1]]; mk = [(Panel(R, h), -1), (Panel(L_, h), -1)]
     else: mk = [(Panel(outline(True, False), h), -1)]
-    mk.append((Panel(outline(False, False), h), 1)); g = Garment(mk, h, bulge=.022); g.info = dict(NS=NS, NF=NF, NB=NB, SH=SH, A=A, H=H, hem=hem, zn=zn, chz=chz); return g
+    mk.append((Panel(outline(False, False), h), 1)); g = Garment(mk, h, bulge=.022); g.info = dict(NS=NS, NF=NF, NB=NB, SH=SH, A=A, H=H, hem=hem, zn=zn, chz=chz, **(dict(ax=ax) if sleeve > 0 else {})); return g
 def trousers(F, h=.013, ease=.07, waist=.02, rise=.0, leg=.44, hem=.06, pleat=0, thigh=.10):
     """leg: hem girth. waist: ease at the waistband. hem: height above the floor"""
     wz = F.hipz + .135 + rise; hz = F.hipz - .02; q = F.V[F.tor & (np.abs(F.V[:, 0]) < .012)]; cz = q[:, 2].min() - .066; gw = F.girth(wz) + waist; gh = F.girth(hz) + ease; kn = F.knee; an = F.ankle

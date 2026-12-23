@@ -1,6 +1,6 @@
 """The mannequin: MakeHuman's CC0 base body, shaped, posed and skinned with numpy. Metres, Z up, facing -Y; +X is the figure's left."""
 import json, gzip, numpy as np, os, functools
-D = os.environ.get('MPFB_DATA', os.path.join(os.path.dirname(os.path.abspath(__file__)), 'mpfb2/src/mpfb/data')) + '/'      # see README.md
+D = os.environ.get('MPFB_DATA', 'mpfb2/src/mpfb/data') + '/'
 @functools.lru_cache(None)
 def base():
     V, F, FG, joints, g = [], [], [], {}, ''
@@ -22,7 +22,11 @@ def shape(sex, extra=()):
     V = base()[0].copy(); s = sex
     T = [(f'macrodetails/universal-{s}-young-averagemuscle-averageweight', .55 if s == 'male' else .35), (f'macrodetails/universal-{s}-young-averagemuscle-minweight', .45 if s == 'male' else .65),
          (f'macrodetails/african-{s}-young', 1.0),
-         (f'macrodetails/proportions/{s}-young-averagemuscle-averageweight-idealproportions', .8), (f'macrodetails/height/{s}-young-averagemuscle-averageweight-maxheight', .42)] + list(extra)
+         (f'macrodetails/proportions/{s}-young-averagemuscle-averageweight-idealproportions', .8), (f'macrodetails/height/{s}-young-averagemuscle-averageweight-maxheight', .42)]
+    # real proportions: a man this tall has his shoulder joints about 37 cm apart; a grown-up is a little under eight heads tall
+    T += [('head/head-scale-horiz-incr', .3), ('head/head-scale-vert-incr', .3), ('head/head-scale-depth-incr', .3)]
+    if s == 'male': T += [('torso/measure-shoulder-dist-decr', 1.5), ('torso/torso-vshape-decr', .4), ('arms/l-upperarm-shoulder-muscle-decr', .7), ('arms/r-upperarm-shoulder-muscle-decr', .7)]
+    T += list(extra)
     for p, w in T:
         i, d = target(p); V[i] += d * w
     return V

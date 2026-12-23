@@ -1,19 +1,27 @@
 MediaPipe files used by the try-on (assets/js/fit.js)
 =====================================================
 
-These files find a person's body in a camera frame, photo or video. They run in the visitor's browser.
-Nothing they see is sent anywhere.
+These files find a person's body in a camera frame, photo or video, and tell their hair, skin and clothes apart.
+They run in the visitor's browser. Nothing they see is sent anywhere, and nothing about their use is either:
+see "One change" below.
 
 They are the work of Google (the MediaPipe authors) and are licensed under the Apache License, Version 2.0.
-The licence text is in LICENSE.txt in this folder. The files are unmodified.
+The licence text is in LICENSE.txt in this folder.
+
+One change
+   As published, vision_bundle.ft.mjs reports usage statistics (which functions ran, how long they took, errors) to
+   https://odml.pa.googleapis.com every minute. The try-on promises that nothing leaves the device, so in this copy
+   that function (class xh, flush) returns without sending and its address is blank. A line at the top of the file says so.
+   If you update the library, make the same change again. All other files are unmodified.
 
 1. The library
-   vision_bundle.mjs, wasm/vision_wasm_internal.js, wasm/vision_wasm_internal.wasm
+   vision_bundle.ft.mjs, wasm/vision_wasm_internal.js, wasm/vision_wasm_internal.wasm
    From the npm package @mediapipe/tasks-vision, version 1.2.3
    https://registry.npmjs.org/@mediapipe/tasks-vision/-/tasks-vision-1.2.3.tgz
 
    sha256
-   fb0c02c296f44ce0cc324ba16bd646d8773eb4a7847db4019cc4d0430db7a9b5  vision_bundle.mjs
+   fb0c02c296f44ce0cc324ba16bd646d8773eb4a7847db4019cc4d0430db7a9b5  vision_bundle.ft.mjs as published
+   f60296e217b63a0fe21e956c7ade622c23847208d6a3e2bd6b7e435d6e090d19  vision_bundle.ft.mjs in this folder, with the change above
    2aa5fd3fdd3d8208cd7587df0bb19fb6925c4ea16a76dd025aedc1f64d6a6309  wasm/vision_wasm_internal.js
    225bc06c0f51a9cf31fea0e9e0b0243e9e01fb5ef332cc1a7fa6656dbdfdaabf  wasm/vision_wasm_internal.wasm
 
@@ -47,6 +55,15 @@ The licence text is in LICENSE.txt in this folder. The files are unmodified.
      sha256sum pose_landmarker_*.task
 
    If Google has published a newer model since, the checksums will differ and the newer files are the ones to use.
+
+3. The model that tells hair, skin, face and clothes apart ("selfie multiclass", 256x256, float32)
+   selfie_multiclass_256x256.tflite   16,371,837 bytes   loaded after the body model, on devices with full graphics
+
+   sha256
+   c6748b1253a99067ef71f7e26ca71096cd449baefa8f101900ea23016507e0e0  selfie_multiclass_256x256.tflite
+   Taken from Google's LiteRT community space on Hugging Face (litert-community/MediaPipe-Selfie-Segmentation,
+   selfie_multiclass.tflite, Apache-2.0). Google's own download address is
+     https://storage.googleapis.com/mediapipe-models/image_segmenter/selfie_multiclass_256x256/float32/latest/selfie_multiclass_256x256.tflite
 
 Model cards (what the models were trained on, where they do well and badly):
    https://ai.google.dev/edge/mediapipe/solutions/vision/pose_landmarker

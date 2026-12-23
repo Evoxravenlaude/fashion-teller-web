@@ -24,10 +24,10 @@
 
   /* ───────── toast ───────── */
   let toastT;
-  FT.toast = msg => {
+  FT.toast = (msg, { ok = false } = {}) => {
     let t = $('#ft-toast');
     if (!t) { t = document.createElement('div'); t.id = 'ft-toast'; t.setAttribute('role', 'status'); document.body.appendChild(t); }
-    t.textContent = msg; t.classList.add('on');
+    t.textContent = msg; if (ok && window.FTCraft) t.insertAdjacentHTML('afterbegin', window.FTCraft.check('sm gold')); t.classList.remove('on'); void t.offsetWidth; t.classList.add('on');
     clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), 2800);
   };
 

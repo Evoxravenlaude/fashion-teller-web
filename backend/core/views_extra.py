@@ -16,6 +16,7 @@ from django.views.decorators.http import require_POST
 
 from . import extras as X
 from .api import Fail, access, audit, now, notify, person, profile_of, pub, route, txt, vendor_of
+from .views import end_sessions
 from .models import Design, Mail, Payment, Payout, PayoutAccount, Setting, TryOnJob, User
 
 PICTURE = re.compile(r'^data:image/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$')
@@ -50,7 +51,7 @@ def reset(request):
     except ValidationError:
         raise Fail('Use a new password of at least 8 characters.')
     u.set_password(pw); u.email_verified = True        # the link proves the mailbox is theirs
-    u.save(update_fields=['password', 'email_verified']); audit('password:reset', u.id, u)
+    u.save(update_fields=['password', 'email_verified']); audit('password:reset', u.id, u); end_sessions(u)
     return {'email': u.email}
 
 

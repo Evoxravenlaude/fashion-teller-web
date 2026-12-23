@@ -6,7 +6,7 @@ from . import views as v, views_extra as x
 
 urlpatterns = [
     # accounts
-    path('auth/register/', v.register), path('auth/login/', v.login), path('auth/refresh/', TokenRefreshView.as_view()),
+    path('auth/register/', v.register), path('auth/login/', v.login), path('auth/refresh/', TokenRefreshView.as_view()), path('auth/logout/', v.logout),
     path('auth/forgot/', x.forgot), path('auth/reset/', x.reset), path('auth/verify/', x.verify), path('me/verify/send/', x.verify_send),
     path('config/', x.config), path('dev/mail/', x.dev_mail), path('webhooks/paystack/', x.paystack_webhook),
     path('payouts/banks/', x.banks), path('me/payout-account/', x.payout_account), path('me/earnings/', x.my_earnings),

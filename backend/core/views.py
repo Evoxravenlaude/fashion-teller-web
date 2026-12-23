@@ -12,6 +12,8 @@ from django.core.exceptions import ValidationError
 from django.core.validators import validate_email
 from django.db.models import Q, Sum
 from rest_framework.response import Response
+from rest_framework_simplejwt.exceptions import TokenError
+from rest_framework_simplejwt.token_blacklist.models import BlacklistedToken, OutstandingToken
 from rest_framework_simplejwt.tokens import RefreshToken
 
 from . import extras, rules as R
@@ -46,6 +48,12 @@ def password_ok(p):
 def tokens(u):
     r = RefreshToken.for_user(u)
     return {'user': pub(u), 'access': str(r.access_token), 'refresh': str(r)}
+
+
+def end_sessions(u):
+    """Sign a member out everywhere: no refresh token they hold works again. (An access token already handed out lasts up to 30 minutes.)"""
+    for t in OutstandingToken.objects.filter(user=u, expires_at__gt=now(), blacklistedtoken__isnull=True):
+        BlacklistedToken.objects.get_or_create(token=t)
 
 
 def create_account(d, role='customer'):
@@ -92,6 +100,16 @@ def me(request):
     return pub(u)
 
 
+@route(['POST'], auth=False, throttle='auth')
+def logout(request):
+    """End this session on the server too. Always answers ok: there is nothing useful to tell somebody holding a dead token."""
+    try:
+        RefreshToken(txt(request.data.get('refresh'), 2000)).blacklist()
+    except TokenError:
+        pass
+    return {'ok': True}
+
+
 @route(['POST'], throttle='auth')
 def password(request):
     u = request.me
@@ -100,8 +118,8 @@ def password(request):
         validate_password(request.data.get('next') or '')
     except ValidationError:
         raise Fail('Use a new password of at least 8 characters.')
-    u.set_password(request.data['next']); u.save()
-    return {'ok': True}
+    u.set_password(request.data['next']); u.save(); end_sessions(u)
+    return {'ok': True, **tokens(u)}                    # every other device is signed out; this one goes on with a new session
 
 
 @route(['GET'])

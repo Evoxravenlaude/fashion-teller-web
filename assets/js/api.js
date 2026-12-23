@@ -57,7 +57,13 @@
   let refreshing = null;
   function refreshAccess(refresh) {
     return refreshing || (refreshing = (async () => {
-      try { const res = await send('/auth/refresh/', { method: 'POST', body: { refresh }, auth: false }); if (!res.ok) { tokens.set(null); cachedUser.set(null); emit(); return null; } const d = await res.json(); tokens.set({ access: d.access, refresh: d.refresh ?? refresh }); return d.access; }
+      try { const res = await send('/auth/refresh/', { method: 'POST', body: { refresh }, auth: false }); 
+        if (!res.ok) {
+          /* a refresh token works once. If another tab has just used this one, its new tokens are (or are about to be) in the shared storage: use those. */
+          for (let i = 0; i < 4; i++) { const cur = tokens.get(); if (cur && cur.refresh !== refresh) return cur.access; await new Promise(r => setTimeout(r, 150)); }
+          tokens.set(null); cachedUser.set(null); emit(); return null;
+        }
+        const d = await res.json(); tokens.set({ access: d.access, refresh: d.refresh ?? refresh }); return d.access; }
       finally { setTimeout(() => (refreshing = null), 0); }
     })());
   }
@@ -207,10 +213,10 @@
     signedIn: () => !!A.me(),
     async register(form) { return LOCAL ? S.register(form) : signIn(await request('/auth/register/', { method: 'POST', body: form, auth: false })); },
     async login(email, password) { return LOCAL ? S.login(email, password) : signIn(await request('/auth/login/', { method: 'POST', body: { email, password }, auth: false })); },
-    async logout() { if (LOCAL) return S.logout(); tokens.set(null); cachedUser.set(null); emit(); },
+    async logout() { if (LOCAL) return S.logout(); const t = tokens.get(); if (t?.refresh) await send('/auth/logout/', { method: 'POST', body: { refresh: t.refresh }, auth: false }).catch(() => {}); tokens.set(null); cachedUser.set(null); emit(); },
     async refreshMe() { if (LOCAL) return S.me(); if (!tokens.get()) return null; try { const u = await get('/me/'); cachedUser.set(u); emit(); return u; } catch (e) { if (e.status === 401) { tokens.set(null); cachedUser.set(null); emit(); return null; } return cachedUser.get(); } },
     async updateProfile(p) { if (LOCAL) return S.updateProfile(p); const u = await patch('/me/', p); cachedUser.set(u); emit(); return u; },
-    async changePassword(current, next) { return LOCAL ? S.changePassword(current, next) : post('/me/password/', { current, next }).then(() => true); },
+    async changePassword(current, next) { return LOCAL ? S.changePassword(current, next) : post('/me/password/', { current, next }).then(d => { if (d.access) tokens.set({ access: d.access, refresh: d.refresh }); return true; }); },
     async applyAsVendor(form) { if (LOCAL) return S.applyAsVendor(form); const d = await post('/vendors/apply/', form); if (d.access) signIn(d); else await A.refreshMe(); return d.vendor; },
     async saveDesignerProfile(o) { const p = LOCAL ? await S.saveDesignerProfile(o) : await R.saveDesignerProfile(o); if (!LOCAL) await A.refreshMe(); return p; },
 

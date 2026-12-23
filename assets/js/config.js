@@ -25,6 +25,9 @@
  *              delegate: 'GPU' (falls back by itself) or 'CPU'. Photoreal try-on is separate: it appears by itself
  *              when the backend has an AI service connected (README: Photoreal try-on).
  *              The 3D view needs no service either: it is drawn live in the browser from the design itself.
+ * rail         lookOfferPercent: what comes off when someone takes a complete look (0 = no offer). When it is above 0 the
+ *              walk shows the full price struck out beside the reduced one and the offer is written into the request each
+ *              tailor receives. Tailors still set their own quotes, so switch it on only if you mean to honour it.
  * demoAccounts true   -> the sign-in page offers one-tap demo accounts (customer, designer, tailor, admin).
  *                        Set false before launch.
  * sample       Pace of the built-in sample tailors and designers while apiBaseUrl is empty: how quickly they quote
@@ -48,6 +51,7 @@ window.FT_CONFIG = {
   currency: { code: 'NGN', symbol: '₦', locale: 'en-NG' },
   payments: { paystackPublicKey: '', depositPercent: 50, platformFeePercent: 20 },
   tryOn: { model: 'auto', delegate: 'GPU' },
+  rail: { lookOfferPercent: 0 },
   demoAccounts: true,
   sample: { quoteDelayMs: [1800, 9000], orderPhaseMs: 30000 },
 

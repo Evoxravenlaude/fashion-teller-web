@@ -7,27 +7,88 @@ What was checked on this build, what was found and fixed, and what is still open
 
 | Check | Scope | Result |
 |---|---|---|
-| Data layer | 138 checks on every product flow in built-in mode, including email links, payouts, the adjustable fee and hostile input | 138 pass |
-| Backend | 20 tests: rules match the site's engine on 313 recorded designs, every journey, access, payments, production guards, email, Paystack Transfers and its webhook, Photoreal (the last three against stand-ins), fee rates set by an admin and kept per job, sessions ended on the server, failed emails tried again | 20 pass |
-| Rail, walk and bag | Drag, take down, turn, choose a size, bag, hang back, by mouse, touch and keyboard; the looks; the bag signed out, as a customer (each piece becomes a design and a request for quotes) and as a tailor; reduced motion (47 checks) | Pass on desktop and phone (built-in) and against the backend |
+| Data layer | 147 checks on every product flow in built-in mode, including email links, payouts, the adjustable fee, hostile input, what "Describe it" makes of a sentence, and a tailor for every garment type | 147 pass |
+| Backend | 20 tests: rules match the site's engine on 335 recorded designs, every journey, access, payments, production guards, email, Paystack Transfers and its webhook, Photoreal (the last three against stand-ins), fee rates set by an admin and kept per job, sessions ended on the server, failed emails tried again | 20 pass |
+| Opening picture, rail, walk and bag | The page order and choosing a look; drag, take down, turn, choose a size, bag, hang back, by mouse, touch and keyboard; the looks; the bag signed out, as a customer (each piece becomes a design and a request for quotes) and as a tailor; reduced motion (51 checks) | Pass on desktop and phone (built-in) and against the backend |
 | Customer journey in a browser | Design → 3D → save → into the try-on from the studio and from the design room → quotes → pay → track → confirm → review → message → publish → commission → approve (30 checks) | Pass on desktop and phone (built-in) and against the backend |
 | Designer, tailor, admin journeys | Offer (with what the designer receives) and deliver; quote, photo update, deliver; verify, moderate, resolve a problem (26 checks) | Pass built-in and against the backend |
 | Email, payouts and the fee in a browser | Confirm an address from the emailed link, forget and reset a password, add bank details, deliver, confirm, payout arrives less the fee; the admin changes the platform rate and gives the tailor an own rate, the tailor sees it (42 checks) | Pass on desktop and phone (built-in) and against the backend |
 | Try-on | Photo, video and camera: the garment lands on the body and nowhere else, is shaped to the figure's own outline, forms behind the scan line, shows as light in Hologram view, can be cut for either form; a top leaves the legs alone and trousers start at the waist; every fit control, body points by drag and by keyboard, saved picture and exported video contain the garment, camera switches off ; a photo and a clip with odd dimensions do not freeze the page (37 checks) | Pass at desktop, phone and phone on its side; 42 against the backend with Photoreal |
-| Wardrobe | All 13 garment types and 49 templates draw front and back, have a price and build in 3D on both mannequins; the studio's controls fit the garment; the mannequin chosen is kept with the design (12 checks) | Pass on desktop and phone |
+| Small movements | A photograph on every card and for every template, the card menu and the "+" by mouse and keyboard, the search box, the tilt, the opening picture's stop button, the foot of the page, less motion (31 checks) | Pass on desktop and phone |
+| Random clicking | About 940 clicks, typing and key presses at random over every page and role, looking for script errors | 0 pages with errors |
+| Wardrobe | All 18 garment types and 71 templates draw front and back, have a price and build in 3D on both people; the studio's controls fit the garment; the mannequin chosen is kept with the design (12 checks) | Pass on desktop and phone |
 | 3D speed handling | The speed-check page; the viewer stepping down on a slow device and remembering it; a hand-picked Graphics level left alone (13 checks) | Pass |
 | Every page × every size × every role | 20 pages, signed out and as customer, designer, tailor, admin, at 320, 390, 820, 1366, 1536 and 1920 px wide and a phone on its side: script errors, failed requests, sideways scroll | 0 problems |
 | Access between accounts | 123 attempts against the running API: read or change someone else's things, reach tailor or admin routes, change the platform fee or their own rate without being an admin, add bank details without a confirmed email, forge a confirm or reset link, find out which addresses have accounts, post an unsigned payment webhook, crash it with bad input | 123 refused correctly |
-| Security headers | Every page under the content security policy, the 3D view and the on-device body tracker included | 0 blocked resources |
+| Security headers | Every page under the content security policy, the 3D view, the on-device body tracker and the pictures taken by the 3D view included | 0 blocked resources |
 | Accessibility | axe-core, WCAG 2.1 A/AA and best practice, every page, tab and role, plus open dialogs, the try-on with a picture up, the speed check, the email-link screens and the bank form with an error | 0 violations, with one accepted exception (below) |
 | Links | Every link, asset and page path in the 20 pages and the scripts | 0 broken |
-| Lint | All 36 site scripts, ESLint's recommended rules | No faults. 14 style notes left as they are: nine starting values that are always replaced, two async callbacks, a pattern that filters control characters on purpose, one skipped value, and the name Paystack's own script defines |
+| Lint | All 41 site scripts, ESLint's recommended rules | No faults. 14 style notes left as they are: starting values that are always replaced, two async callbacks, a pattern that filters control characters on purpose, one skipped value, and the name Paystack's own script defines |
 | Django deploy check | `manage.py check --deploy` with production settings | 2 optional HSTS notes (below) |
 
 All browser checks ran in Chromium, with phones and tablets emulated by screen size and touch, and 3D drawn in
 software. See "Not covered": the things this round added are exactly the things an emulator says least about.
 
-## Found and fixed in this round (the rail, the walk, the bag, live cloth)
+## Found and fixed in this round (the opening picture, photographs, new garments, try-on, small movements)
+
+The first group had been in the product before this round; the audit found them. The rest came in while building and were
+caught before you saw them.
+
+**Already there**
+
+- **"Describe it" did not understand any name or colour of two words.** "Royal blue", "trench coat", "iro and buba",
+  "ao dai" were all missed, because a space was written wrongly in the pattern that looks for them. "Iro and buba in
+  purple lace" gave a skirt. Fixed, and a garment with a name of its own now starts from that design: "a green isiagu
+  with gold buttons" gives a green velvet isiagu with the lion print. "A shirt and trousers" is now one design with
+  trousers to match, instead of trousers.
+- **"Green … with gold buttons" lost its green.** A colour within 32 letters of the word button or trim was read as the
+  colour of the trim.
+- **Nobody could say they make streetwear or shirts.** Requests for hoodies, T-shirts, joggers and bombers go to tailors
+  who list Streetwear, but the application form and the workshop profile did not offer it (the form lacked Shirts too),
+  so no real tailor would ever have been told about those requests.
+- **The try-on offered 21 of the designs,** nearly all kaftans; the rest could only be reached from the studio. All are
+  there now, with a choice of kind.
+- "Palettes picked for joggerses" and "trouserses" in the studio.
+- Admin's list of designs had links with no name for a screen reader.
+
+**Photographs and the 3D view**
+
+- **A design with your own colours never got its picture.** The 3D view took it, and the site's own security policy
+  refused the step that stored it, silently. In the test browser it could not show, because pictures are not taken
+  without a graphics chip. Fixed, and tested under the policy (`csp.py`).
+- In 3D the ankles ended in a torn edge above the shoes, a line of skin showed under band collars, the eyes mirrored the
+  studio light until they looked blue, and satin had a hard line down the middle from the edge of a lamp.
+- The "pleated" midi skirt had no pleats, in the drawing, in 3D or in its photograph. "Pleated" is now a waist you can
+  choose on any skirt.
+
+**Try-on**
+
+- **A dark jacket over light trousers printed its own outline on the new garment,** as if the chest were in shadow. Every
+  piece the person wears is now brought to the same brightness before its light and folds are read.
+- With a short or sleeveless garment the hands floated free of the arms where the old cuff had been, and ankles did not
+  reach the shoes. The wrist and ankle are now drawn through to what shows.
+- Trousers tore through the hem of a long top; a scrap of the old trouser hem stayed on the shoe.
+- On a slow device it took 45 slow frames before the try-on eased off, however slow they were: at one frame a second,
+  most of a minute. The slower the frame, the sooner it now steps down. A photo opened after a slow video kept the
+  reduced quality; a photo always gets the full treatment now.
+- The 16 MB model that tells clothes from skin was fetched on any connection. On a data saver or a 2G line it no longer
+  is, and while it is on its way the page says what it is doing.
+
+**The site**
+
+- **The home page fetched 1.5 MB of walking pictures before anyone scrolled,** once the rail and the walk moved down a
+  screen. The first view went from 2.8 MB to 1.3 MB (before compression).
+- The dots that choose a look were hidden on computers: an older style had the same name.
+- Signed in on a phone there were two "+" buttons, one of them on top of "Me". There is one now, in the tab bar.
+- The "+" stayed hidden if the page was still short when it loaded.
+- The opening picture changed by itself with no way to stop it (WCAG 2.2.2). It has a stop button, and stops for good
+  once somebody has chosen a look. Choosing while another look was still loading was ignored; it now waits its turn.
+- If the browser took the graphics card away, the opening picture fell back to the wrong person.
+- Labels on the cards covered faces; the graphics setting and the wordmark in the new footers were too faint; the
+  designers' round pictures had names that did not match what they show.
+- Somebody returning to the demo did not see the new sample designs.
+
+## Found and fixed in the round before (the rail, the walk, the bag, live cloth)
 
 **New, and what testing it turned up**
 
@@ -99,7 +160,7 @@ What this was checked on: the recording itself (in which the old garment is alre
 body was being read through it), one photograph of a man seated and seen from the waist up, and one of a woman
 standing, with shirts, kaftan, T-shirt, hoodie, bomber, joggers and a dress. Neither photograph is part of the project.
 
-## Found and fixed in the round before (wardrobe, mannequins, body-shaped try-on)
+## Found and fixed earlier (wardrobe, mannequins, body-shaped try-on)
 
 Adding trousers, skirts and short tops put parts of the product on show that a long kaftan had always covered. Most
 of what follows was found by looking at pictures of the new garments, not by a failing test; the tests were written
@@ -129,7 +190,7 @@ afterwards to keep them fixed.
 9. **"Describe it" picked the wrong word** when one garment's name sits inside another's ("shirt" in "sweatshirt"); it
    now takes the longest match.
 
-## Found and fixed in the previous round (try-on, email, payouts, speed)
+## Found and fixed earlier (try-on, email, payouts, speed)
 
 **Try-on**
 
@@ -266,6 +327,12 @@ Listed because each was a visible bug at some point and has a test or a check be
 
 ## Not covered
 
+- **How the opening picture and the small movements feel.** They were judged from pictures taken a fraction of a second
+  apart, in a browser drawing in software. Whether they are smooth on a real laptop and a real phone has not been seen;
+  a device that drops frames is moved to a lighter level by itself.
+- **The new try-on on real people.** The part that replaces what somebody is wearing was built and judged on rendered
+  people in front of rendered rooms, and on a few photographs and recordings of real ones. Collars can look rough up
+  close, and the edge of a removed jacket can leave a trace on a striped wall.
 - **How the rail, the walk and the live cloth feel in the hand.** They were judged from pictures taken a fraction of a
   second apart in a browser drawing in software. The timing was set from the reference recording; smoothness on a real
   laptop and a real phone has not been seen. On a slow computer the robe with the most cloth took about 25 ms a step

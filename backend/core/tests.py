@@ -103,12 +103,12 @@ class ApiTest(TestCase):
 
     # ── public reads
     def test_public(self):
-        feed = self.ok('get', '/discover/'); self.assertEqual(feed['total'], 19); self.assertEqual(len(feed['items']), 19)
+        feed = self.ok('get', '/discover/'); self.assertEqual(feed['total'], 28); self.assertEqual(len(feed['items']), 24)
         self.assertTrue(all(i['garment'] == 'agbada' for i in self.ok('get', '/discover/?garment=agbada')['items']))
         self.assertGreaterEqual(self.ok('get', '/discover/?q=%23kente')['total'], 1)
         self.assertEqual(self.ok('get', '/discover/?sort=saved')['total'], 0)
         ds = self.ok('get', '/designers/'); self.assertEqual(len(ds), 7); self.assertTrue(ds[0]['featured'])
-        p = self.ok('get', '/designers/@chidi.o/'); self.assertTrue(p['is_designer']); self.assertEqual(len(p['items']), 3)
+        p = self.ok('get', '/designers/@chidi.o/'); self.assertTrue(p['is_designer']); self.assertEqual(len(p['items']), 4)
         self.assertEqual(len(self.ok('get', '/vendors/')), 9)
         d = self.ok('get', f"/designs/{feed['items'][0]['id']}/"); self.assertEqual((d['view'], len(d['versions'])), ('public', 1))
         self.fails('post', f"/designs/{feed['items'][0]['id']}/like/", {'on': True}, 401, 'Sign in')
@@ -211,7 +211,7 @@ class ApiTest(TestCase):
             self.assertIsInstance(self.ok('get', f'/admin/{path}/'), list)
         self.assertFalse(any('sample.fashionteller' in u['email'] for u in self.ok('get', '/admin/users/')))
         rep = next(r for r in self.ok('get', '/admin/reports/') if r['kind'] == 'design'); self.ok('post', f"/admin/reports/{rep['id']}/resolve/", {'action': 'remove'})
-        self.assertEqual(self.ok('get', '/discover/')['total'], 18)
+        self.assertEqual(self.ok('get', '/discover/')['total'], 27)
         res = self.ok('post', f"/admin/orders/{o['id']}/issue/", {'action': 'refund', 'note': 'Refunded in full.'}); self.assertEqual((res['status'], res['paid']), ('cancelled', 0))
         self.fails('post', f'/admin/orders/{num}/phase/', {'phase': 'vendor_assigned'}, 400, 'backwards')
         pend = next(v for v in self.ok('get', '/admin/vendors/') if v['status'] == 'pending'); self.assertTrue(self.ok('post', f"/admin/vendors/{pend['id']}/status/", {'status': 'verified'})['verified'])

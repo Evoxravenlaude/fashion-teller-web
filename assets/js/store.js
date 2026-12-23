@@ -36,7 +36,7 @@
     try { db = JSON.parse(localStorage.getItem(KEY)) || empty(); } catch { db = empty(); }
     for (const k of LISTS) if (!Array.isArray(db[k])) db[k] = [];
     if (!db.games) db.games = {};
-    if (!db.seededAt) seed();
+    if (!db.seededAt) seed(); else topUp();
     return db;
   }
   /* localStorage is small (about 5 MB). When it fills up, drop what matters least and try once more. */
@@ -111,9 +111,26 @@
     ['u_des', 'linen-kaftan', { color: 'sky', embroidery: 'neck' }, 'Sky linen kaftan', 'Short sleeves for Lagos heat.', ['kaftan', 'linen', 'everyday'], 3, 88],
     ['u_des', 'sharp-suit', { color: 'navy' }, 'Navy two-button', 'First suit, done right.', ['suit', 'wedding-guest'], 10, 64],
     ['u_c2', 'ankara-flare', {}, 'Emerald ankara flare', 'My first design on here. Wore it to my cousin’s introduction.', ['ankara', 'dress'], 20, 45],
+    ['u_d3', 'kaba-slit', {}, 'Kente kaba and slit', 'Engagement morning. Peplum that holds its shape, slit at the back so you can dance.', ['kente', 'kaba', 'engagement'], 1, 418],
+    ['u_d1', 'isiagu', {}, 'Isiagu in red velvet', 'For the Igbankwu. Gold chain, plain trousers, done.', ['isiagu', 'igbo', 'wedding'], 2, 366],
+    ['u_d3', 'fugu', {}, 'Navy fugu', 'Woven in Tamale. Twirl test passed.', ['fugu', 'smock', 'ghana'], 5, 241],
+    ['u_d6', 'corset-gown', {}, 'Emerald corset gown', 'Aso ebi for the bride’s sister. Boned, pointed waist, laced at the back.', ['asoebi', 'corset', 'lace'], 3, 487],
+    ['u_d5', 'ankara-jumpsuit', {}, 'Red ankara jumpsuit', 'One zip and you are dressed.', ['ankara', 'jumpsuit', 'party'], 4, 312],
+    ['u_d4', 'habesha-kemis', {}, 'Habesha kemis', 'White cotton, tibeb down the front. Made for Timkat.', ['habesha', 'ethiopia', 'tibeb'], 7, 229],
+    ['u_d5', 'adire-coord', {}, 'Adire co-ord', 'Shirt and trousers from the same dye bath.', ['adire', 'co-ord', 'weekend'], 2, 274],
+    ['u_d2', 'overcoat', {}, 'Charcoal overcoat', 'For the cousin in Leeds who keeps asking.', ['coat', 'wool', 'travel'], 14, 118],
+    ['u_d6', 'iro-buba', {}, 'Teal lace iro and buba', 'Mother of the day. Loose where it matters.', ['iro', 'buba', 'owambe'], 6, 333],
   ];
   const DEMO = { customer: { email: 'customer@demo.fashionteller', password: 'fashion2026' }, designer: { email: 'designer@demo.fashionteller', password: 'fashion2026' }, tailor: { email: 'tailor@demo.fashionteller', password: 'fashion2026' }, admin: { email: 'admin@demo.fashionteller', password: 'fashion2026' } };
   const tplSpec = (id, patch = {}) => E.normalize({ ...E.template(id).spec, ...patch });
+
+  const sampleDesign = (id, userId, spec, title, daysAgo, extra = {}) => { const at = iso(now() - daysAgo * DAY); return { id, userId, title: title || E.title(spec), prompt: '', source: 'builder', versions: [{ n: 1, instruction: 'First save', spec, changes: [], from: null, createdAt: at }], current: 1, status: 'draft', published: false, publishedAt: null, caption: '', tags: [], allowRemix: true, remixOf: null, credit: null, likeBase: 0, createdAt: at, updatedAt: at, ...extra }; };
+  /* somebody who has been here before gets the sample designs that were added since, once */
+  function topUp() {
+    const had = db.samples || 19; if (had >= SAMPLE_FEED.length) return;
+    SAMPLE_FEED.slice(had).forEach(([owner, tpl, patch, title, caption, tags, daysAgo, likes], i) => { const id = 'd_feed' + (had + i + 1); if (db.designs.some(d => d.id === id) || !db.users.some(u => u.id === owner)) return; db.designs.push(sampleDesign(id, owner, tplSpec(tpl, patch), title, daysAgo, { published: true, publishedAt: iso(now() - daysAgo * DAY), caption, tags, likeBase: likes })); });
+    db.samples = SAMPLE_FEED.length;
+  }
 
   function seed() {
     const t = now(), d = n => t - n * DAY;
@@ -138,7 +155,7 @@
     }
     db.designers.push({ userId: 'u_des', handle: 'kemilawal', bio: 'Lagos designer. Relaxed tailoring for people who hate ironing. Open to commissions for kaftans, shirts and suits.', specialties: ['Kaftans', 'Shirts', 'Suits'], open: true, feeFrom: 18000, turnaroundDays: 3, rating: 4.7, reviews: 12, completed: 14, featured: true, followersBase: 86, sample: false, createdAt: iso(d(28)) });
 
-    const mkDesign = (id, userId, spec, title, daysAgo, extra = {}) => { const x = { id, userId, title: title || E.title(spec), prompt: '', source: 'builder', versions: [{ n: 1, instruction: 'First save', spec, changes: [], from: null, createdAt: iso(d(daysAgo)) }], current: 1, status: 'draft', published: false, publishedAt: null, caption: '', tags: [], allowRemix: true, remixOf: null, credit: null, likeBase: 0, createdAt: iso(d(daysAgo)), updatedAt: iso(d(daysAgo)), ...extra }; db.designs.push(x); return x; };
+    const mkDesign = (id, userId, spec, title, daysAgo, extra = {}) => { const x = sampleDesign(id, userId, spec, title, daysAgo, extra); db.designs.push(x); return x; };
     SAMPLE_FEED.forEach(([owner, tpl, patch, title, caption, tags, daysAgo, likes], i) => mkDesign('d_feed' + (i + 1), owner, tplSpec(tpl, patch), title, daysAgo, { published: true, publishedAt: iso(d(daysAgo)), caption, tags, likeBase: likes }));
 
     // finished and running orders so the dashboards have history
@@ -208,7 +225,7 @@
     nf('n_s5', 'u_des', 'follow', 'Kwame Mensah followed you', '', '/designer?id=u_c3', 8, true);
 
     { const k = n => E.dayKey(new Date(Date.now() - n * DAY)); const g = (xp, streak) => ({ xp, streak, best: Math.max(9, streak), lastDay: k(1), days: [k(1), k(2), k(3), k(4), k(6), k(7)], badges: { first_design: iso(d(20)), streak_3: iso(d(2)), sketcher: iso(d(5)), all_styles: iso(d(3)) }, challenges: { [k(1)]: 'x', [k(3)]: 'x' }, palettes: ['jewel', 'lagos', 'owambe'], garments: ['kaftan', 'agbada', 'dress', 'boubou', 'suit', 'shirt'], todayVersions: 0, todayKey: k(1) }); db.games.u_cust = g(640, 4); db.games.u_des = { ...g(1520, 4), badges: { ...g(0, 0).badges, published: iso(d(10)), collab: iso(d(9)) } }; }
-    db.seededAt = iso();
+    db.seededAt = iso(); db.samples = SAMPLE_FEED.length;
     try { localStorage.setItem(KEY, JSON.stringify(db)); } catch {}
   }
 
@@ -293,7 +310,7 @@
   const designerOut = p => { const u = me(), usr = userById(p.userId) || {}; return { id: p.userId, userId: p.userId, handle: p.handle, name: usr.name || '', bio: p.bio, specialties: p.specialties || [], open: !!p.open, feeFrom: p.feeFrom || 0, turnaroundDays: p.turnaroundDays || 3, hue: hash32(p.userId) % 360, city: usr.city || '', country: usr.country || '', rating: p.rating || 0, reviews: p.reviews || 0, completed: p.completed || 0, featured: !!p.featured, sample: !!p.sample, followers: (p.followersBase || 0) + db.follows.filter(f => f.t === p.userId).length, following: !!u && db.follows.some(f => f.u === u.id && f.t === p.userId), designs: db.designs.filter(d => d.userId === p.userId && d.published).length, mine: !!u && u.id === p.userId, createdAt: p.createdAt }; };
   const email = v => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v || '');
   const sampleDelay = (id, salt, range = C.sample?.quoteDelayMs || [1500, 8000]) => range[0] + (hash32(id + salt) % Math.max(1, range[1] - range[0]));
-  const SPECIALTY = { kaftan: 'Kaftans', agbada: 'Agbada', boubou: 'Dresses', dress: 'Dresses', suit: 'Suits', shirt: 'Shirts' };
+  const SPECIALTY = { kaftan: 'Kaftans', agbada: 'Agbada', boubou: 'Dresses', dress: 'Dresses', suit: 'Suits', shirt: 'Shirts', tee: 'Streetwear', hoodie: 'Streetwear', bomber: 'Streetwear', joggers: 'Streetwear', trousers: 'Streetwear', skirt: 'Dresses', kimono: 'Dresses', twopiece: 'Dresses', jumpsuit: 'Dresses', aodai: 'Dresses', smock: 'Kaftans', coat: 'Suits' };
   const matches = (v, spec) => v.specialties.includes(SPECIALTY[spec.garment]) || v.specialties.includes('Production runs');
   /* who may open a design, and how much of it */
   function access(d, u) {
@@ -480,7 +497,7 @@
   /* ═════════ public API ═════════ */
   const S = (window.FTStore = {
     onChange: fn => { listeners.add(fn); return () => listeners.delete(fn); },
-    DEMO, PHASES,
+    DEMO, PHASES, SAMPLE_VENDORS, canMake: matches,
     reset() { localStorage.removeItem(KEY); localStorage.removeItem(SESSION); load(); emit(); },
 
     /* ───── accounts ───── */

@@ -8,7 +8,8 @@ What was checked on this build, what was found and fixed, and what is still open
 | Check | Scope | Result |
 |---|---|---|
 | Data layer | 138 checks on every product flow in built-in mode, including email links, payouts, the adjustable fee and hostile input | 138 pass |
-| Backend | 19 tests: rules match the site's engine on 313 recorded designs, every journey, access, payments, production guards, email, Paystack Transfers and its webhook, Photoreal (the last three against stand-ins), fee rates set by an admin and kept per job | 19 pass |
+| Backend | 20 tests: rules match the site's engine on 313 recorded designs, every journey, access, payments, production guards, email, Paystack Transfers and its webhook, Photoreal (the last three against stand-ins), fee rates set by an admin and kept per job, sessions ended on the server, failed emails tried again | 20 pass |
+| Rail, walk and bag | Drag, take down, turn, choose a size, bag, hang back, by mouse, touch and keyboard; the looks; the bag signed out, as a customer (each piece becomes a design and a request for quotes) and as a tailor; reduced motion (47 checks) | Pass on desktop and phone (built-in) and against the backend |
 | Customer journey in a browser | Design → 3D → save → into the try-on from the studio and from the design room → quotes → pay → track → confirm → review → message → publish → commission → approve (30 checks) | Pass on desktop and phone (built-in) and against the backend |
 | Designer, tailor, admin journeys | Offer (with what the designer receives) and deliver; quote, photo update, deliver; verify, moderate, resolve a problem (26 checks) | Pass built-in and against the backend |
 | Email, payouts and the fee in a browser | Confirm an address from the emailed link, forget and reset a password, add bank details, deliver, confirm, payout arrives less the fee; the admin changes the platform rate and gives the tailor an own rate, the tailor sees it (42 checks) | Pass on desktop and phone (built-in) and against the backend |
@@ -18,13 +19,53 @@ What was checked on this build, what was found and fixed, and what is still open
 | Every page × every size × every role | 20 pages, signed out and as customer, designer, tailor, admin, at 320, 390, 820, 1366, 1536 and 1920 px wide and a phone on its side: script errors, failed requests, sideways scroll | 0 problems |
 | Access between accounts | 123 attempts against the running API: read or change someone else's things, reach tailor or admin routes, change the platform fee or their own rate without being an admin, add bank details without a confirmed email, forge a confirm or reset link, find out which addresses have accounts, post an unsigned payment webhook, crash it with bad input | 123 refused correctly |
 | Security headers | Every page under the content security policy, the 3D view and the on-device body tracker included | 0 blocked resources |
-| Accessibility | axe-core, WCAG 2.1 A/AA and best practice, every page, tab and role, plus open dialogs, the try-on with a picture up, the speed check, the email-link screens and the bank form with an error | 0 violations, with two accepted exceptions (below) |
+| Accessibility | axe-core, WCAG 2.1 A/AA and best practice, every page, tab and role, plus open dialogs, the try-on with a picture up, the speed check, the email-link screens and the bank form with an error | 0 violations, with one accepted exception (below) |
 | Links | Every link, asset and page path in the 20 pages and the scripts | 0 broken |
-| Lint | All 30 site scripts | 0 errors, 0 warnings |
+| Lint | All 36 site scripts, ESLint's recommended rules | No faults. 14 style notes left as they are: nine starting values that are always replaced, two async callbacks, a pattern that filters control characters on purpose, one skipped value, and the name Paystack's own script defines |
 | Django deploy check | `manage.py check --deploy` with production settings | 2 optional HSTS notes (below) |
 
 All browser checks ran in Chromium, with phones and tablets emulated by screen size and touch, and 3D drawn in
 software. See "Not covered": the things this round added are exactly the things an emulator says least about.
+
+## Found and fixed in this round (the rail, the walk, the bag, live cloth)
+
+**New, and what testing it turned up**
+
+1. **Pieces showing through each other.** A T-shirt through a jacket, a tunic through an agbada, fingers through a
+   robe, a tank top through the trousers it was tucked into. Every layer is now kept inside the next one, and what is
+   always covered is left out of the picture. Each turntable and every moment of each walk was looked at afterwards.
+2. **On a phone the bag came up out of sight**, on the stage above, while the button being pressed was below it. On
+   narrow screens it now comes up beside the button.
+3. **The round cursor covered the word it was pressing** ("Adding"). On buttons it now sits beside the pointer.
+4. **The live cloth stretched under its own weight**, so a knee-length kaftan reached the ankles. Points are now
+   tethered to the seam that holds them.
+5. **Fabric colours came out wrong in 3D**: olive looked lime. The old tone curve brightened the middle of the range.
+   The curve is now one made for showing products, and the light was turned down to match.
+6. **The speed check misread the cloth being hung as a slow graphics chip** and dropped the picture quality of a fast
+   device. Readings now pause while cloth is being hung, and the running cloth has a time budget of its own.
+7. **In the try-on, hung cloth was narrower than the clothes under it**, so sleeves showed at the edges. It is hung with
+   more room there than on the bare mannequin.
+8. **The bag button's accessible name did not contain its visible text**, headings skipped a level on the walk, and the
+   unlit words on About were below contrast (this one was older, and accepted before). All fixed.
+
+9. **The backs of the pictured garments had their pattern scrambled**, triangle by triangle, because back panels were
+   laid out mirrored. It only showed once every piece could be turned round. Fixed and every back drawn again.
+10. **The mannequin's body map was wrong in a band behind the ankle**: the shoes are open at the top, and the space above
+   the opening was counted as inside them. Trouser legs were thrown backwards by it and heels showed through. The map was
+   rebuilt, and the tool that makes it corrected.
+11. **Hems hung unevenly** (low at the sides, high in front), long hems crumpled on the floor, a shoe came through a gown,
+   linings were nearly black, a gap at the back of some armholes showed skin, and a kimono's sash rippled with the cloth.
+   Hems are now levelled on the figure as a tailor would, floor-length ones clear the floor and slide over the shoes, and
+   a sash ties the robe in. All 49 templates were then looked at from the front and from behind.
+
+**Finished from the list of open items**
+
+- **Signing out now ends the session on the server.** A refresh token works once; signing out, changing or resetting a
+  password makes the old ones useless. Two tabs refreshing at the same moment do not sign each other out.
+- **Emails that fail are tried again**, up to four times over eight hours, including ones a restart cut off.
+- **A hood carries the garment's pattern**, on the mannequin and on a person.
+- **The font is served from the site**, so no visitor's address goes to a font service, and the security policy no
+  longer has to allow one.
 
 ## Found from the first recording of a real person (seated at a laptop camera)
 
@@ -220,13 +261,15 @@ Listed because each was a visible bug at some point and has a test or a check be
 
 - **The gold "Teller" in the wordmark** is below text contrast on white. Logos are exempt from the contrast rule and
   the colour is the brand's.
-- **The statement on About** starts grey and lights up word by word as you scroll. It is a reveal, it ends at full
-  contrast, and it is shown in full when reduced motion is on.
 - **HSTS for subdomains and preload** (the two deploy-check notes) are left off: they affect every subdomain of your
   domain and are yours to switch on.
 
 ## Not covered
 
+- **How the rail, the walk and the live cloth feel in the hand.** They were judged from pictures taken a fraction of a
+  second apart in a browser drawing in software. The timing was set from the reference recording; smoothness on a real
+  laptop and a real phone has not been seen. On a slow computer the robe with the most cloth took about 25 ms a step
+  here, which is why the cloth has a time budget.
 - **Real devices and other browsers.** Nothing was run on an actual phone, in Safari or in Firefox. This matters most
   for what this round added. The live try-on depends on the phone's camera, its graphics chip and how fast it can run
   the body tracker; here it was tested with a pretend camera, at 2 to 7 frames a second in software. It works there,
@@ -272,9 +315,14 @@ Listed because each was a visible bug at some point and has a test or a check be
 3. **A refund after a payout** does not claw the money back from the tailor.
 4. **Photoreal sends a customer's photograph to another company.** The page asks first and says so. Their retention
    terms and your privacy notice need to agree before it is switched on.
-5. **Sign-in tokens** are kept in the browser's storage and the 30-day refresh token is not revoked on sign-out. The
-   content security policy is the main protection. Rotating and revoking refresh tokens is a small backend change.
+5. **Sign-in tokens** are kept in the browser's storage. The content security policy is the main protection. Refresh
+   tokens work once and are revoked on sign-out; an access token already handed out lasts up to 30 minutes.
 6. **Built-in mode keeps everything, including password hashes, in the browser.** That is by design for demos; it is
    not a place for real accounts. Set `apiBaseUrl` and `demoAccounts: false` before launch.
 7. **Admin accounts have no second factor**, and an admin can now mark payouts as sent.
-8. **Emails that fail are logged, not retried.**
+8. **Emails are tried again only while the site is sending others,** unless `manage.py send_mail_queue` is on a
+   schedule. Put it on one.
+9. **The bag has no stock behind it.** Every piece is made to order at the price a tailor quotes; the price on the rail
+   is an estimate and says so. If you want fixed prices for the rail, someone has to agree to make the pieces at them.
+10. **An offer for taking a whole look** (`rail.lookOfferPercent` in `config.js`) is built and switched off. The site would
+   show it and tell the tailor; nothing takes it off the price by itself.

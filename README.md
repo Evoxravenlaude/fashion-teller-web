@@ -19,7 +19,7 @@ The site runs in two modes, switched by one line in `assets/js/config.js`:
 
 ## Pages
 
-    /                 Home
+    /                 The rail and the walk (shop finished pieces), then what Fashion Teller is
     /how-it-works     The four production phases, FAQ
     /studio           Design → See it (3D, try-on) → Measure → Tailors → Pay → Track
     /try-on           See a design on yourself: live through the camera, on a photo, in a video
@@ -41,6 +41,21 @@ The site runs in two modes, switched by one line in `assets/js/config.js`:
 
 ## What the product does
 
+**The rail** (the home page's first screen). Fourteen pieces hang from a rail at their true relative size. Drag to look
+along it; the pieces swing. Click one and it comes down to the hand: turn it by dragging across it or with "See the
+back", choose a size, add it to the bag, or hang it back. A paper bag comes up, the piece leaves its hanger and drops
+in. "Change it in the studio" and "Try it on" open the same piece in those pages.
+
+**The walk** (the second screen). Six looks, three in view. Click a figure at the side, or drag, and it walks to the
+front; click it to turn it round. Beside it are the pieces it wears, each with a size and an Add button, and "Complete
+the look" bags them all.
+
+**The bag** is in the header of every page and is kept in the browser. Nothing here is stock: every piece is made to
+order, so the bag's button is "Get tailor quotes". Each piece becomes a design on the customer's account and goes out
+to tailors with the chosen standard size, or with the customer's own saved measurements. Prices on the rail are the
+studio's estimates and are labelled so; tailors send their own. The pieces are studio templates (`assets/js/pieces.js`),
+so changing a template's price rules changes the rail.
+
 **Designing.** 13 garment types and 49 templates: kaftan, agbada, boubou, dress, suit, shirt, T-shirt (and polo and
 tank), hoodie (and sweatshirt), bomber jacket, kimono, joggers (and shorts), trousers (chinos, jeans, wide-leg,
 shorts) and skirt. Styles from elsewhere start from the cut they share: kurta, sherwani, thobe and abaya from the
@@ -52,16 +67,21 @@ existing cut to be honest about. Every save is a
 version with an automatic change list. "Describe it" turns a sentence into a starting design (plain text matching, no
 AI service).
 
-**Seeing it.** The 3D view is drawn live in the browser from the design itself: the garment is built from the same
-pattern pieces as the flat drawing and put on a mannequin with real fabric texture, lighting and shadow. There is a
-woman's form and a man's form; a design starts on the one that suits it (a dress on the woman's, a kaftan on the
-man's), the switch is beside the skin tones, and the choice is saved with the design. Cloth has a weave you can see
-(knit for jersey, twill for denim), creases that depend on the fabric, and shading in the folds and under the arms.
+**Seeing it.** The 3D view is drawn live in the browser from the design itself. The garment is built from the same
+pattern pieces as the flat drawing, put on a mannequin and then hung as cloth: a solver in the page
+(`assets/js/drape.js`) lets every point of it fall, fold and rest on the body, as stiffly or softly as that fabric does.
+It keeps running while the figure turns, so a skirt swings out, trails and settles. The mannequins are real bodies, a
+woman's form and a man's form, lit like a photo studio, and colours are shown as they were picked. Of the two forms a design starts on the one that suits it (a dress on the woman's, a kaftan on the
+man's); the switch is beside the skin tones, and the choice is saved with the design. Cloth has a weave you can see
+(knit for jersey, twill for denim), fine creases that depend on the fabric, and shading in the folds. Trousers and skirts are
+shown with a plain vest above them; that is styling, not part of the design.
 Drag to turn, front / back / side, skin tones, snapshot. It needs WebGL; without it the flat front/back view is shown instead.
 The viewer times its own frames and steps the picture down on a device that cannot keep up (see "3D speed").
 
 **Trying it on** (`/try-on`, opened from the studio or a design's page). The same 3D garment, worn by the customer:
 
+- **Hung first.** Before it is laid over the person the garment is hung on the mannequin as cloth, so it brings the
+  folds that fabric makes.
 - **Live.** They switch the camera on and the garment sits on their shoulders, bends at the elbows, hips and knees,
   turns when they turn and sways when they move. Take a picture or record a clip; both have the garment in them.
 - **A photo.** Upload a picture; the person in it is found and dressed. In a group it dresses whoever fills most of
@@ -121,7 +141,8 @@ Payouts, see what is held, on its way and paid, and every price they enter shows
 counts. Order, quote, commission and payout news is also emailed, and so is one email per conversation with something
 unread; each member chooses which under Account → Emails.
 
-**Accounts.** New accounts confirm their email from a link. "Forgot password?" emails a link that works once, for an
+**Accounts.** Signing out ends the session on the server, and changing or resetting a password signs every other device
+out. New accounts confirm their email from a link. "Forgot password?" emails a link that works once, for an
 hour. Changing the address asks for confirmation again.
 
 **Admin.** Verify tailors, move or cancel orders, resolve reported problems, refunds, commissions, content reports
@@ -287,7 +308,8 @@ It cannot be live. No such service redraws a person in real time on a phone; the
 
 Phones differ by a factor of twenty in graphics power, so the 3D view measures instead of guessing: while the model
 is turning it times its frames, and if they are slow it steps down (fewer pixels, then no cast shadow, then a coarser
-mesh) and remembers that for a week. A step that buys no speed is undone, since then something else is holding the
+mesh) and remembers that for a week. The cloth has its own budget: it runs every other frame if it takes too long, and
+hangs still if it takes far too long. A step that buys no speed is undone, since then something else is holding the
 screen back (battery savers cap phones at 30 frames a second). A Graphics level chosen by hand is never overridden.
 The try-on does the same for its garment layer.
 
@@ -315,16 +337,22 @@ and the live try-on on the cheapest phone your customers are likely to have.
 
 ## Known limits
 
+- **The figures on the rail and the walk are mannequins, not photographed people.** Everything there is rendered from
+  patterns (`tools/render/README.md`), so there are no model fees and no picture rights to clear, and the faces are
+  sculpted, not human. The pieces are pictures of the cut, not of a finished garment a tailor has sewn.
+- **The walk plays one step cycle** when a figure comes to the front; it does not walk on the spot while it waits.
+
 - **The try-on is a fitting-room mirror, not a photograph.** It is a garment drawn in 3D and laid over the picture.
-  It sits in the right place and moves with the person, and it still looks drawn: the cloth does not crease the way
-  cloth does, and it is lit by a guess at the room. The person's own clothes show wherever the garment does not reach:
+  It sits in the right place, has the folds of its fabric and moves with the person, and it can still be told from a
+  photograph: it is lit by a guess at the room, and its folds are those of a person standing, carried along as they move. The person's own clothes show wherever the garment does not reach:
   sleeves below a T-shirt, a collar inside a wider neckline, a loose top either side of a slimmer one. Photoreal is
   the only thing here that gives a picture someone could take for a photograph. It is at its best on someone facing the
   camera, upper body or full length, in fitted clothes.
 - "Hologram" is an effect on the screen. Nothing is projected.
-- The cloth is moved by the body and given follow-through; it is not a cloth simulation. A tight skirt on legs set
-  wide apart, for example, shows the legs through it.
-- A hood is drawn down, as a cowl in the garment's colour: the pattern is not carried onto it.
+- In the 3D view the cloth is simulated. In the try-on it is simulated once, on the mannequin, and then moved by the
+  body with some follow-through; a tight skirt on legs set wide apart, for example, shows the legs through it.
+- The simulated cloth does not feel itself: deep folds in a very wide robe can pass through each other. A hood is
+  shown down.
 - Nothing here has been tried on a real phone, camera or person. It was tested on a drawn stand-in figure in a
   desktop browser without a graphics card.
 - Extreme poses look rough: the hem of a robe in a deep squat, an agbada with both arms raised in front. With the
@@ -388,7 +416,12 @@ identical output on 313 recorded designs. If you change templates, options, pric
 |---|---|
 | `assets/js/config.js` | The one file to edit to go live or tune rendering |
 | `assets/js/engine.js`, `catalog.js` | Garment construction and drawing; templates, palettes, options, pricing, challenges |
-| `assets/js/viewer3d.js` | The 3D view (three.js, loaded only when opened): the two mannequins, the cloth, and the garment the try-on wears |
+| `assets/js/pieces.js` | The pieces on the rail and the looks on the walk: names, words, which template each one is |
+| `assets/js/rail.js`, `hang.js` | The two opening screens; the swing of the cloth, the paper bag and the drawing they share |
+| `assets/js/bag.js` | The bag: header button, drawer, sending it to tailors |
+| `assets/media/rail/`, `assets/js/rail-meta.js` | The rendered pictures and their sizes; written by `tools/render/pack.py` |
+| `assets/js/viewer3d.js` | The 3D view (three.js, loaded only when opened): building the garment, light, camera |
+| `assets/js/drape.js`, `assets/models/` | The live cloth solver; the two mannequins and the field the cloth rests on |
 | `assets/js/fit.js` | The try-on engine: finds the body and its outline, measures it, shapes and poses the garment on it, moves the cloth |
 | `assets/js/tryon.js` | The try-on page: camera, photo, video, fit controls, saving |
 | `assets/vendor/` | three.js (a trimmed build) and the MediaPipe library and body models, each with its licence |
@@ -397,7 +430,9 @@ identical output on 313 recorded designs. If you change templates, options, pric
 | `assets/js/account.js` | Sign-in, nav, shared UI (`FTApp`): cards, sheets, checkout, tabs, 3D mount |
 | `assets/js/site.js`, `device.js` | Motion, page transitions, per-device quality |
 | `assets/js/<page>.js` | One script per page |
-| `assets/css/site.css` | All styles; tokens at the top, the app layer in the second half |
+| `assets/css/site.css` | All styles; tokens at the top, the app layer in the second half, the rail and bag at the end |
+| `assets/fonts/` | Jost, served from the site itself (SIL Open Font License) |
+| `tools/render/` | How the rail's pictures and the mannequins are made (not deployed) |
 | `_src/` | Page bodies and the shared nav/footer. After editing: `python3 _src/build.py` |
 | `backend/core/` | `models.py`, `views.py` (endpoints), `api.py` (shared logic), `rules.py`, `tests.py`; email, payouts and Photoreal are in `extras.py` and `views_extra.py` |
 | `tests/` | Data-layer, backend and browser tests (`tests/README.md`) |

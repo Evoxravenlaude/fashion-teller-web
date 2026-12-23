@@ -7,7 +7,7 @@ project's main `README.md`; this is the short version.
     python manage.py migrate
     python manage.py seed            # demo data and demo accounts (development)
     python manage.py runserver 127.0.0.1:8000
-    python manage.py test            # 18 tests
+    python manage.py test            # 20 tests
 
 | | |
 |---|---|
@@ -18,6 +18,7 @@ project's main `README.md`; this is the short version.
 | `core/api.py` | Shared logic: the `@route` decorator, response shapes, payments, notifications, the game, sample tailors and designers |
 | `core/rules.py` | The design rules (clean a spec, price, title, change list, challenges), ported from the site's engine |
 | `core/data/` | Catalogue, test vectors and demo data, exported from the site with `node tools/export_catalog.js` |
+| `core/management/commands/` | `seed`; `send_mail_queue` (try failed emails again) |
 | `Dockerfile`, `Procfile` | Two ways to run it on a host |
 
 On a machine with no `DJANGO_SECRET_KEY`, `manage.py` assumes development: debug on, SQLite, test checkout, sample
@@ -30,7 +31,8 @@ for each. In development, emails are printed to the console and listed at `/api/
 marked paid after a few seconds without moving money.
 
 Emails and Paystack transfers are sent on a background thread after the request that caused them has been saved, so
-a slow provider never holds a page up. If the process stops in that moment (a deploy, a crash), an email is left as
-`queued` and is not retried, and a payout is left "on its way". After ten minutes Admin → Payouts offers "Check with
+a slow provider never holds a page up. An email that fails, or that a deploy or crash cut off, is tried again up to four
+times over eight hours: whenever the site sends another email, and by `python manage.py send_mail_queue`, which is worth
+running every ten minutes from the host's scheduler. If the process stops while a payout is being sent, it is left "on its way". After ten minutes Admin → Payouts offers "Check with
 Paystack" on such a payout: it asks Paystack what became of it, and sends it only if Paystack never received it. It is
 sent under the same reference, which Paystack accepts once, so a payout cannot go out twice this way.

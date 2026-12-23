@@ -31,19 +31,24 @@
 
   /* ───────── vocabulary ───────── */
   const GARMENTS = {
-    kaftan: { words: ['kaftan', 'caftan', 'senator', 'tunic', 'jalabiya', 'jellabiya', 'thobe', 'thawb', 'dashiki', 'danshiki'], base: 48000, label: 'Kaftan', color: 'midnight', fabric: 'silk', length: 'ankle', sleeves: 'long', collar: 'round', fit: 'regular', emb: 'chest' },
+    kaftan: { words: ['kaftan', 'caftan', 'senator', 'isiagu', 'isi agu', 'djellaba', 'kanzu', 'buba and sokoto', 'tunic', 'jalabiya', 'jellabiya', 'thobe', 'thawb', 'dashiki', 'danshiki'], base: 48000, label: 'Kaftan', color: 'midnight', fabric: 'silk', length: 'ankle', sleeves: 'long', collar: 'round', fit: 'regular', emb: 'chest' },
     agbada: { words: ['agbada', 'babariga', 'grand boubou', 'boubou grand'], base: 110000, label: 'Agbada', color: 'ivory', fabric: 'aso-oke', length: 'ankle', sleeves: 'long', collar: 'round', fit: 'relaxed', emb: 'chest' },
-    boubou: { words: ['boubou', 'bubu', 'kaba'], base: 62000, label: 'Boubou', color: 'royal blue', fabric: 'ankara', length: 'ankle', sleeves: 'long', collar: 'v', fit: 'relaxed', emb: 'neck' },
-    dress: { words: ['dress', 'gown', 'frock'], base: 58000, label: 'Dress', color: 'emerald', fabric: 'ankara', length: 'knee', sleeves: 'short', collar: 'round', fit: 'regular', emb: 'none' },
+    boubou: { words: ['boubou', 'bubu'], base: 62000, label: 'Boubou', color: 'royal blue', fabric: 'ankara', length: 'ankle', sleeves: 'long', collar: 'v', fit: 'relaxed', emb: 'neck' },
+    dress: { words: ['dress', 'gown', 'frock', 'anarkali', 'habesha kemis', 'kemis'], base: 58000, label: 'Dress', color: 'emerald', fabric: 'ankara', length: 'knee', sleeves: 'short', collar: 'round', fit: 'regular', emb: 'none' },
     suit: { words: ['suit', 'tuxedo', 'blazer', 'jacket'], base: 135000, label: 'Suit', color: 'charcoal', fabric: 'wool', length: 'full', sleeves: 'long', collar: 'notch', fit: 'regular', emb: 'none' },
     shirt: { words: ['shirt', 'blouse', 'top'], base: 30000, label: 'Shirt', color: 'white', fabric: 'cotton', length: 'hip', sleeves: 'long', collar: 'classic', fit: 'regular', emb: 'none' },
     tee: { words: ['t-shirt', 'tee', 'polo', 'tank top', 'singlet', 'vest top'], base: 14000, label: 'T-shirt', color: 'white', fabric: 'jersey', length: 'hip', sleeves: 'short', collar: 'round', fit: 'regular', emb: 'none' },
-    hoodie: { words: ['hoodie', 'hoody', 'hooded top', 'sweatshirt', 'pullover', 'crewneck'], base: 26000, label: 'Hoodie', color: 'grey', fabric: 'jersey', length: 'hip', sleeves: 'long', collar: 'hood', fit: 'relaxed', emb: 'none', on: ['pockets'] },
+    hoodie: { words: ['hoodie', 'hoody', 'tracksuit', 'hooded top', 'sweatshirt', 'pullover', 'crewneck'], base: 26000, label: 'Hoodie', color: 'grey', fabric: 'jersey', length: 'hip', sleeves: 'long', collar: 'hood', fit: 'relaxed', emb: 'none', on: ['pockets'] },
     bomber: { words: ['bomber', 'bomber jacket', 'varsity jacket', 'track jacket', 'denim jacket', 'coach jacket', 'windbreaker'], base: 44000, label: 'Bomber jacket', color: 'olive', fabric: 'nylon', length: 'hip', sleeves: 'long', collar: 'rib', fit: 'regular', emb: 'none', on: ['pockets'], noEmb: true, complex: 0.8 },
     kimono: { words: ['kimono', 'yukata', 'haori'], base: 52000, label: 'Kimono', color: 'crimson', fabric: 'silk', length: 'ankle', sleeves: 'long', collar: 'wrap', fit: 'relaxed', emb: 'none', on: ['belt'], complex: 1 },
     joggers: { words: ['joggers', 'jogger', 'sweatpants', 'track pants', 'tracksuit bottoms'], base: 18000, label: 'Joggers', kind: 'bottom', color: 'charcoal', fabric: 'jersey', length: 'ankle', sleeves: 'sleeveless', collar: 'drawstring', fit: 'regular', emb: 'none', on: ['pockets'], noEmb: true },
     trousers: { words: ['trousers', 'pants', 'chinos', 'slacks', 'shorts', 'jeans', 'palazzo', 'culottes'], base: 24000, label: 'Trousers', kind: 'bottom', color: 'navy', fabric: 'cotton', length: 'ankle', sleeves: 'sleeveless', collar: 'waistband', fit: 'regular', emb: 'none', on: ['pockets'], noEmb: true },
     skirt: { words: ['skirt', 'wrapper', 'iro', 'kilt', 'sarong', 'lungi'], base: 20000, label: 'Skirt', kind: 'bottom', color: 'emerald', fabric: 'ankara', length: 'midi', sleeves: 'sleeveless', collar: 'waistband', fit: 'regular', emb: 'none', noEmb: true },
+    twopiece: { words: ['iro and buba', 'buba and iro', 'kaba and slit', 'kaba', 'blouse and wrapper', 'skirt and blouse', 'blouse and skirt', 'peplum'], base: 56000, label: 'Blouse and wrapper', color: 'wine', fabric: 'lace', length: 'ankle', sleeves: 'three-quarter', collar: 'round', fit: 'relaxed', emb: 'none', complex: 0.8 },
+    smock: { words: ['smock', 'fugu', 'batakari', 'faso dan fani'], base: 52000, label: 'Smock', color: 'indigo', fabric: 'aso-oke', length: 'hip', sleeves: 'short', collar: 'round', fit: 'regular', emb: 'neck', complex: 1 },
+    jumpsuit: { words: ['jumpsuit', 'playsuit', 'romper', 'catsuit'], base: 64000, label: 'Jumpsuit', color: 'emerald', fabric: 'ankara', length: 'full', sleeves: 'sleeveless', collar: 'v', fit: 'regular', emb: 'none', on: ['belt'], complex: 0.8 },
+    coat: { words: ['coat', 'trench', 'trench coat', 'overcoat', 'topcoat', 'winter coat'], base: 98000, label: 'Coat', color: 'camel', fabric: 'wool', length: 'knee', sleeves: 'long', collar: 'notch', fit: 'regular', emb: 'none', on: ['buttons', 'pockets', 'belt'], lock: ['buttons'], noEmb: true, complex: 1.4 },
+    aodai: { words: ['ao dai', 'áo dài', 'aodai'], base: 60000, label: 'Áo dài', color: 'rose', fabric: 'silk', length: 'ankle', sleeves: 'long', collar: 'mandarin', fit: 'fitted', emb: 'none', complex: 0.8 },
   };
   /* on: details a style starts with; lock: details it always has; noEmb: no embroidery; kind 'bottom': worn from the waist down */
   Object.assign(GARMENTS.suit, { on: ['buttons', 'pockets'], lock: ['buttons'], noEmb: true, complex: 1.5 }); Object.assign(GARMENTS.shirt, { on: ['buttons'], lock: ['buttons'], noEmb: true }); GARMENTS.agbada.complex = 1.5;
@@ -75,13 +80,13 @@
   const SLEEVES = ['sleeveless', 'short', 'three-quarter', 'long'];
   const FITS = ['fitted', 'regular', 'relaxed'];
   const FORMS = ['woman', 'man'];                                   // the mannequin a design is shown on
-  const FORM_FOR = { dress: 'woman', boubou: 'woman', skirt: 'woman', kimono: 'woman' };
-  const PATTERNS = ['plain', 'ankara', 'kente', 'adire', 'stripe', 'lace', 'brocade', 'check', 'floral'];
+  const FORM_FOR = { dress: 'woman', boubou: 'woman', skirt: 'woman', kimono: 'woman', twopiece: 'woman', jumpsuit: 'woman', aodai: 'woman' };
+  const PATTERNS = ['plain', 'ankara', 'kente', 'adire', 'stripe', 'lace', 'brocade', 'check', 'floral', 'lion', 'tibeb'];
   const COLLAR_LABEL = { round: 'round neck', v: 'V-neck', mandarin: 'mandarin collar', classic: 'classic collar', notch: 'notch lapel', shawl: 'shawl lapel', square: 'square neck', sweetheart: 'sweetheart neckline', 'off-shoulder': 'off-the-shoulder', polo: 'polo collar', hood: 'hood', rib: 'ribbed collar', wrap: 'wrap collar', drawstring: 'drawstring waist', elastic: 'elastic waist', waistband: 'flat-front waistband', pleated: 'pleated front', tie: 'wrap and tie' };
   const EMB_LABEL = { none: 'no embroidery', neck: 'embroidery at the neckline', chest: 'embroidery across the chest', 'chest-hem': 'embroidery on the chest and hem', full: 'embroidery on chest, cuffs and hem' };
-  const COLLAR_FOR = { kaftan: ['round', 'v', 'mandarin', 'classic'], agbada: ['round', 'v'], boubou: ['round', 'v', 'square'], dress: ['round', 'v', 'square', 'sweetheart', 'off-shoulder', 'mandarin'], suit: ['notch', 'shawl'], shirt: ['classic', 'mandarin', 'round', 'v'], tee: ['round', 'v', 'polo'], hoodie: ['hood', 'round'], bomber: ['rib', 'classic'], kimono: ['wrap'], joggers: ['drawstring', 'elastic'], trousers: ['waistband', 'pleated'], skirt: ['waistband', 'tie'] };
+  const COLLAR_FOR = { kaftan: ['round', 'v', 'mandarin', 'classic', 'hood'], agbada: ['round', 'v'], boubou: ['round', 'v', 'square'], dress: ['round', 'v', 'square', 'sweetheart', 'off-shoulder', 'mandarin', 'classic'], suit: ['notch', 'shawl'], shirt: ['classic', 'mandarin', 'round', 'v'], tee: ['round', 'v', 'polo'], hoodie: ['hood', 'round'], bomber: ['rib', 'classic'], kimono: ['wrap'], joggers: ['drawstring', 'elastic'], trousers: ['waistband', 'pleated'], skirt: ['waistband', 'pleated', 'tie'], twopiece: ['round', 'v', 'square', 'off-shoulder'], smock: ['round', 'v'], jumpsuit: ['v', 'round', 'square', 'sweetheart', 'off-shoulder', 'classic', 'mandarin'], coat: ['notch', 'shawl'], aodai: ['mandarin', 'round'] };
   /* which detail toggles make sense on which garment */
-  const DETAILS_FOR = { kaftan: ['pockets', 'buttons', 'belt'], agbada: [], boubou: ['belt'], dress: ['pockets', 'buttons', 'belt'], suit: ['pockets'], shirt: ['pockets'], tee: ['pockets'], hoodie: ['pockets'], bomber: ['pockets'], kimono: ['belt'], joggers: ['pockets'], trousers: ['pockets', 'belt'], skirt: ['pockets', 'belt'] };
+  const DETAILS_FOR = { kaftan: ['pockets', 'buttons', 'belt', 'contrast'], agbada: [], boubou: ['belt'], dress: ['pockets', 'buttons', 'belt', 'corset'], twopiece: [], smock: [], jumpsuit: ['belt', 'corset'], coat: ['pockets', 'belt'], aodai: [], suit: ['pockets'], shirt: ['pockets', 'matching', 'contrast'], tee: ['pockets', 'matching', 'contrast'], hoodie: ['pockets', 'matching', 'contrast'], bomber: ['pockets', 'matching', 'contrast'], kimono: ['belt'], joggers: ['pockets'], trousers: ['pockets', 'belt'], skirt: ['pockets', 'belt'] };
   E.vocab = { GARMENTS, FABRICS, COLORS, ACCENTS, LENGTHS, SLEEVES, FITS, FORMS, FORM_FOR, PATTERNS, COLLAR_LABEL, EMB_LABEL, COLLAR_FOR, DETAILS_FOR };
   /** the mannequin for a design: the one saved with it, else the usual one for that style */
   E.formOf = spec => (spec && FORMS.includes(spec.form) ? spec.form : FORM_FOR[spec && spec.garment] || 'man');
@@ -115,7 +120,7 @@
   }).filter(Boolean);
   E.blank = (garment = 'kaftan') => {
     const g = GARMENTS[garment] ? garment : 'kaftan', G = GARMENTS[g], on = k => (G.on || []).includes(k);
-    return { garment: g, fabric: G.fabric, color: G.color, accent: 'gold', length: G.length, sleeves: G.sleeves, collar: G.collar, fit: G.fit, embroidery: G.emb, density: 2, buttons: on('buttons'), pockets: on('pockets'), puff: false, belt: on('belt'), pattern: G.fabric === 'ankara' ? 'ankara' : G.fabric === 'aso-oke' ? 'stripe' : 'plain', notes: [], sketch: [], sketchClip: true, customColor: false, template: null, palette: null, form: null };
+    return { garment: g, fabric: G.fabric, color: G.color, accent: 'gold', length: G.length, sleeves: G.sleeves, collar: G.collar, fit: G.fit, embroidery: G.emb, density: 2, buttons: on('buttons'), pockets: on('pockets'), puff: false, belt: on('belt'), matching: false, contrast: false, corset: false, pattern: G.fabric === 'ankara' ? 'ankara' : G.fabric === 'aso-oke' ? 'stripe' : 'plain', notes: [], sketch: [], sketchClip: true, customColor: false, template: null, palette: null, form: null };
   };
   E.normalize = raw => {
     const s = raw && typeof raw === 'object' ? raw : {};
@@ -131,6 +136,7 @@
     out.accent = cleanColor(s.accent, 'gold', ACCENTS);
     out.density = clamp(Math.round(Number(s.density) || 2), 1, 3);
     for (const k of ['buttons', 'pockets', 'puff', 'belt', 'customColor']) out[k] = !!s[k];
+    for (const k of ['matching', 'contrast', 'corset']) out[k] = !!s[k] && DETAILS_FOR[g].includes(k);
     for (const k of G.lock || []) out[k] = true;
     if (G.kind === 'bottom') { out.embroidery = 'none'; out.sleeves = 'sleeveless'; out.puff = false; }
     out.sketchClip = s.sketchClip !== false;
@@ -176,6 +182,11 @@
     else if (g === 'tee') D = { nw: 52, sh: 128 + f * 5, ch: 112 + f * 10, wa: 107 + f * 12, hi: 110 + f * 10, flare: 0, hemY: 648, hemDrop: 5, sw: [46 + f * 5, 31 + f * 3], styleLegs: 'slim' };
     else if (g === 'hoodie') D = { nw: 56, sh: 136 + f * 5, slope: 30, ch: 126 + f * 9, wa: 124 + f * 11, hi: 122 + f * 8, flare: -0.24, hemY: 662, hemDrop: 3, sw: [54 + f * 5, 35 + f * 3], styleLegs: 'slim', rib: 34 };
     else if (g === 'bomber') D = { nw: 50, sh: 138, slope: 28, ch: 126 + f * 7, wa: 120 + f * 9, hi: 116 + f * 6, flare: s.collar === 'rib' ? -0.3 : -0.08, hemY: 652, hemDrop: 2, sw: [52 + f * 4, 34 + f * 2], jacket: true, styleLegs: 'slim', rib: s.collar === 'rib' ? 30 : 0 };
+    else if (g === 'coat') D = { nw: 50, sh: 142, slope: 27, ch: 128 + f * 6, wa: (s.belt ? 110 : 122) + f * 7, hi: 128 + f * 7, flare: 0.07, hemY: { hip: 720, midi: 940, ankle: 1010, full: 1010 }[s.length] || 838, hemDrop: 5, sw: [48 + f * 3, 35 + f * 2], jacket: true, styleLegs: 'tailored' };
+    else if (g === 'smock') D = { nw: 54, sh: 142, slope: 30, ch: 126 + f * 6, wa: 140 + f * 8, hi: 172 + f * 10, flare: 0.46, hemY: s.length === 'hip' ? 706 : HEM.knee, hemDrop: 20, sw: [54 + f * 3, s.sleeves === 'long' ? 50 : 64], styleLegs: 'slim' };
+    else if (g === 'jumpsuit') D = { nw: 52, sh: 122, ch: 104 + f * 4, wa: 87 + f * 4, hi: 87 + f * 4, flare: 0, hemY: 528, hemDrop: 0, crop: true, sw: [36 + f * 3, 25 + f * 2], legs: 'wide', legHem: { knee: 800, hip: 760, midi: 950, ankle: 1066 }[s.length] || 1096 };
+    else if (g === 'twopiece') D = f > 0 ? { nw: 58, sh: 131, ch: 119, wa: 121, hi: 125, flare: 0.1, hemY: 636, hemDrop: 6, sw: [48, 50], lower: 'iro' } : { nw: 54, sh: 124, ch: 103 - f, wa: 85 - f * 2, hi: 124, flare: 0.5, hemY: 628, hemDrop: 9, sw: [38, 28], lower: 'slit', peplum: true };
+    else if (g === 'aodai') D = { nw: 47, sh: 119, ch: 102 + f * 4, wa: 90 + f * 5, hi: 106 + f * 4, flare: 0.07, hemY: HEM[longish] - (s.length === 'full' ? 16 : 0), hemDrop: 5, sw: [33 + f * 3, 23 + f * 2], legs: 'wide', legTone: 'accent', open: 530, legHem: 1096 };
     else if (g === 'kimono') D = { nw: 54, sh: 134, ch: 126, wa: 118, hi: 122, flare: 0.02, hemY: HEM[HEM[s.length] >= HEM.knee ? s.length : 'ankle'], wings: 'kimono', hemDrop: 4 };
     else if (GARMENTS[g].kind === 'bottom') D = { nw: 40, sh: 110, ch: 104, wa: 90, hi: 104 + f * 5, flare: 0, hemY: B.ankle, hemDrop: 0, bottom: true };
     else D = { nw: 52, sh: 130 + f * 6, ch: 114 + f * 10, wa: 108 + f * 13, hi: 116 + f * 11, flare: 0.05 + (f > 0 ? 0.035 : 0), hemY: HEM[s.length], legs: 'slim', hemDrop: 8, slit: s.length !== 'hip', sw: [43 + f * 6, 29 + f * 4] };
@@ -183,6 +194,8 @@
     D.slope = D.slope || 32; D.sp = B.hps + D.slope;
     if (D.mermaid) { D.kn = D.hi - 12; D.he = D.kn + (D.hemY - B.knee) * 0.5; } else D.he = D.hi + (D.hemY - B.hip) * D.flare;
     D.g = g; D.f = f;
+    if (s.matching && D.styleLegs) { D.legs = D.styleLegs; D.styleLegs = null; }       // a co-ord: the trousers are part of it, in the same cloth
+    if (s.pattern === 'lion' && D.legs && g === 'kaftan') D.legTone = '#191A1E';      // isiagu is worn over plain dark trousers
     return D;
   }
 
@@ -198,7 +211,7 @@
   /* neckline as an open curve from the left shoulder seam to the right; k grows it outward (for binding and embroidery rings) */
   function neckKind(s) {
     const c = s.collar, g = s.garment;
-    if (g === 'suit') return { type: 'round', dp: 26 };
+    if (g === 'suit' || g === 'coat') return { type: 'round', dp: 26 };
     if (g === 'kimono') return { type: 'v', dp: 150 };
     if (c === 'hood') return { type: 'round', dp: 58 };
     if (c === 'polo') return { type: 'v', dp: 58 };
@@ -221,13 +234,14 @@
   }
 
   /* Build the whole garment once. Everything else (flat view, 3D parts, detail layer) reads from this. */
+  let REAL = false;                       // drawing for the 3D garment: seams and thread as they look on cloth, and no flat collars (those are made in 3D)
   function build(spec, view = 'front') {
     const s = E.normalize(spec), D = dims(s), back = view === 'back', g = s.garment;
     const fill = hex(s.color), acc = hex(s.accent, ACCENTS), lite = lum(fill) > 0.62;
-    const line = lite ? 'rgba(0,0,0,.30)' : 'rgba(255,255,255,.26)', soft = lite ? 'rgba(0,0,0,.16)' : 'rgba(255,255,255,.14)';
+    const line = REAL ? (lite ? 'rgba(58,48,42,.34)' : 'rgba(0,0,0,.46)') : lite ? 'rgba(0,0,0,.30)' : 'rgba(255,255,255,.26)', soft = REAL ? (lite ? 'rgba(58,48,42,.24)' : 'rgba(0,0,0,.30)') : lite ? 'rgba(0,0,0,.16)' : 'rgba(255,255,255,.14)', thread = shade(fill, lite ? -0.22 : 0.26);
     const M = { s, D, view, fill, acc, line, soft, lite, under: [], behind: [], cuts: [], cutBehind: false, deco: [], flatOnly: [], emb: [], p3: [] };
-    const ln = (d, w = 1.8, col = line, extra = '') => `<path d="${d}" fill="none" stroke="${col}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"${extra}/>`;
-    const sh = (d, col, extra = '') => `<path d="${d}" fill="${col}" stroke="${line}" stroke-width="1.6" stroke-linejoin="round"${extra}/>`;
+    const ln = (d, w = 1.8, col = line, extra = '') => REAL && (col === line || col === soft) ? (/dasharray/.test(extra) ? `<path d="${d}" fill="none" stroke="${thread}" stroke-width="1.05" stroke-dasharray="3.6 1.9" stroke-linecap="round" opacity=".85"/>` : `<path d="${d}" fill="none" stroke="${col}" stroke-width="${f1(w * 0.62)}" stroke-linecap="round" stroke-linejoin="round"/>`) : `<path d="${d}" fill="none" stroke="${col}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"${extra}/>`;
+    const sh = (d, col, extra = '') => `<path d="${d}" fill="${col}" stroke="${line}" stroke-width="${REAL ? 0.9 : 1.6}" stroke-linejoin="round"${extra}/>`;
     const ribFill = shade(fill, lite ? -0.08 : 0.09), col = s.collar === 'polo' ? 'classic' : s.collar === 'rib' ? 'mandarin' : s.collar;
     if (D.bottom) return bottom();
 
@@ -244,24 +258,26 @@
       .C(CX + D.ch, D.uaY + 40, CX + D.wa, B.waist - 54, CX + D.wa, B.waist)
       .C(CX + D.wa, B.waist + 40, CX + D.hi, B.hip - 46, CX + D.hi, B.hip);
     const hemSideY = D.hemY, hh = hemSideY - B.hip;
-    if (D.mermaid) P.C(CX + D.hi, B.hip + 90, CX + D.kn, B.knee - 90, CX + D.kn, B.knee).C(CX + D.kn, B.knee + 70, CX + D.he - 12, hemSideY - 70, CX + D.he, hemSideY);
+    if (D.crop) { P.segs.pop(); P.c = [CX + D.wa, B.waist]; P.L(CX + D.wa + 1, hemSideY); D.he = D.wa + 1; }          // a bodice that ends at the waist
+    else if (D.mermaid) P.C(CX + D.hi, B.hip + 90, CX + D.kn, B.knee - 90, CX + D.kn, B.knee).C(CX + D.kn, B.knee + 70, CX + D.he - 12, hemSideY - 70, CX + D.he, hemSideY);
     else P.C(CX + D.hi, B.hip + hh * 0.4, CX + D.he - (D.he - D.hi) * 0.3, hemSideY - hh * 0.3, CX + D.he, hemSideY);
     const hemLow = hemSideY + D.hemDrop, backDip = back ? 6 : 12;
     M.body = `M${f1(CX + D.nw)} ${B.hps}${P.fwd()}Q${CX} ${f1(hemSideY + 2 * D.hemDrop)} ${f1(CX - D.he)} ${f1(hemSideY)}${P.rev()}Q${CX} ${B.hps + 2 * backDip} ${f1(CX + D.nw)} ${B.hps}Z`;
     M.prof = P.poly(12); M.hemSideY = hemSideY; M.hemLow = hemLow;
     const hemCurve = off => `M${f1(CX - D.he + 3)} ${f1(hemSideY - off)}Q${CX} ${f1(hemSideY + 2 * D.hemDrop - off)} ${f1(CX + D.he - 3)} ${f1(hemSideY - off)}`;
     const hemYAt = (x, off = 0) => hemSideY + D.hemDrop * (1 - Math.pow((x - CX) / D.he, 2)) - off;
-    M.p3.push({ id: 'body', type: 'rows', depth: D.wings ? 'robe' : D.jacket ? 'jacket' : g === 'dress' ? 'dress' : 'torso', rows: rowsFrom(M.prof, B.hps, hemSideY), hemDrop: D.hemDrop, flare: D.flare, fit: D.f, mermaid: !!D.mermaid });
+    M.p3.push({ id: 'body', type: 'rows', depth: D.wings ? 'robe' : D.jacket ? 'jacket' : ['dress', 'jumpsuit', 'aodai'].includes(g) || D.peplum ? 'dress' : 'torso', rows: rowsFrom(M.prof, B.hps, hemSideY), hemDrop: D.hemDrop, flare: D.flare, fit: D.f, mermaid: !!D.mermaid, sewn: !!D.crop });
+    if (D.lower) lower(); if (D.legs === 'wide') wideLegs();
 
     /* trousers that come with the set */
-    if (D.legs || D.styleLegs) {
-      const own = !!D.legs, tail = (D.legs || D.styleLegs) === 'tailored', hw = tail ? 106 : 102, ao = tail ? 96 : 84, ai = tail ? 18 : 22, top = 566;
+    if ((D.legs && D.legs !== 'wide') || D.styleLegs) {
+      const own = !!D.legs, tone = D.legTone || null, tail = (D.legs || D.styleLegs) === 'tailored', hw = tail ? 106 : 102, ao = tail ? 96 : 84, ai = tail ? 18 : 22, top = 566;
       const leg = new Pen(CX + 2, top).L(CX + hw, top).C(CX + hw + 2, top + 110, CX + ao + 10, B.knee - 90, CX + ao + 4, B.knee).L(CX + ao, B.ankle).L(CX + ai, B.ankle).C(CX + ai + 2, B.knee, CX + 12, B.crotch + 70, CX + 3, B.crotch).L(CX + 2, B.crotch - 12);
-      if (own) M.under.push({ id: 'lr', d: leg.closed() }, { id: 'll', d: leg.closed(true) });
+      if (own) M.under.push({ id: 'lr', d: leg.closed(), tone }, { id: 'll', d: leg.closed(true), tone });
       const lp = leg.poly(8), rows = []; for (let y = B.crotch - 24; y <= B.ankle; y += 8) { const r = scanAt(lp, Math.min(y, B.ankle - 0.5)); if (r) rows.push([y, r[0], r[1]]); }
       const seatW = y => { const r = scanAt(lp, y); return r ? r[1] - CX : hw; };
-      M.p3.push({ id: 'pelvis', type: 'rows', depth: 'round', fork: true, styling: !own, rows: [top, top + 5, B.crotch - 60, B.crotch - 40, B.crotch - 22, B.crotch - 8, B.crotch + 8].map(y => { const w = f1(y <= top + 5 ? hw : seatW(y)); return [y, CX - w, CX + w]; }) });
-      M.p3.push({ id: 'legR', type: 'rows', depth: 'leg', styling: !own, rows }, { id: 'legL', type: 'rows', depth: 'leg', styling: !own, rows: rows.map(r => [r[0], 2 * CX - r[2], 2 * CX - r[1]]) });
+      M.p3.push({ id: 'pelvis', type: 'rows', depth: 'round', fork: true, styling: !own, tone, rows: [top, top + 5, B.crotch - 60, B.crotch - 40, B.crotch - 22, B.crotch - 8, B.crotch + 8].map(y => { const w = f1(y <= top + 5 ? hw : seatW(y)); return [y, CX - w, CX + w]; }) });
+      M.p3.push({ id: 'legR', type: 'rows', depth: 'leg', styling: !own, tone, rows }, { id: 'legL', type: 'rows', depth: 'leg', styling: !own, tone, rows: rows.map(r => [r[0], 2 * CX - r[2], 2 * CX - r[1]]) });
       const below = own && hemLow < B.ankle - 6;
       if (below) {
         if (tail) M.deco.push(ln(`M${CX + 58} ${Math.max(hemLow + 6, B.crotch + 30)}L${CX + 57} ${B.ankle - 4}M${CX - 58} ${Math.max(hemLow + 6, B.crotch + 30)}L${CX - 57} ${B.ankle - 4}`, 1.4, soft));
@@ -293,9 +309,9 @@
       const oe = O(L), ie = I(L); sp.Q((oe[0] + ie[0]) / 2 + SIN * 7, (oe[1] + ie[1]) / 2 + COS * 7, ie[0], ie[1]);
       for (let i = n - 1; i >= 0; i--) { const p = I(10 + (L - 10) * i / n); sp.L(p[0], p[1]); }
       sp.L(CX + D.sh - 36, D.sp + 28);
-      M.behind.push({ id: 'sr', d: sp.closed(), vol: 'p' }, { id: 'sl', d: sp.closed(true), vol: 'p' });
+      const tone = s.contrast ? acc : null; M.behind.push({ id: 'sr', d: sp.closed(), vol: 'p', tone }, { id: 'sl', d: sp.closed(true), vol: 'p', tone });
       const ws = []; for (let t = 0; t <= L + 0.01; t += L / 14) ws.push([f1(t), f1(SL.w(t))]);
-      M.p3.push({ id: 'sleeveR', type: 'tube', side: 1, j: [CX + ARM.jx, ARM.jy], a: ARM.a, len: L, w: ws, puff: SL.puff }, { id: 'sleeveL', type: 'tube', side: -1, j: [CX - ARM.jx, ARM.jy], a: ARM.a, len: L, w: ws, puff: SL.puff });
+      M.p3.push({ id: 'sleeveR', type: 'tube', side: 1, j: [CX + ARM.jx, ARM.jy], a: ARM.a, len: L, w: ws, puff: SL.puff, tone }, { id: 'sleeveL', type: 'tube', side: -1, j: [CX - ARM.jx, ARM.jy], a: ARM.a, len: L, w: ws, puff: SL.puff, tone });
       /* cuffs and sleeve hems */
       const across = (t, col = soft, w = 1.4, extra = '') => { const a = O(t), b = I(t); return [1, -1].map(m => ln(`M${f1(CX + m * (a[0] - CX))} ${f1(a[1])}L${f1(CX + m * (b[0] - CX))} ${f1(b[1])}`, w, col, extra)).join(''); };
       const band = (t0, t1, col) => { const a = O(t0), b = O(t1), c = I(t1), e = I(t0); return [1, -1].map(m => sh(`M${f1(CX + m * (a[0] - CX))} ${f1(a[1])}L${f1(CX + m * (b[0] - CX))} ${f1(b[1])}L${f1(CX + m * (c[0] - CX))} ${f1(c[1])}L${f1(CX + m * (e[0] - CX))} ${f1(e[1])}Z`, col)).join(''); };
@@ -313,13 +329,18 @@
     /* neck opening and what is cut out of the cloth */
     const nk = neckKind(s); M.nk = nk;
     const nc = neckCurve(nk, D); M.neckBottom = nc.bottom;
-    if (back && nk.type !== 'off') M.cuts.push(`M${CX - D.nw} ${B.hps - 60}V${B.hps}Q${CX} ${B.hps + 2 * backDip} ${CX + D.nw} ${B.hps}V${B.hps - 60}Z`);
+    if (back && nk.type !== 'off') M.cuts.push(`M${CX - D.nw} ${B.hps - 60}V${B.hps}Q${CX} ${B.hps + (g === 'suit' || g === 'coat' ? -10 : 2 * backDip)} ${CX + D.nw} ${B.hps}V${B.hps - 60}Z`);
     else if (nk.type === 'off') { M.cuts.push(`${nc.d}V0H${f1(CX - D.sh - 90)}Z`); M.cutBehind = true; }
     else M.cuts.push(`${nc.d}V${B.hps - 60}H${f1(CX - D.nw)}Z`);
+    /* an áo dài is open down both sides from just under the waist: two panels, with the trousers between them */
+    if (D.open) for (const m of [1, -1]) { const w = y => widthAt(M.prof, y); M.cuts.push(`M${f1(CX + m * (w(D.open) - 2))} ${D.open}L${f1(CX + m * (w(720) - 13))} 720L${f1(CX + m * (D.he - 22))} ${f1(hemSideY + 30)}H${f1(CX + m * (D.he + 60))}V${D.open}Z`); }
 
     /* collars, bindings, lapels */
     const collarFill = shade(fill, lite ? -0.06 : 0.1), inside = shade(fill, -0.42);
-    if (g === 'suit') suitFront();
+    if (g === 'suit') suitFront(); else if (g === 'coat') coatFront();
+    else if (REAL && (col === 'mandarin' || col === 'classic')) {       // made in 3D; here only the shade its points throw on the chest
+      if (!back && col === 'classic') for (const m of [1, -1]) M.deco.push(`<path d="M${CX + m * (D.nw + 10)} ${B.hps + 10}L${CX + m * 45} ${B.hps + 74}L${CX + m * 6} ${B.hps + 44}Z" fill="${collarFill}"/>`);
+    }
     else if (back) {
       if (col === 'mandarin') M.deco.push(sh(`M${CX - D.nw - 3} ${B.hps - 20}Q${CX} ${B.hps - 28} ${CX + D.nw + 3} ${B.hps - 20}L${CX + D.nw} ${B.hps + 5}Q${CX} ${B.hps + 15} ${CX - D.nw} ${B.hps + 5}Z`, collarFill));
       else if (col === 'classic') M.deco.push(sh(`M${CX - D.nw - 4} ${B.hps - 22}Q${CX} ${B.hps - 31} ${CX + D.nw + 4} ${B.hps - 22}L${CX + D.nw + 12} ${B.hps + 14}Q${CX} ${B.hps + 30} ${CX - D.nw - 12} ${B.hps + 14}Z`, collarFill));
@@ -333,14 +354,20 @@
       for (const m of [1, -1]) M.deco.push(sh(`M${CX + m * (D.nw + 4)} ${B.hps - 22}L${CX + m * (D.nw + 13)} ${B.hps + 8}L${CX + m * 47} ${B.hps + 76}L${CX + m * 3} ${B.hps + 42}Q${CX + m * (D.nw - 12)} ${B.hps + 22} ${CX + m * (D.nw + 4)} ${B.hps - 22}Z`, collarFill));
     } else if (nk.type === 'off') M.deco.push(ln(nc.d, 13, shade(fill, -0.1)), ln(nc.d, 1.2, soft, ' stroke-dasharray="2 5"'));
     else M.deco.push(ln(nc.d, 8, shade(fill, -0.12)), ln(neckCurve(nk, D, 5).d, 1, soft));
-    if (['mandarin', 'classic'].includes(col) || g === 'suit') M.p3.push({ id: 'collar', type: 'band', y0: B.hps - 24, y1: B.hps + 6, r: D.nw - 8, tone: g === 'suit' ? 'white' : 'main' });
+    if (['mandarin', 'classic'].includes(col) || g === 'suit' || g === 'coat') M.p3.push({ id: 'collar', type: 'band', y0: B.hps - 24, y1: B.hps + 6, r: D.nw - 8, tone: g === 'suit' ? 'white' : 'main' });
 
     /* seams that every garment has */
-    if (SL && nk.type !== 'off') M.deco.push([1, -1].map(m => ln(`M${CX + m * D.sh} ${D.sp}C${CX + m * (D.sh - 5)} ${D.sp + 46} ${CX + m * (D.ch - 13)} ${f1(D.uaY - 38)} ${CX + m * D.ch} ${f1(D.uaY)}`, 1.5, soft)).join(''));
+    if (SL && nk.type !== 'off' && g !== 'aodai') M.deco.push([1, -1].map(m => ln(`M${CX + m * D.sh} ${D.sp}C${CX + m * (D.sh - 5)} ${D.sp + 46} ${CX + m * (D.ch - 13)} ${f1(D.uaY - 38)} ${CX + m * D.ch} ${f1(D.uaY)}`, 1.5, soft)).join(''));
     if (!D.jacket && !D.rib && g !== 'shirt') M.deco.push(ln(hemCurve(9), 1.2, soft, ' stroke-dasharray="5 4"'));
 
     if (g === 'kaftan') kaftanDetails(); else if (g === 'shirt') shirtDetails(); else if (g === 'dress') dressDetails(); else if (g === 'tee') teeDetails(); else if (g === 'hoodie') hoodieDetails(); else if (g === 'bomber') bomberDetails(); else if (g === 'kimono') kimonoDetails();
-    if (s.belt && g !== 'kimono' && DETAILS_FOR[g].includes('belt')) {
+    else if (g === 'smock') smockDetails(); else if (g === 'jumpsuit') jumpsuitDetails(); else if (g === 'twopiece') twopieceDetails(); else if (g === 'aodai') aodaiDetails();
+    if (s.pattern === 'tibeb') tibeb();
+    if (s.belt && g === 'coat') { /* the coat's own cloth, a leather-covered buckle, the end tucked through */
+      const wa = widthAt(M.prof, B.waist) + 2, a = shade(fill, lite ? -0.1 : -0.16);
+      M.deco.push(`<path d="M${f1(CX - wa)} ${B.waist - 15}Q${CX} ${B.waist - 9} ${f1(CX + wa)} ${B.waist - 15}V${B.waist + 15}Q${CX} ${B.waist + 21} ${f1(CX - wa)} ${B.waist + 15}Z" fill="${a}" stroke="${line}" stroke-width="1.2"/>`, ln(`M${f1(CX - wa)} ${B.waist - 10}Q${CX} ${B.waist - 4} ${f1(CX + wa)} ${B.waist - 10}M${f1(CX - wa)} ${B.waist + 10}Q${CX} ${B.waist + 16} ${f1(CX + wa)} ${B.waist + 10}`, 1, soft, ' stroke-dasharray="4 3"'));
+      if (!back) M.deco.push(`<rect x="${CX - 20}" y="${B.waist - 18}" width="36" height="42" rx="5" fill="none" stroke="#4A3524" stroke-width="5"/><path d="M${CX - 2} ${B.waist + 3}H${CX + 16}" stroke="#B7A27A" stroke-width="2.6" stroke-linecap="round"/>`, sh(`M${CX + 16} ${B.waist - 11}L${CX + 74} ${B.waist - 8}L${CX + 82} ${B.waist + 4}L${CX + 74} ${B.waist + 17}L${CX + 16} ${B.waist + 16}Z`, a));
+    } else if (s.belt && g !== 'kimono' && DETAILS_FOR[g].includes('belt')) {
       const wa = widthAt(M.prof, B.waist) + 2;
       M.deco.push(`<path d="M${f1(CX - wa)} ${B.waist - 13}Q${CX} ${B.waist - 7} ${f1(CX + wa)} ${B.waist - 13}V${B.waist + 13}Q${CX} ${B.waist + 19} ${f1(CX - wa)} ${B.waist + 13}Z" fill="${shade(acc, -0.22)}" stroke="${line}" stroke-width="1.2"/>`);
       if (!back) M.deco.push(`<rect x="${CX - 17}" y="${B.waist - 17}" width="34" height="40" rx="6" fill="none" stroke="${acc}" stroke-width="4.5"/><path d="M${CX - 4} ${B.waist + 3}H${CX + 17}" stroke="${acc}" stroke-width="3" stroke-linecap="round"/>`);
@@ -361,19 +388,96 @@
     }
     function hoodieDetails() {
       ribHem(D.rib);
-      const hooded = s.collar === 'hood';
-      if (back) {
-        if (hooded) M.deco.push(sh(`M${CX - D.nw - 20} ${B.hps - 4}Q${CX - 92} ${B.hps + 62} ${CX - 44} ${B.hps + 124}Q${CX} ${B.hps + 148} ${CX + 44} ${B.hps + 124}Q${CX + 92} ${B.hps + 62} ${CX + D.nw + 20} ${B.hps - 4}Q${CX} ${B.hps - 44} ${CX - D.nw - 20} ${B.hps - 4}Z`, collarFill), ln(`M${CX} ${B.hps - 22}V${B.hps + 132}`, 1.2, soft));
-        return;
-      }
-      if (hooded) {
-        const y = nc.bottom, x = D.nw + 2, cord = lite ? shade(fill, -0.5) : shade(fill, 0.72);
-        M.behind.push({ id: 'hd', d: `M${CX - D.nw - 22} ${B.hps + 14}C${CX - D.nw - 26} ${B.hps - 30} ${CX - 40} ${B.hps - 62} ${CX} ${B.hps - 62}C${CX + 40} ${B.hps - 62} ${CX + D.nw + 26} ${B.hps - 30} ${CX + D.nw + 22} ${B.hps + 14}Z`, vol: 'p' });
-        M.p3.push({ id: 'hood', type: 'hood', nw: D.nw });
-        for (const m of [1, -1]) M.deco.push(sh(`M${CX + m * x} ${B.hps - 6}C${CX + m * (x + 16)} ${B.hps + 34} ${CX + m * 34} ${f1(y + 10)} ${CX - m * 10} ${f1(y + 26)}L${CX - m * 4} ${f1(y + 6)}C${CX + m * 20} ${f1(y - 8)} ${CX + m * (x - 14)} ${B.hps + 26} ${CX + m * (x - 10)} ${B.hps - 2}Z`, collarFill));
-        for (const m of [1, -1]) M.deco.push(`<circle cx="${CX + m * 20}" cy="${f1(y + 22)}" r="3.4" fill="none" stroke="${cord}" stroke-width="1.6"/>`, ln(`M${CX + m * 20} ${f1(y + 25)}q${m * 3} 34 ${-m * 2} ${78 + m * 8}`, 2.6, cord), ln(`M${CX + m * 18} ${f1(y + 103 + m * 8)}v9`, 4.2, cord));
-      } else M.deco.push(ln(`M${CX - 16} ${f1(nc.bottom + 6)}L${CX} ${f1(nc.bottom + 30)}L${CX + 16} ${f1(nc.bottom + 6)}`, 1.2, soft));
+      if (s.collar === 'hood') hoodOn(true);
+      else if (!back) M.deco.push(ln(`M${CX - 16} ${f1(nc.bottom + 6)}L${CX} ${f1(nc.bottom + 30)}L${CX + 16} ${f1(nc.bottom + 6)}`, 1.2, soft));
+      if (back) return;
       if (s.pockets) M.deco.push(sh(`M${CX - 86} 618L${CX - 70} 534Q${CX} 524 ${CX + 70} 534L${CX + 86} 618Z`, 'none'), ln(`M${CX - 84} 604L${CX - 60} 546M${CX + 84} 604L${CX + 60} 546`, 1.3, soft));
+    }
+    /* a hood, lying on the back */
+    function hoodOn(cords) {
+      if (back) { M.deco.push(sh(`M${CX - D.nw - 20} ${B.hps - 4}Q${CX - 92} ${B.hps + 62} ${CX - 44} ${B.hps + 124}Q${CX} ${B.hps + 148} ${CX + 44} ${B.hps + 124}Q${CX + 92} ${B.hps + 62} ${CX + D.nw + 20} ${B.hps - 4}Q${CX} ${B.hps - 44} ${CX - D.nw - 20} ${B.hps - 4}Z`, collarFill), ln(`M${CX} ${B.hps - 22}V${B.hps + 132}`, 1.2, soft)); return; }
+      const y = nc.bottom, x = D.nw + 2, cord = lite ? shade(fill, -0.5) : shade(fill, 0.72);
+      M.behind.push({ id: 'hd', d: `M${CX - D.nw - 22} ${B.hps + 14}C${CX - D.nw - 26} ${B.hps - 30} ${CX - 40} ${B.hps - 62} ${CX} ${B.hps - 62}C${CX + 40} ${B.hps - 62} ${CX + D.nw + 26} ${B.hps - 30} ${CX + D.nw + 22} ${B.hps + 14}Z`, vol: 'p' });
+      M.p3.push({ id: 'hood', type: 'hood', nw: D.nw });
+      for (const m of [1, -1]) M.deco.push(sh(`M${CX + m * x} ${B.hps - 6}C${CX + m * (x + 16)} ${B.hps + 34} ${CX + m * 34} ${f1(y + 10)} ${CX - m * 10} ${f1(y + 26)}L${CX - m * 4} ${f1(y + 6)}C${CX + m * 20} ${f1(y - 8)} ${CX + m * (x - 14)} ${B.hps + 26} ${CX + m * (x - 10)} ${B.hps - 2}Z`, collarFill));
+      if (cords) for (const m of [1, -1]) M.deco.push(`<circle cx="${CX + m * 20}" cy="${f1(y + 22)}" r="3.4" fill="none" stroke="${cord}" stroke-width="1.6"/>`, ln(`M${CX + m * 20} ${f1(y + 25)}q${m * 3} 34 ${-m * 2} ${78 + m * 8}`, 2.6, cord), ln(`M${CX + m * 18} ${f1(y + 103 + m * 8)}v9`, 4.2, cord));
+    }
+    /* wide trousers in one with the garment (a jumpsuit), or worn under it (an áo dài) */
+    function wideLegs() {
+      const top = D.crop ? B.waist + 8 : 540, wTop = D.crop ? D.wa : 90, hemY = D.legHem, hipW = 108 + D.f * 3, tone = D.legTone === 'accent' ? acc : D.legTone || null, oK = 104 + D.f * 6, oA = 114 + D.f * 8;
+      const sm = t => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); }, mix = (a, b, t) => a + (b - a) * t;
+      const o = y => (y <= B.hip ? mix(wTop, hipW, sm((y - top) / (B.hip - top))) : y <= B.knee ? mix(hipW, oK, sm((y - B.hip) / (B.knee - B.hip))) : mix(oK, oA, clamp((y - B.knee) / (B.ankle - B.knee), 0, 1.1)));
+      const inn = y => (y <= B.crotch ? 3 : y <= B.knee ? mix(3, 7, Math.pow((y - B.crotch) / (B.knee - B.crotch), 0.6)) : mix(7, 5, clamp((y - B.knee) / (B.ankle - B.knee), 0, 1.1)));
+      const ys = []; for (let y = top; y < hemY; y += 10) ys.push(y); ys.push(hemY); const R = ys.map(y => [CX + o(y), y]), I = ys.filter(y => y > B.crotch).map(y => [CX + inn(y), y]).reverse(), poly = m => [...R, ...I, [CX, B.crotch], [CX, top]].map(([x, y], i) => `${i ? 'L' : 'M'}${f1(m ? 2 * CX - x : x)} ${f1(y)}`).join('') + 'Z';
+      M.under.push({ id: 'lr', d: poly(), tone }, { id: 'll', d: poly(true), tone }); M.legHem = hemY;
+      M.p3.push({ id: 'pelvis', type: 'rows', depth: 'round', fork: true, tone, rows: [top, top + 5, top + 40, B.crotch - 60, B.crotch - 40, B.crotch - 22, B.crotch - 8, B.crotch + 8].map(y => [y, f1(CX - o(y)), f1(CX + o(y))]) });
+      const rows = []; for (let y = B.crotch - 24; y < hemY; y += 8) rows.push([y, f1(CX + inn(y)), f1(CX + o(y))]); rows.push([hemY, f1(CX + inn(hemY)), f1(CX + o(hemY))]);
+      M.p3.push({ id: 'legR', type: 'rows', depth: 'leg', tone, rows }, { id: 'legL', type: 'rows', depth: 'leg', tone, rows: rows.map(r => [r[0], f1(2 * CX - r[2]), f1(2 * CX - r[1])]) });
+      if (!tone) { for (const m of [1, -1]) M.deco.push(ln(`M${f1(CX + m * (inn(hemY - 12) + 2))} ${hemY - 12}H${f1(CX + m * (o(hemY - 12) - 2))}`, 1.2, soft, ' stroke-dasharray="5 4"'), ln(`M${f1(CX + m * 50)} ${top + 30}L${f1(CX + m * (o(hemY) + inn(hemY)) / 2)} ${hemY - 8}`, 1.2, soft)); M.deco.push(ln(`M${CX} ${top + 12}V${B.crotch}`, 1.3, soft)); if (!back) for (const m of [1, -1]) M.deco.push(ln(`M${f1(CX + m * (o(top + 24) - 3))} ${top + 24}Q${f1(CX + m * (o(top + 24) - 26))} ${top + 50} ${f1(CX + m * (o(top + 92) - 1))} ${top + 92}`, 1.5, line)); }
+    }
+    /* the skirt of a two-piece: a wrapped iro, or a long fitted skirt with a slit */
+    function lower() {
+      const slit = D.lower === 'slit', top = 544, hemY = { knee: HEM.knee, midi: HEM.midi, full: HEM.full }[s.length] || HEM.ankle, hipW = slit ? 105 : 111, he = slit ? 88 + Math.max(0, hemY - 900) * 0.02 : 118, hh = hemY - B.hip, wTop = 88;
+      const K = new Pen(CX + wTop, top).C(CX + wTop + 2, top + 26, CX + hipW, B.hip - 30, CX + hipW, B.hip).C(CX + hipW, B.hip + hh * 0.35, CX + he, hemY - hh * 0.4, CX + he, hemY), prof = K.poly(12);
+      M.under.push({ id: 'sk', d: `M${CX + wTop} ${top}${K.fwd()}Q${CX} ${hemY + 10} ${CX - he} ${hemY}${K.rev()}Z` }); M.skirtHem = hemY;
+      M.p3.push({ id: 'skirt', type: 'rows', depth: 'dress', rows: rowsFrom(prof, top, hemY), hemDrop: 5, flare: slit ? 0 : 0.03, fit: slit ? -1 : 0 });
+      const ty = M.hemLow + 8; M.deco.push(ln(`M${CX - he + 3} ${hemY - 10}Q${CX} ${hemY} ${CX + he - 3} ${hemY - 10}`, 1.2, soft, ' stroke-dasharray="5 4"'));
+      if (slit) { if (back) { M.cuts.push(`M${CX} ${hemY - 190}L${CX + 15} ${hemY + 30}H${CX - 15}Z`); M.deco.push(ln(`M${CX} ${ty}V${hemY - 190}`, 1.4, soft)); } else for (const m of [1, -1]) M.deco.push(ln(`M${CX + m * 44} ${ty}Q${CX + m * 46} 700 ${CX + m * 45} 740`, 1.1, soft)); }
+      else if (!back) M.deco.push(ln(`M${CX + 52} ${ty}Q${CX + 60} ${(ty + hemY) / 2} ${CX + 44} ${hemY + 3}`, 1.8, line), ln(`M${CX + 47} ${ty}Q${CX + 55} ${(ty + hemY) / 2} ${CX + 39} ${hemY + 3}`, 1, soft));
+    }
+    /* a double-breasted coat: wide lapels, two columns of buttons, a fine knit at the neck */
+    function coatFront() {
+      const st = 424, hemY = hemSideY, horn = '#4A3524';
+      if (back) { M.deco.push(ln(`M${CX} ${B.hps + 32}V${hemY - 190}`, 1.4, soft), ln(`M${CX} ${hemY - 190}L${CX + 4} ${hemY + 4}`, 1.8, line), ln(`M${CX - D.sh + 12} ${D.sp + 74}Q${CX} ${D.sp + 92} ${CX + D.sh - 12} ${D.sp + 74}`, 1.4, line)); return; }
+      const knit = '#E7E1D5', ks = shade(knit, -0.1); let rb = ''; for (let x = -D.nw + 4; x < D.nw; x += 5) rb += `M${CX + x} ${B.hps - 8}V${st}`;
+      M.deco.push(`<path d="M${CX - D.nw - 8} ${B.hps - 2}L${CX - 3} ${st - 9}L${CX + D.nw + 8} ${B.hps - 2}Q${CX} ${B.hps + 30} ${CX - D.nw - 8} ${B.hps - 2}Z" fill="${knit}"/><clipPath id="${E._id}-kn"><path d="M${CX - D.nw - 8} ${B.hps - 2}L${CX - 3} ${st - 9}L${CX + D.nw + 8} ${B.hps - 2}Z"/></clipPath><path d="${rb}" stroke="${ks}" stroke-width="1.3" fill="none" clip-path="url(#${E._id}-kn)"/>`);
+      const lap = shade(fill, REAL ? (lite ? -0.03 : 0.02) : lite ? -0.08 : 0.07); M.lapel = { nw: D.nw, st, shawl: s.collar === 'shawl' };
+      for (const m of [1, -1]) M.deco.push(s.collar === 'shawl' ? sh(`M${CX + m * (D.nw + 4)} ${B.hps - 10}C${CX + m * (D.nw + 58)} ${B.hps + 50} ${CX + m * 86} 360 ${CX + m * 5} ${st}L${CX + m * (D.nw - 2)} ${B.hps + 2}Z`, lap) : sh(`M${CX + m * (D.nw + 4)} ${B.hps - 10}L${CX + m * (D.nw + 44)} ${B.hps + 58}L${CX + m * (D.nw + 28)} ${B.hps + 74}L${CX + m * (D.nw + 58)} ${B.hps + 98}Q${CX + m * 66} 372 ${CX + m * 5} ${st}L${CX + m * (D.nw - 2)} ${B.hps + 2}Z`, lap));
+      M.deco.push(ln(`M${CX - 34} ${st + 8}L${CX - 36} ${f1(hemY + 3)}`, 1.8, line), ln(`M${CX - 28} ${st + 14}L${CX - 30} ${f1(hemY + 3)}`, 1, soft, ' stroke-dasharray="4 3"'), ln(`M${CX + 5} ${st}Q${CX - 16} ${st + 2} ${CX - 34} ${st + 8}`, 1.6, line));
+      const btn = (x, y) => `<circle cx="${x}" cy="${y}" r="7" fill="${horn}" stroke="${line}" stroke-width=".9"/><circle cx="${x}" cy="${y}" r="4.6" fill="none" stroke="${shade(horn, 0.25)}" stroke-width="1"/><path d="M${x - 1.6} ${y - 1.6}h.1M${x + 1.6} ${y - 1.6}h.1M${x - 1.6} ${y + 1.6}h.1M${x + 1.6} ${y + 1.6}h.1" stroke="${shade(horn, -0.6)}" stroke-width="1.7" stroke-linecap="round"/>`;
+      for (const y of [st + 26, 566, 632]) M.deco.push(btn(CX - 18, y), btn(CX + 40, y));
+      if (s.pockets) for (const m of [1, -1]) M.deco.push(sh(`M${CX + m * 66} 566L${CX + m * 80} 562L${CX + m * 96} 648L${CX + m * 82} 652Z`, lap), ln(`M${CX + m * 69} 570L${CX + m * 84} 646`, 1, soft, ' stroke-dasharray="4 3"'));
+      for (const m of [1, -1]) M.deco.push(ln(`M${CX + m * 62} ${B.waist + 24}Q${CX + m * 68} 700 ${CX + m * 66} ${hemY}`, 1.1, soft));
+    }
+    /* hand-woven strips, flared by gores let in below the chest, a short slit at the neck */
+    function smockDetails() {
+      const y0 = nc.bottom - 2, seam = [0.12, 0.36, 0.6, 0.84];
+      for (const m of [1, -1]) for (const k of seam) { const x0 = k * D.ch, x1 = k * D.he * 1.04; M.deco.push(ln(`M${f1(CX + m * x0)} ${f1(Math.max(D.sp + 8, B.hps + 40 + (k < 0.3 ? 70 : 0)))}V${B.bust + 40}Q${f1(CX + m * (x0 + 2))} ${B.waist} ${f1(CX + m * x1)} ${f1(hemSideY + D.hemDrop * (1 - k * k))}`, 1.2, soft)); }
+      if (back) return;
+      if (nk.type !== 'v') { M.placket = { y0, y1: y0 + 74, hw: 13 }; M.deco.push(ln(`M${CX} ${f1(y0)}V${f1(y0 + 74)}`, 2.4, line)); }
+      if (s.pockets) M.deco.push(sh(`M${CX - 62} 548H${CX + 62}V628H${CX - 62}Z`, 'none'));
+    }
+    function corset() {                      // boned panels and a waist that dips to a point
+      const y1 = B.waist + 66, w = widthAt(M.prof, B.waist);
+      for (const m of [1, -1]) for (const [x0, xw, x1, y] of [[16, 9, 5, y1 - 2], [48, 33, 32, y1 - 18], [80, 58, 58, y1 - 34]]) for (const o of [-3, 3]) M.deco.push(ln(`M${CX + m * x0 + o} ${B.bust - 22 + x0 * 0.12}C${CX + m * x0 + o} ${B.bust + 60} ${CX + m * xw + o} ${B.waist - 40} ${CX + m * xw + o} ${B.waist}Q${CX + m * x1 + o} ${B.waist + 30} ${CX + m * x1 + o} ${D.crop ? B.waist + 12 : y}`, 1.2, soft));
+      if (!D.crop) M.deco.push(ln(`M${f1(CX - w - 6)} ${B.waist + 26}Q${CX - 40} ${y1 - 14} ${CX} ${y1}Q${CX + 40} ${y1 - 14} ${f1(CX + w + 6)} ${B.waist + 26}`, 1.8, line));
+      if (back) { let d = ''; for (let i = 0; i < 9; i++) { const y = B.bust - 16 + i * 20; d += `M${CX - 9} ${y}L${CX + 9} ${y + 12}M${CX + 9} ${y}L${CX - 9} ${y + 12}`; } M.deco.push(ln(d, 2, shade(fill, lite ? -0.25 : 0.35))); }
+    }
+    function jumpsuitDetails() {
+      if (back) { M.deco.push(ln(`M${CX} ${B.hps + 2 * backDip - 2}V${B.waist + 60}`, 1.5, line)); if (s.corset) corset(); return; }
+      if (s.corset) corset(); else for (const m of [1, -1]) M.deco.push(ln(`M${CX + m * 42} ${B.waist - 4}Q${CX + m * 46} ${B.waist - 70} ${CX + m * 50} ${B.bust + 34}`, 1.2, soft));
+      if (!s.belt) M.deco.push(ln(`M${f1(CX - D.wa)} ${B.waist + 6}H${f1(CX + D.wa)}`, 1.6, line));
+      if (s.collar === 'classic') { for (let y = B.hps + 74; y < B.waist - 12; y += 34) M.deco.push(button(CX, y, 5)); M.deco.push(ln(`M${CX - 12} ${B.hps + 46}V${B.waist}M${CX + 12} ${B.hps + 46}V${B.waist}`, 1.2, soft)); }
+    }
+    function twopieceDetails() {
+      const wa = widthAt(M.prof, B.waist);
+      if (D.peplum) { M.deco.push(ln(`M${f1(CX - wa)} ${B.waist}Q${CX} ${B.waist + 9} ${f1(CX + wa)} ${B.waist}`, 1.6, line)); for (const m of [1, -1]) { for (const k of [0.2, 0.55, 0.85]) M.deco.push(ln(`M${f1(CX + m * k * wa)} ${B.waist + 7}L${f1(CX + m * k * D.he * 1.02)} ${f1(hemSideY + 4)}`, 1.1, soft)); if (!back) M.deco.push(ln(`M${CX + m * 42} ${B.waist - 4}Q${CX + m * 46} ${B.waist - 70} ${CX + m * 50} ${B.bust + 34}`, 1.2, soft)); } }
+      if (back) M.deco.push(ln(`M${CX} ${B.hps + 2 * backDip - 2}V${B.waist - 6}`, 1.4, line));
+    }
+    function aodaiDetails() {               // raglan: the sleeve seam runs from the collar to the underarm, and the front closes along it
+      for (const m of [1, -1]) M.deco.push(ln(`M${CX + m * (D.nw - 6)} ${B.hps + 16}Q${CX + m * 66} ${B.hps + 84} ${CX + m * (D.ch - 2)} ${f1(D.uaY)}`, 1.6, line));
+      if (!back) { for (const m of [1, -1]) M.deco.push(ln(`M${CX + m * 40} ${B.waist + 6}Q${CX + m * 44} ${B.waist - 66} ${CX + m * 48} ${B.bust + 34}`, 1.1, soft)); for (const t of [0.06, 0.34, 0.62, 0.9]) { const x = CX - (D.nw - 6) - (D.ch - D.nw + 4) * t, y = B.hps + 16 + (D.uaY - B.hps - 16) * Math.pow(t, 1.15); M.deco.push(`<circle cx="${f1(x)}" cy="${f1(y)}" r="3" fill="${shade(fill, lite ? -0.2 : 0.4)}" stroke="${line}" stroke-width=".7"/>`); } }
+      M.deco.push(ln([1, -1].map(m => `M${f1(CX + m * (widthAt(M.prof, D.open) - 4))} ${D.open}L${f1(CX + m * (widthAt(M.prof, 720) - 16))} 720L${f1(CX + m * (D.he - 26))} ${f1(hemSideY)}`).join(''), 1.2, soft));
+    }
+    /* woven borders of many colours, as on Ethiopian cotton: round the hem, the cuffs and the neck, and down the front */
+    function tibeb() {
+      const C = [acc, '#8E1F2B', '#1F6B4E', '#1B2A4A'], bold = (d, w, c) => `<path d="${d}" fill="none" stroke="${c}" stroke-width="${w}"/>`;
+      const chain = (at, n, h, a, b) => Array.from({ length: n }, (_, i) => { const [x, y, nx, ny] = at((i + 0.5) / n), tx = -ny, ty = nx, k = h / 2, q = (u, v) => `${f1(x + tx * u + nx * v)} ${f1(y + ty * u + ny * v)}`; return `<path d="M${q(-k * 0.8, 0)}L${q(0, -k)}L${q(k * 0.8, 0)}L${q(0, k)}Z" fill="${i % 2 ? a : b}"/><path d="M${q(-k * 0.34, 0)}L${q(0, -k * 0.42)}L${q(k * 0.34, 0)}L${q(0, k * 0.42)}Z" fill="${C[0]}"/>`; }).join('');
+      const hem = [[8, 5, C[1]], [15, 4, C[0]], [47, 4, C[0]], [54, 5, C[2]], [62, 2, C[3]]].map(([o, w, c]) => bold(hemCurve(o), w, c)).join('') + chain(t => { const x = CX - D.he + 8 + (2 * D.he - 16) * t; return [x, hemYAt(x, 31), 0, 1]; }, Math.round(D.he / 9), 24, C[1], C[2]);
+      M.deco.push(`<g clip-path="url(#${E._id}-bc)">${hem}</g>`);
+      if (!back) { const y0 = nc.bottom + 6, y1 = hemSideY - 58, n = Math.max(4, Math.round((y1 - y0) / 23)); M.deco.push([[-15, 3, C[0]], [15, 3, C[0]], [-20, 3, C[1]], [20, 3, C[1]], [-24.5, 1.6, C[2]], [24.5, 1.6, C[2]]].map(([x, w, c]) => bold(`M${CX + x} ${f1(y0 - Math.abs(x) * 0.5)}V${f1(y1)}`, w, c)).join(''), chain(t => [CX, y0 + 8 + (y1 - y0 - 8) * t, 1, 0], n, 21, C[1], C[2])); }
+      if (nk.type !== 'off') M.deco.push(bold(neckCurve(nk, D, 8).d, 4, C[0]), bold(neckCurve(nk, D, 14).d, 4, C[1]), bold(neckCurve(nk, D, 19).d, 2, C[2]));
+      if (SL) { const { L, O, I } = SL; for (const [t, w, c] of [[L - 7, 4, C[1]], [L - 13, 3, C[0]], [L - 33, 3, C[0]], [L - 39, 4, C[2]]]) { const a = O(t), b = I(t); M.deco.push([1, -1].map(m => bold(`M${f1(CX + m * (a[0] - CX))} ${f1(a[1])}L${f1(CX + m * (b[0] - CX))} ${f1(b[1])}`, w, c)).join('')); } const a = O(L - 23), b = I(L - 23); M.deco.push([1, -1].map(m => chain(t => [CX + m * (a[0] + (b[0] - a[0]) * t - CX), a[1] + (b[1] - a[1]) * t, m * SIN, COS], 4, 15, C[1], C[2])).join('')); }
     }
     function bomberDetails() {
       if (D.rib) ribHem(D.rib); else M.deco.push(`<g clip-path="url(#${E._id}-bc)">${ln(`M${CX - D.hi - 20} ${f1(hemSideY - 26)}H${CX + D.hi + 20}`, 1.5, line)}</g>`);
@@ -414,7 +518,12 @@
         M.p3.push({ id: 'body', type: 'rows', depth: 'dress', rows: rowsFrom(M.prof, top, hemY), hemDrop: D.hemDrop, flare: fl, fit: f });
         const o = y => widthAt(M.prof, y);
         M.deco.push(ln(`M${f1(CX - o(yb))} ${yb}H${f1(CX + o(yb))}`, 1.6, line), ln(`M${f1(CX - D.he + 3)} ${f1(hemY - 9)}Q${CX} ${f1(hemY + 2 * D.hemDrop - 9)} ${f1(CX + D.he - 3)} ${f1(hemY - 9)}`, 1.2, soft, ' stroke-dasharray="5 4"'));
-        if (f > 0) for (const k of [-0.74, -0.45, -0.15, 0.15, 0.45, 0.74]) M.deco.push(ln(`M${f1(CX + k * o(yb))} ${yb + 3}L${f1(CX + k * D.he)} ${f1(hemY + D.hemDrop * (1 - k * k) - 4)}`, 1.1, soft));
+        if (s.collar === 'pleated') {                              // knife pleats: each fold catches the light and drops under the next
+          const N = 16, ys = [0, 0.14, 0.3, 0.5, 0.75, 1].map(t => yb + 2 + (hemY - yb - 2) * t);
+          const edge = k => ys.map((y, i) => [CX + k * o(y), i === ys.length - 1 ? hemY + D.hemDrop * (1 - k * k) - 2 : y]);
+          const strip = (k0, k1, c, op) => M.deco.push(`<path d="M${[...edge(k0), ...edge(k1).reverse()].map(p => p.map(f1).join(' ')).join('L')}Z" fill="${c}" opacity="${op}"/>`);
+          for (let i = 0; i < N; i++) { const k = t => -1 + (2 * (i + t)) / N; strip(k(0.02), k(0.2), '#fff', 0.1); strip(k(0.55), k(1), '#000', 0.08); strip(k(0.74), k(1), '#000', 0.12); strip(k(0.9), k(1), '#000', 0.2); }
+        } else if (f > 0) for (const k of [-0.74, -0.45, -0.15, 0.15, 0.45, 0.74]) M.deco.push(ln(`M${f1(CX + k * o(yb))} ${yb + 3}L${f1(CX + k * D.he)} ${f1(hemY + D.hemDrop * (1 - k * k) - 4)}`, 1.1, soft));
         if (back) M.deco.push(ln(`M${CX} ${yb}V${yb + 130}`, 1.5, line), ln(`M${CX - 4} ${yb + 130}h8`, 2.4, line));
         else if (s.collar === 'tie') M.deco.push(ln(`M${f1(CX + o(yb) - 14)} ${yb}Q${CX + 30} ${f1((yb + hemY) / 2)} ${f1(CX + D.he * 0.42)} ${f1(hemY + D.hemDrop * 0.8)}`, 1.7, line), ln(`M${f1(CX - o(top + 8) + 6)} ${top + 8}q-22 12 -30 44M${f1(CX - o(top + 8) + 8)} ${top + 10}q-6 22 2 50`, 4.4, shade(fill, lite ? -0.14 : 0.16)), `<circle cx="${f1(CX - o(top + 8) + 7)}" cy="${top + 9}" r="7.5" fill="${shade(fill, lite ? -0.14 : 0.16)}" stroke="${line}" stroke-width="1.2"/>`);
         pockets(o); beltOn();
@@ -457,12 +566,19 @@
       return M;
     }
     function kaftanDetails() {
+      if (s.collar === 'hood') hoodOn(false);
       if (back) { M.deco.push(ln(`M${CX - D.sh + 10} ${D.sp + 34}Q${CX} ${D.sp + 50} ${CX + D.sh - 10} ${D.sp + 34}`, 1.3, soft)); if (D.slit) slits(); return; }
-      if (nk.type !== 'v') {
+      if (s.collar === 'hood') { /* a djellaba: braid down the front, and small knotted buttons */
+        const y0 = nc.bottom + 24, y1 = B.waist + 20; for (const [x, w] of [[-7, 2.6], [7, 2.6], [-12, 1.2], [12, 1.2]]) M.deco.push(ln(`M${CX + x} ${f1(y0)}V${y1}`, w, acc)); M.deco.push(ln(`M${CX - 12} ${y1}L${CX} ${y1 + 16}L${CX + 12} ${y1}`, 2.4, acc));
+        for (let y = y0 + 8; y < y1; y += 13) M.deco.push(`<circle cx="${CX}" cy="${f1(y)}" r="3.4" fill="${shade(acc, 0.12)}" stroke="${shade(acc, -0.45)}" stroke-width=".8"/>`);
+      } else if (nk.type !== 'v') {
         const y0 = nc.bottom - 2, y1 = y0 + 168, hw = 15;
         M.placket = { y0, y1, hw };
         M.deco.push(ln(`M${CX - hw} ${f1(y0 + 4)}V${f1(y1)}H${CX + hw}V${f1(y0 + 4)}`, 1.5, line), ln(`M${CX - hw} ${f1(y1 - 20)}H${CX + hw}M${CX - hw} ${f1(y1 - 20)}L${CX + hw} ${f1(y1)}M${CX + hw} ${f1(y1 - 20)}L${CX - hw} ${f1(y1)}`, 1, soft));
-        if (s.buttons) for (let i = 0; i < 4; i++) M.deco.push(button(CX, y0 + 22 + i * 36, 5));
+        if (s.pattern === 'lion' && s.buttons) { /* isiagu: gold buttons joined by a chain */
+          const gold = '#D4AF37', ch = []; for (let i = 0; i < 3; i++) { const a = y0 + 24 + i * 44, b = a + 44, n = 11; for (let k = 0; k <= n; k++) { const t = k / n, x = CX + 4 + 26 * Math.sin(Math.PI * t) * (0.8 + 0.4 * t), y = a + (b - a) * t + 8 * Math.sin(Math.PI * t); ch.push(`<circle cx="${f1(x)}" cy="${f1(y)}" r="2.1" fill="none" stroke="${k % 2 ? gold : shade(gold, -0.25)}" stroke-width="1.5"/>`); } }
+          M.deco.push(ch.join('')); for (let i = 0; i < 4; i++) { const y = y0 + 24 + i * 44; M.deco.push(`<circle cx="${CX}" cy="${f1(y)}" r="7" fill="${gold}" stroke="${shade(gold, -0.5)}" stroke-width="1"/><circle cx="${CX}" cy="${f1(y)}" r="4.4" fill="none" stroke="${shade(gold, -0.35)}" stroke-width="1.1"/><circle cx="${CX - 2}" cy="${f1(y - 2.4)}" r="1.5" fill="${shade(gold, 0.6)}"/>`); }
+        } else if (s.buttons) for (let i = 0; i < 4; i++) M.deco.push(button(CX, y0 + 22 + i * 36, 5));
       }
       if (s.pockets) M.deco.push(sh(`M${CX + 46} 372H${CX + 96}V416L${CX + 71} 430L${CX + 46} 416Z`, 'none'), ln(`M${CX + 46} 381H${CX + 96}`, 1, soft));
       if (D.slit) slits();
@@ -479,30 +595,31 @@
     function dressDetails() {
       const wa = widthAt(M.prof, B.waist);
       if (D.f >= 0) M.deco.push(ln(`M${f1(CX - wa)} ${B.waist}Q${CX} ${B.waist + 9} ${f1(CX + wa)} ${B.waist}`, 1.5, soft));
-      if (back) { M.deco.push(ln(`M${CX} ${B.hps + 2 * backDip - 2}V${B.hip}`, 1.5, line), ln(`M${CX - 4} ${B.hip - 2}h8`, 2.4, line)); return; }
-      if (D.f <= 0) for (const m of [1, -1]) M.deco.push(ln(`M${CX + m * 44} ${B.waist - 4}Q${CX + m * 48} ${B.waist - 70} ${CX + m * 50} ${B.bust + 34}`, 1.2, soft));
+      if (back) { if (s.collar !== 'classic') M.deco.push(ln(`M${CX} ${B.hps + 2 * backDip - 2}V${B.hip}`, 1.5, line), ln(`M${CX - 4} ${B.hip - 2}h8`, 2.4, line)); if (s.corset) corset(); return; }
+      if (s.corset) corset(); else if (D.f <= 0) for (const m of [1, -1]) M.deco.push(ln(`M${CX + m * 44} ${B.waist - 4}Q${CX + m * 48} ${B.waist - 70} ${CX + m * 50} ${B.bust + 34}`, 1.2, soft));
       if (s.collar === 'mandarin') { /* qipao: the front closes on a diagonal from the collar to the underarm, with knot buttons, and a slit at the hem */
         const x1 = -widthAt(M.prof, D.uaY + 8) + 3, y0 = B.hps + 46, knot = (x, y) => `<circle cx="${f1(x)}" cy="${f1(y)}" r="4.2" fill="${acc}" stroke="${line}" stroke-width=".8"/>` + ln(`M${f1(x - 13)} ${f1(y + 4)}L${f1(x + 13)} ${f1(y - 4)}`, 2.2, acc);
         M.deco.push(ln(`M${CX} ${y0}C${CX - 30} ${y0 + 26} ${f1(CX + x1 + 40)} ${f1(D.uaY - 40)} ${f1(CX + x1)} ${f1(D.uaY + 8)}`, 1.7, line), knot(CX - 3, y0 + 3), knot(CX - 46, y0 + 40), knot(CX + x1 + 16, D.uaY - 6));
         if (D.f < 0 && hemSideY >= HEM.knee) { const m = -1; M.deco.push(ln(`M${f1(CX + m * (widthAt(M.prof, hemSideY - 150) - 1))} ${f1(hemSideY - 150)}L${f1(CX + m * (D.he - 9))} ${f1(hemSideY + 1)}`, 1.6, line)); }
       }
-      if (s.buttons && nk.type !== 'off') { const y0 = nc.bottom + 16; M.deco.push(ln(`M${CX} ${f1(nc.bottom + 4)}V${B.waist - 4}`, 1.3, soft)); for (let y = y0; y < B.waist - 12; y += 34) M.deco.push(button(CX, y, 5)); }
+      if (s.buttons && s.collar === 'classic') { const y0 = B.hps + 74, y1 = hemSideY - 70; M.deco.push(ln(`M${CX - 13} ${B.hps + 44}V${f1(hemLow - 2)}M${CX + 13} ${B.hps + 44}V${f1(hemLow - 2)}`, 1.3, soft)); for (let y = y0; y < y1; y += 48) if (!s.belt || Math.abs(y - B.waist) > 26) M.deco.push(button(CX, y, 5)); }
+      else if (s.buttons && nk.type !== 'off') { const y0 = nc.bottom + 16; M.deco.push(ln(`M${CX} ${f1(nc.bottom + 4)}V${B.waist - 4}`, 1.3, soft)); for (let y = y0; y < B.waist - 12; y += 34) M.deco.push(button(CX, y, 5)); }
       if (s.pockets) for (const m of [1, -1]) { const x = widthAt(M.prof, B.hip - 50); M.deco.push(ln(`M${f1(CX + m * (x - 2))} ${B.hip - 52}Q${f1(CX + m * (x - 34))} ${B.hip - 34} ${f1(CX + m * (x - 30))} ${B.hip + 26}`, 1.6, line)); }
     }
     function button(x, y, r) { return `<circle cx="${f1(x)}" cy="${f1(y)}" r="${r}" fill="${lite ? shade(fill, -0.32) : shade(fill, 0.62)}" stroke="${line}" stroke-width=".9"/><circle cx="${f1(x)}" cy="${f1(y)}" r="${f1(r * 0.28)}" fill="${lite ? shade(fill, -0.6) : shade(fill, 0.2)}"/>`; }
     function suitFront() {
       const st = 522, hemY = hemSideY;
       if (back) {
-        M.deco.push(sh(`M${CX - D.nw - 4} ${B.hps - 14}Q${CX} ${B.hps - 22} ${CX + D.nw + 4} ${B.hps - 14}L${CX + D.nw + 14} ${B.hps + 18}Q${CX} ${B.hps + 34} ${CX - D.nw - 14} ${B.hps + 18}Z`, shade(fill, -0.12)));
+        if (!REAL) M.deco.push(sh(`M${CX - D.nw - 4} ${B.hps - 14}Q${CX} ${B.hps - 22} ${CX + D.nw + 4} ${B.hps - 14}L${CX + D.nw + 14} ${B.hps + 18}Q${CX} ${B.hps + 34} ${CX - D.nw - 14} ${B.hps + 18}Z`, shade(fill, -0.12)));
         M.deco.push(ln(`M${CX} ${B.hps + 32}V${hemY - 96}`, 1.4, soft), ln(`M${CX} ${hemY - 96}L${CX + 3} ${hemY + 4}`, 1.8, line));
         return;
       }
       /* shirt, tie, shirt collar inside the opening */
       M.deco.push(`<path d="M${CX - D.nw - 8} ${B.hps - 2}L${CX} ${st + 4}L${CX + D.nw + 8} ${B.hps - 2}Q${CX} ${B.hps + 30} ${CX - D.nw - 8} ${B.hps - 2}Z" fill="#F4F1EA"/>`);
-      M.deco.push(`<path d="M${CX - 9} ${B.hps + 40}H${CX + 9}L${CX + 6} ${B.hps + 60}H${CX - 6}Z" fill="${shade(acc, -0.1)}"/><path d="M${CX - 6} ${B.hps + 60}H${CX + 6}L${CX + 15} ${st - 44}L${CX} ${st - 12}L${CX - 15} ${st - 44}Z" fill="${acc}"/>`);
-      for (const m of [1, -1]) M.deco.push(`<path d="M${CX + m * (D.nw + 2)} ${B.hps - 18}L${CX + m * (D.nw + 8)} ${B.hps + 6}L${CX + m * 34} ${B.hps + 58}L${CX + m * 3} ${B.hps + 38}Q${CX + m * (D.nw - 14)} ${B.hps + 16} ${CX + m * (D.nw + 2)} ${B.hps - 18}Z" fill="#FBFAF6" stroke="rgba(0,0,0,.22)" stroke-width="1.2" stroke-linejoin="round"/>`);
+      M.deco.push(REAL ? `<path d="M${CX - 6} ${B.hps + 58}H${CX + 6}L${CX + 15} ${st - 44}L${CX} ${st - 12}L${CX - 15} ${st - 44}Z" fill="${acc}"/><path d="M${CX - 13} ${B.hps + 30}Q${CX} ${B.hps + 26} ${CX + 13} ${B.hps + 30}L${CX + 7} ${B.hps + 60}Q${CX} ${B.hps + 63} ${CX - 7} ${B.hps + 60}Z" fill="${shade(acc, 0.05)}"/>` : `<path d="M${CX - 9} ${B.hps + 40}H${CX + 9}L${CX + 6} ${B.hps + 60}H${CX - 6}Z" fill="${shade(acc, -0.1)}"/><path d="M${CX - 6} ${B.hps + 60}H${CX + 6}L${CX + 15} ${st - 44}L${CX} ${st - 12}L${CX - 15} ${st - 44}Z" fill="${acc}"/>`);
+      if (!REAL) for (const m of [1, -1]) M.deco.push(`<path d="M${CX + m * (D.nw + 2)} ${B.hps - 18}L${CX + m * (D.nw + 8)} ${B.hps + 6}L${CX + m * 34} ${B.hps + 58}L${CX + m * 3} ${B.hps + 38}Q${CX + m * (D.nw - 14)} ${B.hps + 16} ${CX + m * (D.nw + 2)} ${B.hps - 18}Z" fill="#FBFAF6" stroke="rgba(0,0,0,.22)" stroke-width="1.2" stroke-linejoin="round"/>`);
       /* lapels */
-      const lap = shade(fill, lite ? -0.08 : 0.07);
+      const lap = shade(fill, REAL ? (lite ? -0.03 : 0.02) : lite ? -0.08 : 0.07); M.lapel = { nw: D.nw, st, shawl: s.collar === 'shawl' };
       for (const m of [1, -1]) {
         M.deco.push(s.collar === 'shawl'
           ? sh(`M${CX + m * (D.nw + 4)} ${B.hps - 10}C${CX + m * (D.nw + 50)} ${B.hps + 60} ${CX + m * 78} 410 ${CX + m * 5} ${st}L${CX + m * (D.nw - 2)} ${B.hps + 2}Z`, s.fabric === 'velvet' ? shade(fill, 0.14) : lap)
@@ -520,7 +637,9 @@
     function embroider() {
       const e = s.embroidery; if (e === 'none') return;
       const d = s.density, out = M.emb;
-      const st = (p, w = 2.4, o = 1, extra = '') => out.push(`<path d="${p}" fill="none" stroke="${acc}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"${o < 1 ? ` opacity="${o}"` : ''}${extra}/>`);
+      /* on the 3D cloth it is satin stitch: a raised cord of thread, dark in its shade, lit along the top and ribbed across by the stitches */
+      const cord = (p, w, extra) => { const W = f1(w * 1.55 + 0.9), at = `fill="none" stroke-linecap="round" stroke-linejoin="round"`; out.push(`<path d="${p}" ${at} stroke="${shade(acc, -0.42)}" stroke-width="${f1(+W + 1.1)}" opacity=".6"${extra}/><path d="${p}" ${at} stroke="${acc}" stroke-width="${W}"${extra}/>`); if (!extra) out.push(`<path d="${p}" fill="none" stroke="${shade(acc, 0.34)}" stroke-width="${f1(W * 0.62)}" stroke-dasharray="1.1 1" opacity=".7"/><path d="${p}" fill="none" stroke="${shade(acc, -0.3)}" stroke-width="${W}" stroke-dasharray=".5 1.6" opacity=".45"/>`); };
+      const st = (p, w = 2.4, o = 1, extra = '') => REAL ? cord(p, w, extra) : out.push(`<path d="${p}" fill="none" stroke="${acc}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"${o < 1 ? ` opacity="${o}"` : ''}${extra}/>`);
       const spiral = (cx, cy, r, turns = 2.6) => { let p = ''; const n = Math.round(turns * 22); for (let i = 0; i <= n; i++) { const a = i / n * turns * Math.PI * 2, rr = r * i / n; p += `${i ? 'L' : 'M'}${f1(cx + Math.cos(a) * rr)} ${f1(cy + Math.sin(a) * rr)}`; } return p; };
       if (!back && g !== 'suit') {
         const rings = (g === 'agbada' ? 2 : 1) + d;
@@ -573,16 +692,44 @@
   function patternDef(s, fill, acc) {
     const lite = lum(fill) > 0.6, ink = lite ? 'rgba(0,0,0,.15)' : 'rgba(255,255,255,.15)', ink2 = lite ? 'rgba(0,0,0,.075)' : 'rgba(255,255,255,.075)';
     switch (s.pattern === 'plain' ? s.fabric : s.pattern) {
-      case 'ankara': return { w: 72, h: 72, body: `<circle cx="36" cy="36" r="19" fill="none" stroke="${ink}" stroke-width="5"/><circle cx="36" cy="36" r="10" fill="none" stroke="${ink2}" stroke-width="3"/><circle cx="36" cy="36" r="5.5" fill="${acc}" opacity=".6"/><path d="M0 36h11M61 36h11M36 0v11M36 61v11" stroke="${ink2}" stroke-width="4"/><circle cx="0" cy="0" r="8" fill="${ink2}"/><circle cx="72" cy="72" r="8" fill="${ink2}"/><circle cx="72" cy="0" r="8" fill="${ink2}"/><circle cx="0" cy="72" r="8" fill="${ink2}"/><circle cx="0" cy="0" r="3" fill="${acc}" opacity=".45"/><circle cx="72" cy="72" r="3" fill="${acc}" opacity=".45"/><circle cx="72" cy="0" r="3" fill="${acc}" opacity=".45"/><circle cx="0" cy="72" r="3" fill="${acc}" opacity=".45"/>` };
-      case 'stripe': case 'aso-oke': return { w: 40, h: 34, body: `<rect width="40" height="6" fill="${ink}"/><rect y="14" width="40" height="2" fill="${acc}" opacity=".5"/><rect y="22" width="40" height="3" fill="${ink2}"/>` };
-      case 'lace': return { w: 26, h: 26, body: `<circle cx="13" cy="13" r="7" fill="none" stroke="${ink}" stroke-width="1.6"/><circle cx="13" cy="13" r="2" fill="${ink2}"/><circle cx="0" cy="0" r="3" fill="${ink2}"/><circle cx="26" cy="26" r="3" fill="${ink2}"/><circle cx="26" cy="0" r="3" fill="${ink2}"/><circle cx="0" cy="26" r="3" fill="${ink2}"/>` };
+      case 'ankara': { /* wax print: big outlined roundels and seed pods in four inks, with the fine crackle of the wax */
+        const dk = lum(fill) < 0.16 ? shade(fill, 0.5) : shade(fill, -0.72), pale = lite ? shade(acc, 0.2) : '#F6EFD9', c2 = shade(fill, lite ? -0.42 : 0.42), petal = (n, r0, r1, wd, f) => Array.from({ length: n }, (_, i) => `<path d="M0 ${-r0}Q${wd} ${-(r0 + r1) / 2} 0 ${-r1}Q${-wd} ${-(r0 + r1) / 2} 0 ${-r0}Z" transform="rotate(${i * 360 / n})" fill="${f}" stroke="${dk}" stroke-width="1.2"/>`).join('');
+        const round = (x, y, k) => `<g transform="translate(${x} ${y}) scale(${k})"><circle r="37" fill="${dk}"/><circle r="34.5" fill="${pale}"/><circle r="31" fill="${dk}"/>${petal(12, 17, 30, 5.4, acc)}<circle r="17.5" fill="${pale}" stroke="${dk}" stroke-width="1.6"/>${petal(8, 6, 15.5, 4, c2)}<circle r="6" fill="${acc}" stroke="${dk}" stroke-width="1.6"/><circle r="2" fill="${dk}"/></g>`;
+        const pod = (x, y, a) => `<g transform="translate(${x} ${y}) rotate(${a})"><path d="M0 -19Q12 0 0 19Q-12 0 0 -19Z" fill="${c2}" stroke="${dk}" stroke-width="1.8"/><path d="M0 -12Q6 0 0 12Q-6 0 0 -12Z" fill="${pale}"/>${[-6, 0, 6].map(v => `<circle cy="${v}" r="1.9" fill="${acc}"/>`).join('')}</g>`;
+        const all = [[0, 0], [120, 0], [0, 104], [120, 104], [60, 52]].map(([x, y]) => round(x, y, 1)).join(''), pods = [[60, 0, 90], [60, 104, 90], [0, 52, 0], [120, 52, 0]].map(q => pod(...q)).join(''), dots = [[33, 20], [87, 20], [33, 84], [87, 84], [22, 46], [98, 46], [22, 58], [98, 58]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="2.6" fill="${pale}" stroke="${dk}" stroke-width="1"/>`).join('');
+        return { w: 120, h: 104, body: `${dots}${pods}${all}<path d="M8 71l7 -5l3 6M104 29l9 4l4 -5M47 97l5 -7l8 1M70 9l-4 6l5 6M14 30l8 3M95 74l8 3l1 6" fill="none" stroke="${pale}" stroke-width=".7" opacity=".8"/>` }; }
+      case 'stripe': case 'aso-oke': {
+        const T = (w, h, bars) => ({ w, h, body: bars.map(([x, bw, c, o]) => `<rect x="${x}" width="${bw}" height="${h}" fill="${c}" opacity="${o}"/>`).join('') });
+        if (['tee', 'hoodie', 'joggers'].includes(s.garment) || (s.garment === 'skirt' && s.collar === 'tie') || s.garment === 'twopiece') return { w: 40, h: 34, body: `<rect width="40" height="6" fill="${ink}"/><rect y="14" width="40" height="2" fill="${acc}" opacity=".5"/><rect y="22" width="40" height="3" fill="${ink2}"/>` };
+        if (s.fabric !== 'aso-oke') return T(40, 20, [[0, 9, ink, 1], [16, 1.6, acc, 0.75], [27, 3, ink2, 1]]);
+        /* strips a hand wide, woven narrow and sewn edge to edge, running down the cloth; open-work eyelets along the pale band */
+        const d = shade(fill, lite ? -0.3 : 0.24), b = T(64, 48, [[0, 0.9, shade(fill, -0.55), 0.7], [4, 6, d, 0.6], [11.5, 1.2, acc, 0.6], [15, 1.2, acc, 0.6], [18.5, 9, shade(fill, lite ? -0.12 : 0.1), 1], [30, 4.6, acc, lite ? 0.42 : 0.8], [36.5, 9, shade(fill, lite ? -0.12 : 0.1), 1], [47, 1.2, acc, 0.6], [50.5, 1.2, acc, 0.6], [54, 6, d, 0.6]]);
+        b.body += [6, 18, 30, 42].map(y => [23, 41].map(x => `<ellipse cx="${x}" cy="${y}" rx="1.5" ry="2.2" fill="${shade(fill, -0.62)}" opacity=".8"/>`).join('')).join('') + Array.from({ length: 16 }, (_, i) => `<rect y="${i * 3}" width="64" height="1" fill="#000" opacity=".05"/>`).join(''); return b; }
+      case 'lace': { /* cord lace: corded flowers and leaves on a darker net, with eyelets */
+        const net = shade(fill, lite ? -0.16 : -0.24), up = shade(fill, lite ? 0.35 : 0.14), cd = shade(fill, lite ? -0.06 : 0.02), hole = shade(fill, lite ? -0.42 : -0.62);
+        const mesh = Array.from({ length: 12 }, (_, i) => Array.from({ length: 14 }, (_, k) => `<circle cx="${f1(i * 7 + (k % 2 ? 3.5 : 0) + 1.8)}" cy="${k * 6 + 3}" r="1.7" fill="${hole}" opacity=".55"/>`).join('')).join('');
+        const fl = (x, y, k, a) => `<g transform="translate(${x} ${y}) scale(${k}) rotate(${a})">${Array.from({ length: 6 }, (_, i) => `<path d="M0 -3Q9.5 -9 5.5 -18Q0 -22.5 -5.5 -18Q-9.5 -9 0 -3Z" transform="rotate(${i * 60})" fill="${cd}" stroke="${up}" stroke-width="2.1"/><path d="M0 -7V-14" transform="rotate(${i * 60})" stroke="${net}" stroke-width="1.5"/>`).join('')}<circle r="4.4" fill="${up}"/><circle r="1.8" fill="${hole}"/></g>`, lf = (x, y, a) => `<g transform="translate(${x} ${y}) rotate(${a})"><path d="M0 10Q-7 0 0 -11Q7 0 0 10Z" fill="${cd}" stroke="${up}" stroke-width="1.8"/><path d="M0 8V-8" stroke="${up}" stroke-width="1.1"/></g>`;
+        return { w: 46, h: 46, body: `<g transform="scale(${46 / 84})"><rect width="84" height="84" fill="${net}"/>${mesh}<path d="M21 21Q42 6 63 21M21 21Q6 42 21 63M63 63Q42 78 21 63M63 21Q78 42 63 63" fill="none" stroke="${up}" stroke-width="1.7"/>${fl(42, 42, 1, 0)}${[[0, 0], [84, 0], [0, 84], [84, 84]].map(([x, y]) => fl(x, y, 0.92, 30)).join('')}${lf(42, 8, 90)}${lf(42, 76, 90)}${lf(8, 42, 0)}${lf(76, 42, 0)}</g>` }; }
       case 'wool': return { w: 12, h: 12, fine: true, body: `<path d="M-3 3L3 -3M0 12L12 0M9 15L15 9" stroke="${ink2}" stroke-width="2.2"/>` };
       case 'jersey': return { w: 5, h: 8, fine: true, body: `<rect width="1" height="8" fill="${ink2}"/><rect x="2.5" y="0" width=".8" height="8" fill="${ink2}" opacity=".5"/>` };
       case 'denim': return { w: 8, h: 8, fine: true, body: `<path d="M-2 2L2 -2M0 8L8 0M6 10L10 6" stroke="${ink}" stroke-width="1.5"/><path d="M-2 6L6 -2M2 10L10 2" stroke="${ink2}" stroke-width="1"/>` };
       case 'linen': case 'cotton': return { w: 6, h: 6, fine: true, body: `<rect width="6" height="1" fill="${ink2}"/><rect width="1" height="6" fill="${ink2}"/>` };
       case 'brocade': return { w: 60, h: 60, body: `<path d="M30 6Q44 30 30 54Q16 30 30 6Z" fill="none" stroke="${acc}" stroke-width="1.6" opacity=".5"/><path d="M6 30Q30 44 54 30Q30 16 6 30Z" fill="none" stroke="${ink}" stroke-width="1.4"/><circle cx="0" cy="0" r="4" fill="${ink2}"/><circle cx="60" cy="60" r="4" fill="${ink2}"/><circle cx="60" cy="0" r="4" fill="${ink2}"/><circle cx="0" cy="60" r="4" fill="${ink2}"/>` };
-      case 'kente': return { w: 48, h: 48, body: `<rect width="24" height="10" fill="${acc}" opacity=".55"/><rect x="24" y="24" width="24" height="10" fill="${acc}" opacity=".55"/><rect y="12" width="24" height="4" fill="${ink}"/><rect x="24" y="36" width="24" height="4" fill="${ink}"/><rect x="24" width="4" height="24" fill="${ink2}"/><rect y="24" width="4" height="24" fill="${ink2}"/><rect x="34" y="4" width="10" height="10" fill="${ink}"/><rect x="8" y="30" width="10" height="10" fill="${ink}"/>` };
-      case 'adire': { const a2 = lite ? 'rgba(20,30,80,.3)' : 'rgba(255,255,255,.42)'; return { w: 64, h: 64, body: `<circle cx="32" cy="32" r="22" fill="none" stroke="${a2}" stroke-width="3" stroke-dasharray="2 5"/><circle cx="32" cy="32" r="13" fill="none" stroke="${a2}" stroke-width="3" stroke-dasharray="2 4"/><circle cx="32" cy="32" r="4" fill="${a2}"/>${[[0, 0], [64, 0], [0, 64], [64, 64]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="9" fill="none" stroke="${a2}" stroke-width="3" stroke-dasharray="2 4"/>`).join('')}` }; }
+      case 'kente': { /* strips a hand wide: a block of weft-faced bars and stepped diamonds, then a block of plain warp stripes, each strip half a step on from the last */
+        const red = '#A3231F', blk = '#17181C', warp = (x, y, h) => `<rect x="${x}" y="${y}" width="52" height="${h}" fill="${fill}"/>${[[4, 5, acc], [13, 2.4, blk], [18, 4, red], [30, 4, red], [36.6, 2.4, blk], [43, 5, acc]].map(([dx, w, c]) => `<rect x="${x + dx}" y="${y}" width="${w}" height="${h}" fill="${c}"/>`).join('')}`;
+        const weft = (x, y) => { const bars = [[0, 5, blk], [5, 5, fill], [10, 5, red], [15, 4, fill], [49, 4, fill], [53, 5, red], [58, 5, fill], [63, 5, blk]].map(([dy, h, c]) => `<rect x="${x}" y="${y + dy}" width="52" height="${h}" fill="${c}"/>`).join(''); let st = `<rect x="${x}" y="${y + 19}" width="52" height="30" fill="${acc}"/>`; for (let i = 0; i < 5; i++) st += `<rect x="${x + 26 - (5 - i) * 4.6}" y="${y + 34 - (i + 1) * 3}" width="${(5 - i) * 9.2}" height="${(i + 1) * 6}" fill="${i % 2 ? blk : fill}"/>`; return bars + st + `<rect x="${x + 22}" y="${y + 31}" width="8" height="6" fill="${red}"/>`; };
+        return { w: 104, h: 136, body: `${weft(0, 0)}${warp(0, 68, 68)}${warp(52, 0, 68)}${weft(52, 68)}<path d="M0 0V136M52 0V136" stroke="#000" stroke-width=".9" opacity=".45"/>${Array.from({ length: 45 }, (_, i) => `<rect y="${i * 3}" width="104" height="1" fill="#000" opacity=".06"/>`).join('')}` }; }
+      case 'adire': { /* tied and dipped: rings that bleed outward, each a little different, over cloth the dye took unevenly */
+        const a2 = lite ? [30, 40, 105] : [240, 244, 255], c = o => `rgba(${a2},${o})`; let q = 7; const rnd = () => (q = (q * 16807) % 2147483647) / 2147483647;
+        const tie = (x, y, r) => { let d = ''; for (const [k, w, o] of [[1, 3.4, 0.5], [0.78, 2.6, 0.72], [0.55, 3.2, 0.62], [0.3, 2.6, 0.85]]) { const n = Math.round(r * k * 0.9) + 6; for (let i = 0; i < n; i++) { const a = (i + rnd() * 0.5) / n * Math.PI * 2, rr = r * k * (0.95 + rnd() * 0.1), l = w * (0.7 + rnd() * 1.5); d += `<path d="M${f1(x + Math.cos(a) * (rr - l))} ${f1(y + Math.sin(a) * (rr - l))}L${f1(x + Math.cos(a + 0.05) * (rr + l))} ${f1(y + Math.sin(a + 0.05) * (rr + l))}" stroke="${c((o * (0.6 + rnd() * 0.4)).toFixed(2))}" stroke-width="${f1(1.4 + rnd() * 1.6)}" stroke-linecap="round"/>`; } } return d + `<circle cx="${x}" cy="${y}" r="${f1(r * 0.13)}" fill="${c(0.9)}"/><circle cx="${x}" cy="${y}" r="${f1(r * 1.12)}" fill="${c(0.07)}"/>`; };
+        const wash = Array.from({ length: 7 }, () => `<ellipse cx="${f1(14 + rnd() * 100)}" cy="${f1(14 + rnd() * 100)}" rx="${f1(8 + rnd() * 14)}" ry="${f1(6 + rnd() * 12)}" fill="${rnd() > 0.5 ? c(0.05) : 'rgba(0,0,20,.09)'}"/>`).join('');
+        const edge = tie(0, 0, 21), corners = [[0, 0], [128, 0], [0, 128], [128, 128]].map(([x, y]) => `<g transform="translate(${x} ${y})">${edge}</g>`).join('');
+        return { w: 128, h: 128, body: `${wash}${tie(64, 64, 40)}${corners}${[[64, 6], [6, 64], [122, 64], [64, 122]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="2.6" fill="${c(0.75)}"/><circle cx="${x}" cy="${y}" r="6" fill="none" stroke="${c(0.45)}" stroke-width="1.4" stroke-dasharray="1.6 2"/>`).join('')}` }; }
+      case 'lion': { /* isiagu: a lion's head worked in thread, set out in rows, half a step apart */
+        const g2 = shade(acc, -0.5), hi = shade(acc, 0.35), tuft = (n, r0, r1, w, f, off) => Array.from({ length: n }, (_, i) => `<path d="M${-w} ${-r0}Q${-w * 1.25} ${-(r0 + r1) / 2} ${w * 0.5} ${-r1}Q${w * 1.35} ${-(r0 + r1) / 2} ${w} ${-r0}Z" transform="rotate(${off + i * 360 / n}) translate(0 2)" fill="${f}"/>`).join(''), mane = `<ellipse cy="2" rx="19" ry="20.5" fill="${g2}"/>${tuft(16, 14, 25.5, 4.2, g2, 0)}${tuft(16, 12, 22, 3.4, shade(acc, -0.22), 11)}${tuft(14, 10, 17.5, 2.8, acc, 4)}`;
+        const head = (x, y, k = 1) => `<g transform="translate(${x} ${y}) scale(${k})">${mane}<circle cx="-11" cy="-11" r="4.4" fill="${acc}" stroke="${g2}" stroke-width="1.2"/><circle cx="11" cy="-11" r="4.4" fill="${acc}" stroke="${g2}" stroke-width="1.2"/><path d="M0 -15C10 -15 14 -8 13 0C12.4 6 9 9 7.4 13C5 17.4 -5 17.4 -7.4 13C-9 9 -12.4 6 -13 0C-14 -8 -10 -15 0 -15Z" fill="${acc}" stroke="${g2}" stroke-width="1.1"/><path d="M-9 -4Q-6 -7.4 -2.6 -4.4M9 -4Q6 -7.4 2.6 -4.4" stroke="${g2}" stroke-width="1.8" fill="none" stroke-linecap="round"/><circle cx="-5.6" cy="-1.6" r="1.7" fill="${fill}"/><circle cx="5.6" cy="-1.6" r="1.7" fill="${fill}"/><path d="M-3.6 4.4H3.6L0 8Z" fill="${fill}"/><path d="M0 8V10.4M0 10.4Q-3.6 13.4 -6 10.6M0 10.4Q3.6 13.4 6 10.6" stroke="${fill}" stroke-width="1.4" fill="none" stroke-linecap="round"/><path d="M-1.6 -3L-2.4 3.4M1.6 -3L2.4 3.4" stroke="${hi}" stroke-width="1.1"/></g>`;
+        return { w: 80, h: 84, body: `${head(20, 20, 0.74)}${head(60, 62, 0.74)}${[[60, 20], [20, 62]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="1.9" fill="${acc}"/><circle cx="${x}" cy="${y}" r="5" fill="none" stroke="${acc}" stroke-width=".9" opacity=".7"/>`).join('')}` }; }
+      case 'tibeb': return { w: 6, h: 6, fine: true, body: `<rect width="6" height="1.2" fill="${ink2}"/><rect width="1" height="6" fill="${ink2}"/>` };
       case 'check': return { w: 36, h: 36, body: `<rect width="36" height="12" fill="${ink2}"/><rect width="12" height="36" fill="${ink2}"/><rect width="12" height="12" fill="${ink}"/><rect y="24" width="36" height="1.5" fill="${acc}" opacity=".5"/>` };
       case 'floral': { const pet = (n, rx, ry, off, col) => Array.from({ length: n }, (_, i) => `<ellipse rx="${rx}" ry="${ry}" transform="rotate(${i * 360 / n}) translate(0 ${-off})" fill="${col}"/>`).join(''); return { w: 56, h: 56, body: `<g transform="translate(28 28)"><circle r="4" fill="${acc}" opacity=".8"/>${pet(5, 5, 10, 11, ink)}</g>${[[0, 0], [56, 0], [0, 56], [56, 56]].map(([x, y]) => `<g transform="translate(${x} ${y}) scale(.6)">${pet(4, 5, 9, 10, ink2)}</g>`).join('')}` }; }
       default: return { w: 8, h: 8, body: '' };
@@ -616,6 +763,7 @@
     const parts = [...M.under, ...M.behind];
     const use = (pid, f, extra = '') => `<use href="#${id}-${pid}" fill="${f}"${extra}/>`;
     const dress = (pid, vol) => use(pid, `url(#${id}-g)`, ` stroke="${line}" stroke-width="1.8" stroke-linejoin="round"`) + (pat.body ? use(pid, `url(#${id}-fab)`, ' opacity=".94"') : '') + use(pid, `url(#${id}-${vol})`);
+    const dressP = p => (p.tone ? use(p.id, p.tone, ` stroke="${line}" stroke-width="1.8" stroke-linejoin="round"`) + use(p.id, `url(#${id}-vp)`) : dress(p.id, 'vp'));
     const aMax = Math.max(D.he, D.hi, D.sh) + 6;
     const defs = `<defs>
 <linearGradient id="${id}-g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${shade(fill, sheen ? 0.2 : 0.09)}"/><stop offset=".5" stop-color="${fill}"/><stop offset="1" stop-color="${shade(fill, -0.24)}"/></linearGradient>
@@ -633,14 +781,14 @@
 </defs>`;
     const hh = M.hemSideY - B.hip, foldXs = D.flare > 0.2 ? [-0.72, -0.4, -0.08, 0.3, 0.62] : D.wings ? [-0.6, -0.2, 0.25, 0.62] : D.jacket || s.garment === 'shirt' ? [] : [-0.45, 0.4];
     const folds = hh > 60 ? foldXs.map(k => `<rect x="${f1(CX + k * D.he - 20)}" y="${B.hip - 30}" width="40" height="${f1(hh + 80)}" fill="url(#${id}-fold)" opacity=".6" transform="skewX(${f1(-k * D.flare * 26)})" style="transform-origin:${f1(CX + k * D.he)}px ${B.hip}px"/>`).join('') : '';
-    const floorY = (D.legs || M.hemLow > B.ankle - 40 ? Math.max(M.hemLow, B.ankle) : M.hemLow) + 30;
+    const floorY = (D.legs || D.lower || M.hemLow > B.ankle - 40 ? Math.max(M.hemLow, B.ankle) : M.hemLow) + 30;
     const showSketch = opt.sketch !== false && view === 'front' && s.sketch.length;
     const clipAttr = s.sketchClip === false ? '' : ` clip-path="url(#${id}-all)"`;
     const title = (E.title ? E.title(s) : s.garment).replace(/[<>&"]/g, '');
     return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${opt.viewBox || `0 0 ${W} ${H}`}" role="img" aria-label="${title}" data-view="${view}">${defs}
 ${bgOn ? `<rect width="${W}" height="${H}" fill="url(#${id}-bg)"/><ellipse cx="${CX}" cy="${f1(floorY)}" rx="${f1(Math.max(D.he, 110) + 90)}" ry="34" fill="url(#${id}-floor)"/>` : ''}
-<g class="garment">${M.under.map(p => dress(p.id, 'vp')).join('')}
-<g${M.cutBehind ? ` mask="url(#${id}-cut)"` : ''}>${M.behind.map(p => dress(p.id, 'vp')).join('')}</g>
+<g class="garment">${M.under.map(dressP).join('')}
+<g${M.cutBehind ? ` mask="url(#${id}-cut)"` : ''}>${M.behind.map(dressP).join('')}</g>
 ${M.nk.type === 'off' ? '' : `<g clip-path="url(#${id}-nk)">${use('b', shade(fill, lum(fill) > 0.62 ? -0.3 : -0.5))}</g>`}
 <g mask="url(#${id}-cut)">${dress('b', 'vb')}<g clip-path="url(#${id}-bc)">${folds}${sheen ? `<path d="M${CX - D.sh + 26} ${D.sp}L${CX - 54} ${M.hemLow}h44L${CX - D.sh + 70} ${D.sp}Z" fill="#fff" opacity=".06"/>` : ''}${view === 'back' ? `<rect width="${W}" height="${H}" fill="#000" opacity=".07"/>` : ''}</g></g>
 ${M.flatOnly.join('')}${M.deco.join('')}<g class="emb">${M.emb.join('')}</g>
@@ -649,7 +797,7 @@ ${showSketch ? `<g class="sketch"${clipAttr}>${E.sketchPaths(s.sketch)}</g>` : '
 
   /** The detail layer alone (transparent): seams, collars, buttons, pockets, belt, embroidery and the sketch. Projected onto the 3D garment. */
   E.decoSvg = (spec, view = 'front', id = 'dk') => {
-    E._id = id; const M = build(spec, view), s = M.s;
+    E._id = id; REAL = /^d3/.test(id); let M; try { M = build(spec, view); } finally { REAL = false; } const s = M.s;
     const sk = view === 'front' && s.sketch.length ? `<g${s.sketchClip === false ? '' : ` clip-path="url(#${id}-all)"`}>${E.sketchPaths(s.sketch)}</g>` : '';
     const parts = [...M.under, ...M.behind];
     return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}"><defs><path id="${id}-b" d="${M.body}"/>${parts.map(p => `<path id="${id}-${p.id}" d="${p.d}"/>`).join('')}<clipPath id="${id}-bc"><use href="#${id}-b"/></clipPath><clipPath id="${id}-all"><use href="#${id}-b"/>${parts.map(p => `<use href="#${id}-${p.id}"/>`).join('')}</clipPath></defs>${M.deco.join('')}${M.emb.join('')}${sk}</svg>`;
@@ -658,7 +806,7 @@ ${showSketch ? `<g class="sketch"${clipAttr}>${E.sketchPaths(s.sketch)}</g>` : '
   /** Everything the 3D viewer needs to build this garment on the mannequin. */
   E.build3d = spec => {
     const F = build(spec, 'front'), Bk = build(spec, 'back'), s = F.s;
-    return { spec: s, parts: F.p3, cuts: { front: F.cuts, back: Bk.cuts }, cutSleeves: F.cutBehind, color: F.fill, accent: F.acc, fabric: s.fabric, pattern: s.pattern, hemLow: F.hemLow, hasLegs: !!F.D.legs, bottom: !!F.D.bottom, form: E.formOf(s), sleeveless: !F.SL && !F.D.wings, frame: E.FRAME };
+    return { spec: s, parts: F.p3, cuts: { front: F.cuts, back: Bk.cuts }, cutSleeves: F.cutBehind, color: F.fill, accent: F.acc, fabric: s.fabric, pattern: s.pattern, hemLow: F.hemLow, hasLegs: !!F.D.legs, bottom: !!F.D.bottom, form: E.formOf(s), lapel: F.lapel || null, nw: F.D.nw, collar: s.collar === 'polo' ? 'polo' : ['classic', 'mandarin'].includes(s.collar) ? s.collar : s.garment === 'suit' || s.garment === 'coat' ? s.garment : null, sleeveless: !F.SL && !F.D.wings, frame: E.FRAME };
   };
 
   /* Normalised (0..1) paths for the gold-thread animation drawn over the stage. */

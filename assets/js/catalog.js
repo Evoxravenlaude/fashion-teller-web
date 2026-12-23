@@ -70,6 +70,32 @@
     T('kilt', 'Tartan kilt', 'Scotland', 'skirt', { fabric: 'wool', color: 'forest', accent: 'crimson', pattern: 'check', fit: 'relaxed', length: 'knee', belt: true }, 'Pleated wool tartan to the knee.'),
     T('sarong', 'Batik sarong', 'Southeast Asia', 'skirt', { fabric: 'cotton', color: 'teal', accent: 'gold', pattern: 'floral', collar: 'tie', length: 'ankle' }, 'Wrapped and tied at the hip.'),
     T('guayabera', 'Guayabera', 'Caribbean', 'shirt', { fabric: 'linen', color: 'white', sleeves: 'short', pockets: true, fit: 'relaxed' }, 'The linen shirt of Havana and Veracruz.'),
+    /* West Africa */
+    T('isiagu', 'Isiagu', 'Igbo', 'kaftan', { fabric: 'velvet', color: '#7d1420', accent: 'gold', pattern: 'lion', collar: 'mandarin', embroidery: 'none', length: 'hip', fit: 'regular', buttons: true }, 'Velvet tunic worked with lion heads, gold buttons on a chain, over plain dark trousers.'),
+    T('iro-buba', 'Iro and buba', 'Owambe', 'twopiece', { fabric: 'lace', color: '#2a7f86', accent: 'gold', pattern: 'lace', collar: 'round', sleeves: 'three-quarter', fit: 'relaxed' }, 'Loose lace blouse with a wide neck, over a wrapped iro.'),
+    T('kaba-slit', 'Kaba and slit', 'Ghana', 'twopiece', { fabric: 'cotton', color: '#d9a520', accent: 'forest', pattern: 'kente', collar: 'square', sleeves: 'short', puff: true, fit: 'fitted' }, 'Fitted peplum blouse and a long skirt with a slit, both in kente.'),
+    T('fugu', 'Fugu smock', 'Ghana', 'smock', { fabric: 'aso-oke', color: '#24305c', accent: 'ivory', pattern: 'stripe', embroidery: 'neck', density: 2, sleeves: 'short' }, 'Hand-woven strips flared with gores, wide short sleeves, worked neck.'),
+    T('buba-sokoto', 'Buba and sokoto', 'Yoruba', 'kaftan', { fabric: 'cotton', color: '#2f3e8f', accent: 'white', pattern: 'adire', collar: 'round', embroidery: 'none', length: 'hip', sleeves: 'three-quarter', fit: 'relaxed' }, 'Easy round-neck top in adire with drawstring trousers.'),
+    T('corset-gown', 'Corset lace gown', 'Aso ebi', 'dress', { fabric: 'lace', color: 'emerald', accent: 'gold', pattern: 'lace', collar: 'sweetheart', sleeves: 'sleeveless', length: 'full', fit: 'fitted', corset: true, embroidery: 'none' }, 'Boned bodice with a pointed waist, mermaid skirt, laced at the back.'),
+    T('ankara-jumpsuit', 'Ankara jumpsuit', 'Party', 'jumpsuit', { fabric: 'ankara', color: '#c8452e', accent: 'mustard', pattern: 'ankara', collar: 'v', sleeves: 'sleeveless', belt: true }, 'V-neck bodice, belted waist, wide legs to the floor.'),
+    T('aso-oke-bomber', 'Aso-oke bomber', 'Street', 'bomber', { fabric: 'aso-oke', color: 'wine', accent: 'gold', pattern: 'stripe', collar: 'rib' }, 'Woven strips cut as a zip-front bomber.'),
+    /* North and East Africa */
+    T('djellaba', 'Djellaba', 'Morocco', 'kaftan', { fabric: 'wool', color: '#cdbb98', accent: 'chocolate', pattern: 'stripe', collar: 'hood', embroidery: 'none', length: 'full', fit: 'relaxed' }, 'Hooded robe with braid and knotted buttons down the front.'),
+    T('kanzu', 'Kanzu', 'East Africa', 'kaftan', { fabric: 'cotton', color: 'cream', accent: 'crimson', collar: 'round', embroidery: 'neck', density: 2, length: 'full', fit: 'relaxed' }, 'Floor-length tunic with maroon stitching at the neck and chest.'),
+    T('habesha-kemis', 'Habesha kemis', 'Ethiopia', 'dress', { fabric: 'cotton', color: 'white', accent: 'gold', pattern: 'tibeb', collar: 'round', sleeves: 'long', length: 'ankle', fit: 'regular', embroidery: 'none' }, 'White cotton dress with woven tibeb at the neck, cuffs, front and hem.'),
+    /* Asia */
+    T('ao-dai', 'Áo dài', 'Vietnam', 'aodai', { fabric: 'silk', color: '#b8405e', accent: 'ivory', pattern: 'floral' }, 'Close silk tunic, open from the waist, over wide ivory trousers.'),
+    T('anarkali', 'Anarkali', 'South Asia', 'dress', { fabric: 'chiffon', color: 'plum', accent: 'gold', pattern: 'plain', collar: 'round', sleeves: 'long', length: 'ankle', fit: 'relaxed', embroidery: 'chest-hem', density: 2 }, 'Fitted bodice and a full, sweeping skirt with a worked border.'),
+    /* Everyday */
+    T('trench', 'Trench coat', 'Rainy season', 'coat', { fabric: 'cotton', color: '#c4a77d', accent: 'bronze', collar: 'notch', belt: true, length: 'knee', form: 'woman' }, 'Double-breasted, belted, to the knee.'),
+    T('overcoat', 'Wool overcoat', 'Travel', 'coat', { fabric: 'wool', color: 'charcoal', accent: 'silver', collar: 'notch', belt: false, length: 'knee' }, 'Double-breasted wool with wide lapels.'),
+    T('tracksuit', 'Tracksuit', 'Street', 'hoodie', { fabric: 'jersey', color: '#22392f', accent: 'ivory', collar: 'hood', pockets: true, matching: true }, 'Hoodie and joggers cut from the same fleece.'),
+    T('adire-coord', 'Adire co-ord', 'Weekend', 'shirt', { fabric: 'cotton', color: '#2f3e8f', accent: 'white', pattern: 'adire', sleeves: 'short', fit: 'relaxed', pockets: true, matching: true }, 'Matching shirt and trousers in indigo adire.'),
+    T('power-suit', 'Power suit', 'Office', 'suit', { fabric: 'wool', color: '#7a1f3d', accent: 'champagne', collar: 'notch', form: 'woman' }, 'Sharp two-piece cut for a woman.'),
+    T('slip-dress', 'Slip dress', 'Evening', 'dress', { fabric: 'silk', color: 'champagne', accent: 'gold', collar: 'v', sleeves: 'sleeveless', length: 'midi', fit: 'fitted', embroidery: 'none' }, 'Silk to mid-calf, nothing added.'),
+    T('shirt-dress', 'Shirt dress', 'Weekend', 'dress', { fabric: 'linen', color: 'sage', accent: 'brown', collar: 'classic', sleeves: 'three-quarter', length: 'midi', fit: 'regular', buttons: true, belt: true, embroidery: 'none' }, 'Buttons from collar to hem, tied in with a belt.'),
+    T('pleated-midi', 'Pleated midi skirt', 'Office', 'skirt', { fabric: 'silk', color: 'forest', accent: 'gold', collar: 'pleated', fit: 'relaxed', length: 'midi' }, 'Knife pleats that move when you do.'),
+    T('varsity', 'Varsity jacket', 'Campus', 'bomber', { fabric: 'wool', color: '#1b2a4a', accent: 'ivory', collar: 'rib', contrast: true }, 'Wool body, sleeves in a second colour, ribbed trims.'),
     T('aloha-shirt', 'Aloha shirt', 'Hawaii', 'shirt', { fabric: 'cotton', color: 'sky', accent: 'coral', pattern: 'floral', sleeves: 'short', fit: 'relaxed' }, 'Short sleeves, floral print.'),
   ];
   E.template = id => E.TEMPLATES.find(t => t.id === id);
@@ -93,6 +119,11 @@
   };
   const GARMENT_PALETTES = {
     kaftan: P('senator', 'Senator Classics', ['#1B2A4A', '#3A3E45', '#F6F6F2', '#6B4423', '#1E4D33', '#101B3F'], ['#D4AF37', '#C9CDD2', '#F6F6F2', '#16181C']),
+    twopiece: P('asoebi', 'Aso Ebi', ['#6B1F3A', '#2A7F86', '#D9A520', '#1F6B4E', '#B0338A', '#F1EAD6'], ['#D4AF37', '#C9CDD2', '#1E4D33', '#E9D7A7']),
+    smock: P('tamale', 'Northern Looms', ['#24305C', '#F1EAD6', '#16181C', '#5E1A2A', '#1E4D33', '#6B4423'], ['#F4EFE3', '#D4AF37', '#16181C', '#8E1F2B']),
+    jumpsuit: P('lights', 'City Lights', ['#C8452E', '#16181C', '#1F6B4E', '#2546A8', '#F1EAD6', '#B0338A'], ['#D9A520', '#FFFFFF', '#16181C', '#D4AF37']),
+    coat: P('coats', 'Coat Stand', ['#C4A77D', '#3A3E45', '#16181C', '#1B2A4A', '#6B4423', '#5E1A2A'], ['#B0803C', '#C9CDD2', '#16181C', '#D4AF37']),
+    aodai: P('hue', 'Lotus Season', ['#B8405E', '#F6F6F2', '#7FB2E5', '#1F6F78', '#5B2E91', '#D9A520'], ['#F4EFE3', '#FFFFFF', '#16181C', '#D4AF37']),
     agbada: P('grand', 'Grand Occasion', ['#F1EAD6', '#2546A8', '#5E1A2A', '#1F6B4E', '#D4AF37', '#16181C'], ['#D4AF37', '#C9CDD2', '#E9D7A7', '#16181C']),
     boubou: P('dakar', 'Dakar Breeze', ['#2546A8', '#2AA8A8', '#E8C547', '#F6F6F2', '#C7308F', '#D97A1F'], ['#D4AF37', '#FFFFFF', '#16181C', '#C9CDD2']),
     dress: P('party', 'Party Night', ['#1F6B4E', '#B0338A', '#16181C', '#E8705E', '#5B2E91', '#D4AF37'], ['#D4AF37', '#FFFFFF', '#16181C', '#C9CDD2']),
@@ -114,16 +145,16 @@
     collarFor: COLLAR_FOR, detailsFor: DETAILS_FOR,
     sleeves: [['sleeveless', 'Sleeveless'], ['short', 'Short'], ['three-quarter', '¾'], ['long', 'Long']],
     length: [['hip', 'Hip'], ['knee', 'Knee'], ['midi', 'Midi'], ['ankle', 'Ankle'], ['full', 'Floor']],
-    lengthFor: { kaftan: LENGTHS, agbada: ['midi', 'ankle', 'full'], boubou: ['midi', 'ankle', 'full'], dress: LENGTHS, suit: [], shirt: [], tee: [], hoodie: [], bomber: [], kimono: ['knee', 'midi', 'ankle', 'full'], joggers: ['knee', 'midi', 'ankle'], trousers: ['knee', 'midi', 'ankle', 'full'], skirt: ['knee', 'midi', 'ankle', 'full'] },
-    sleevesFor: { kaftan: SLEEVES, agbada: [], boubou: [], dress: SLEEVES, suit: [], shirt: ['short', 'three-quarter', 'long'], tee: SLEEVES, hoodie: ['short', 'long'], bomber: [], kimono: [], joggers: [], trousers: [], skirt: [] },
+    lengthFor: { kaftan: LENGTHS, agbada: ['midi', 'ankle', 'full'], boubou: ['midi', 'ankle', 'full'], dress: LENGTHS, suit: [], shirt: [], tee: [], hoodie: [], bomber: [], kimono: ['knee', 'midi', 'ankle', 'full'], joggers: ['knee', 'midi', 'ankle'], trousers: ['knee', 'midi', 'ankle', 'full'], skirt: ['knee', 'midi', 'ankle', 'full'], twopiece: ['knee', 'midi', 'ankle', 'full'], smock: ['hip', 'knee'], jumpsuit: ['knee', 'midi', 'ankle', 'full'], coat: ['hip', 'knee', 'midi', 'ankle'], aodai: ['midi', 'ankle', 'full'] },
+    sleevesFor: { kaftan: SLEEVES, agbada: [], boubou: [], dress: SLEEVES, suit: [], shirt: ['short', 'three-quarter', 'long'], tee: SLEEVES, hoodie: ['short', 'long'], bomber: [], kimono: [], joggers: [], trousers: [], skirt: [], twopiece: ['short', 'three-quarter', 'long'], smock: ['short', 'three-quarter', 'long'], jumpsuit: SLEEVES, coat: [], aodai: ['three-quarter', 'long'] },
     fit: [['fitted', 'Fitted'], ['regular', 'Regular'], ['relaxed', 'Relaxed']],
-    fitFor: { kaftan: true, agbada: false, boubou: false, dress: true, suit: true, shirt: true, tee: true, hoodie: true, bomber: true, kimono: false, joggers: true, trousers: true, skirt: true },
+    fitFor: { kaftan: true, agbada: false, boubou: false, dress: true, suit: true, shirt: true, tee: true, hoodie: true, bomber: true, kimono: false, joggers: true, trousers: true, skirt: true, twopiece: true, smock: true, jumpsuit: true, coat: true, aodai: true },
     /* what the collar tab is called (the waist, for trousers and skirts), and which styles take embroidery */
     collarTitle: g => (isBottom(g) ? 'Waist' : 'Collar'), embFor: g => !isBottom(g),
     form: [['woman', 'Woman'], ['man', 'Man']],
     embroidery: [['none', 'None'], ['neck', 'Neckline'], ['chest', 'Chest'], ['chest-hem', 'Chest + hem'], ['full', 'All over']],
     fabric: Object.keys(FABRICS).map(k => [k, cap(FABRICS[k].label)]),
-    pattern: [['plain', 'Plain'], ['ankara', 'Ankara'], ['kente', 'Kente'], ['adire', 'Adire'], ['stripe', 'Aso-oke stripe'], ['lace', 'Lace'], ['brocade', 'Brocade'], ['check', 'Check'], ['floral', 'Floral']],
+    pattern: [['plain', 'Plain'], ['ankara', 'Ankara'], ['kente', 'Kente'], ['adire', 'Adire'], ['stripe', 'Aso-oke stripe'], ['lace', 'Lace'], ['brocade', 'Brocade'], ['check', 'Check'], ['floral', 'Floral'], ['lion', 'Isiagu lion'], ['tibeb', 'Tibeb border']],
     garment: Object.keys(GARMENTS).map(k => [k, GARMENTS[k].label]),
   };
   /* Switch garment while keeping the user's colours, fabric, pattern and sketch. */
@@ -150,11 +181,14 @@
     for (const [k, v] of Object.entries(COLORS)) { if (k === 'gray') continue; const m = parseInt(v.slice(1), 16), d = (r - (m >> 16)) ** 2 * 2 + (g - ((m >> 8) & 255)) ** 2 * 4 + (b - (m & 255)) ** 2 * 3; if (d < bd) { bd = d; best = k; } }
     return best;
   };
-  const TPL_WORD = { senator: 'senator set', dashiki: 'dashiki', jalabiya: 'jalabiya', kurta: 'kurta', sherwani: 'sherwani', thobe: 'thobe', abaya: 'abaya', qipao: 'qipao', kilt: 'kilt', sarong: 'sarong', 'iro-wrapper': 'wrapper', guayabera: 'guayabera', 'aloha-shirt': 'aloha shirt', haori: 'haori', yukata: 'yukata', jeans: 'jeans', chinos: 'chinos', 'denim-jacket': 'jacket' };
+  const TPL_WORD = { senator: 'senator set', dashiki: 'dashiki', jalabiya: 'jalabiya', kurta: 'kurta', sherwani: 'sherwani', thobe: 'thobe', abaya: 'abaya', qipao: 'qipao', kilt: 'kilt', sarong: 'sarong', 'iro-wrapper': 'wrapper', guayabera: 'guayabera', 'aloha-shirt': 'aloha shirt', haori: 'haori', yukata: 'yukata', jeans: 'jeans', chinos: 'chinos', 'denim-jacket': 'jacket', isiagu: 'isiagu', 'iro-buba': 'iro and buba', 'kaba-slit': 'kaba and slit', 'buba-sokoto': 'buba and sokoto', djellaba: 'djellaba', kanzu: 'kanzu', 'habesha-kemis': 'habesha kemis', anarkali: 'anarkali', trench: 'trench coat', tracksuit: 'tracksuit', 'adire-coord': 'co-ord', varsity: 'varsity jacket' };
   const garmentWord = s => {
     const t = s.template && E.template(s.template), g = s.garment; if (t && t.garment === g && TPL_WORD[t.id]) return TPL_WORD[t.id];
     if (g === 'tee') return s.collar === 'polo' ? 'polo shirt' : s.sleeves === 'sleeveless' ? 'tank top' : 'T-shirt';
+    if (s.matching) return g === 'hoodie' ? 'tracksuit' : 'co-ord';
     if (g === 'hoodie' && s.collar !== 'hood') return 'sweatshirt';
+    if (g === 'twopiece') return s.fit === 'relaxed' ? 'blouse and wrapper' : 'blouse and skirt';
+    if (g === 'jumpsuit' && s.length === 'knee') return 'playsuit';
     if (g === 'bomber' && s.collar !== 'rib') return 'jacket';
     if ((g === 'trousers' || g === 'joggers') && s.length === 'knee') return g === 'joggers' ? 'jogger shorts' : 'shorts';
     return GARMENTS[g].label.toLowerCase();
@@ -174,19 +208,19 @@
       E.OPTIONS.lengthFor[g].length ? `${cap(s.length === 'full' ? 'floor' : s.length)} length` : null,
       cap(COLLAR_LABEL[s.collar]), s.embroidery !== 'none' ? cap(EMB_LABEL[s.embroidery]) : null,
       s.pattern !== 'plain' ? cap(s.pattern) + ' pattern' : null, s.sketch.length ? `Hand sketch (${s.sketch.length} stroke${s.sketch.length === 1 ? '' : 's'})` : null,
-      has('pockets') ? 'Pockets' : null, has('belt') ? 'Belt' : null, has('buttons') ? 'Buttons' : null,
+      has('pockets') ? 'Pockets' : null, has('belt') ? 'Belt' : null, has('buttons') ? 'Buttons' : null, s.corset ? 'Boned bodice' : null, s.contrast ? `Sleeves in ${E.colorName(s.accent)}` : null, s.matching ? 'Matching trousers' : null,
       D_SET[g] || null,
     ].filter(Boolean);
   };
-  const D_SET = { kaftan: 'With trousers', agbada: 'Three-piece set', suit: 'Jacket and trousers' };
+  const D_SET = { kaftan: 'With trousers', agbada: 'Three-piece set', suit: 'Jacket and trousers', twopiece: 'Blouse and skirt', aodai: 'With trousers' };
   E.isBottom = isBottom;
 
   /* Readable change list between two specs, for the version history ("Collar → mandarin"). */
   E.diff = (a0, b0) => {
     if (!a0) return [];
-    const a = E.normalize(a0), b = E.normalize(b0), out = [], L = { garment: 'Style', form: 'Mannequin', fabric: 'Fabric', color: 'Colour', accent: 'Accent', length: 'Length', sleeves: 'Sleeves', collar: 'Collar', fit: 'Fit', embroidery: 'Embroidery', density: 'Embroidery weight', pattern: 'Pattern' };
+    const a = E.normalize(a0), b = E.normalize(b0), out = [], L = { garment: 'Style', form: 'Model', fabric: 'Fabric', color: 'Colour', accent: 'Accent', length: 'Length', sleeves: 'Sleeves', collar: 'Collar', fit: 'Fit', embroidery: 'Embroidery', density: 'Embroidery weight', pattern: 'Pattern' };
     for (const k of Object.keys(L)) if (a[k] !== b[k]) out.push(`${L[k]} → ${k === 'color' || k === 'accent' ? E.colorName(b[k]) : k === 'embroidery' ? EMB_LABEL[b[k]].replace('embroidery ', '').replace('no embroidery', 'none') : k === 'density' ? ['', 'light', 'medium', 'heavy'][b[k]] : k === 'form' ? E.formOf(b) : String(b[k]).replace('-', ' ')}`);
-    for (const k of ['puff', 'pockets', 'buttons', 'belt']) if (a[k] !== b[k]) out.push(`${cap(k === 'puff' ? 'puff sleeves' : k)} ${b[k] ? 'added' : 'removed'}`);
+    for (const k of ['puff', 'pockets', 'buttons', 'belt', 'matching', 'contrast', 'corset']) if (a[k] !== b[k]) out.push(`${cap({ puff: 'puff sleeves', matching: 'matching trousers', contrast: 'contrast sleeves', corset: 'boned bodice' }[k] || k)} ${b[k] ? 'added' : 'removed'}`);
     const sa = a.sketch.length, sb = b.sketch.length;
     if (sb > sa) out.push(`Sketch +${sb - sa} stroke${sb - sa === 1 ? '' : 's'}`); else if (sb < sa) out.push(sb ? `Sketch −${sa - sb}` : 'Sketch cleared'); else if (sb && JSON.stringify(a.sketch) !== JSON.stringify(b.sketch)) out.push('Sketch edited');
     if (JSON.stringify(a.notes) !== JSON.stringify(b.notes)) out.push(b.notes.length > a.notes.length ? 'Tailor note added' : 'Tailor notes changed');
@@ -201,7 +235,7 @@
     const base = Math.round(G.base * F.x);
     const emb = Math.round(EMB_COST[s.embroidery] * (0.7 + s.density * 0.3));
     const has = k => DETAILS_FOR[s.garment].includes(k) && s[k];
-    const extras = (s.sketch.length ? Math.min(15000, 3000 + s.sketch.length * 400) : 0) + (has('pockets') ? 2500 : 0) + (has('belt') ? 3000 : 0) + (s.puff ? 2000 : 0) + (s.length === 'full' ? 4000 : 0);
+    const extras = (s.sketch.length ? Math.min(15000, 3000 + s.sketch.length * 400) : 0) + (has('pockets') ? 2500 : 0) + (has('belt') ? 3000 : 0) + (s.puff ? 2000 : 0) + (s.length === 'full' ? 4000 : 0) + (s.corset ? 18000 : 0) + (s.matching ? Math.round(16000 * F.x) : 0);
     const labour = Math.round(base * 0.12), factor = vendor.priceFactor || 1;
     const price = Math.round(((base + emb + extras + labour) * factor) / 500) * 500;
     const complexity = 1 + (s.embroidery === 'none' ? 0 : s.density * 0.6) + (G.complex || 0) + (s.sketch.length ? 0.6 : 0);
@@ -238,15 +272,18 @@
   const has = (t, w) => new RegExp('(^|[^a-z])' + w.replace(/[-\s]/g, '[-\\s]?') + '(s|es)?([^a-z]|$)', 'i').test(t);
   const findKey = (t, table) => { let best = null, n = 0; for (const [k, v] of Object.entries(table)) for (const w of v.words) if (w.length > n && has(t, w)) { best = k; n = w.length; } return best; };
   const COLOR_NAMES = Object.keys(COLORS).sort((a, b) => b.length - a.length), ACCENT_NAMES = Object.keys(ACCENTS).sort((a, b) => b.length - a.length);
+  /* a garment with a name of its own starts from that design; what the sentence says about it is then changed */
+  const NAMED = [[/isi[-\s]?agu/, 'isiagu'], [/iro and buba|buba and iro/, 'iro-buba'], [/kaba( and slit)?/, 'kaba-slit'], [/buba and sokoto/, 'buba-sokoto'], [/fugu|batakari/, 'fugu'], [/djellaba|jellaba/, 'djellaba'], [/kanzu/, 'kanzu'], [/kemis/, 'habesha-kemis'], [/[aá]o ?d[aà]i/, 'ao-dai'], [/anarkali/, 'anarkali'], [/dashiki|danshiki/, 'dashiki'], [/jall?abiya|jellabiya/, 'jalabiya'], [/kurta/, 'kurta'], [/sherwani/, 'sherwani'], [/thobe|thawb/, 'thobe'], [/abaya/, 'abaya'], [/qipao|cheongsam/, 'qipao'], [/yukata/, 'yukata'], [/haori/, 'haori'], [/kilt/, 'kilt'], [/sarong|lungi/, 'sarong'], [/guayabera/, 'guayabera'], [/aloha|hawaiian/, 'aloha-shirt'], [/senator/, 'senator'], [/trench/, 'trench'], [/overcoat|topcoat/, 'overcoat'], [/varsity|letterman/, 'varsity'], [/track ?suit/, 'tracksuit'], [/tuxedo|black tie/, 'shawl-tux'], [/corset/, 'corset-gown'], [/slip dress/, 'slip-dress'], [/shirt ?dress/, 'shirt-dress'], [/pleated (midi )?skirt/, 'pleated-midi'], [/pencil skirt/, 'pencil-skirt'], [/iro\b|wrapper/, 'iro-wrapper']];
   E.parse = (prompt = '', hints = {}) => {
-    const t = ' ' + String(prompt).toLowerCase().slice(0, 600) + ' ';
-    const garment = findKey(t, GARMENTS) || (GARMENTS[String(hints.garment || '').toLowerCase()] ? String(hints.garment).toLowerCase() : 'kaftan');
-    const s = E.blank(garment), G = GARMENTS[garment];
+    const t = ' ' + String(prompt).toLowerCase().slice(0, 600).normalize('NFC') + ' ', named = NAMED.find(([re]) => new RegExp('(^|[^a-z])(' + re.source + ')s?([^a-z]|$)').test(t)), tpl = named && E.template(named[1]);
+    let garment = (tpl && tpl.garment) || findKey(t, GARMENTS) || (GARMENTS[String(hints.garment || '').toLowerCase()] ? String(hints.garment).toLowerCase() : 'kaftan');
+    const upper = ['trousers', 'joggers'].includes(garment) && /\b(and|with|set|plus)\b|&/.test(t) && ['hoodie', 'bomber', 'tee', 'shirt'].find(k => GARMENTS[k].words.some(w => has(t, w))); if (upper) garment = upper;          // “a shirt and trousers” is one design: the top, with trousers to match
+    const s = tpl ? { ...E.blank(garment), ...E.normalize(tpl.spec || tpl) } : E.blank(garment), G = { color: s.color };
     const fabric = findKey(t, FABRICS); if (fabric) { s.fabric = fabric; s.pattern = fabric === 'ankara' ? 'ankara' : fabric === 'aso-oke' ? 'stripe' : fabric === 'lace' ? 'lace' : fabric === 'brocade' ? 'brocade' : 'plain'; }
     const accentCtx = /(embroider|thread|trim|piping|accent|detail|button|stitch|lining|border|beading|bead)/;
     for (const c of COLOR_NAMES) {
       const m = new RegExp('(^|[^a-z])' + c.replace(' ', '[-\\s]?') + '([^a-z]|$)', 'i').exec(t); if (!m) continue;
-      const after = t.slice(m.index, m.index + c.length + 32), before = t.slice(Math.max(0, m.index - 28), m.index);
+      const after = t.slice(m.index, m.index + c.length + 32).split(/\b(?:with|and|on)\b|,/)[0], before = t.slice(Math.max(0, m.index - 28), m.index);
       const isAccent = accentCtx.test(after) || /\b(with|and)\s+(deep|bright|fine|subtle|heavy|thin)?\s*$/.test(before);
       if (isAccent && ACCENTS[c.split(' ')[0]]) { s.accent = c.split(' ')[0]; continue; }
       if (s.color === G.color && !isAccent) s.color = c;
@@ -257,7 +294,15 @@
     if (garment === 'tee') { if (/polo/.test(t)) s.collar = 'polo'; if (/tank|singlet|vest top/.test(t)) s.sleeves = 'sleeveless'; }
     if (garment === 'hoodie' && /sweatshirt|crew ?neck|no hood|without a hood/.test(t)) { s.collar = 'round'; s.pockets = false; }
     if (garment === 'bomber' && /denim|coach|trucker/.test(t)) s.collar = 'classic';
-    if (isBottom(garment)) { if (/shorts/.test(t)) s.length = 'knee'; if (/wide[-\s]?leg|palazzo|culottes/.test(t)) s.fit = 'relaxed'; if (/pleat/.test(t) && garment === 'trousers') s.collar = 'pleated'; if (/elastic/.test(t) && garment === 'joggers') s.collar = 'elastic'; if (/wrapper|iro|sarong|lungi|wrap/.test(t) && garment === 'skirt') s.collar = 'tie'; if (/kilt|tartan/.test(t)) { s.pattern = 'check'; s.fit = 'relaxed'; s.length = 'knee'; } if (/pencil/.test(t)) s.fit = 'fitted'; }
+    if (garment === 'bomber' && /varsity|letterman/.test(t)) { s.contrast = true; s.fabric = 'wool'; }
+    if (garment === 'twopiece' && /kaba|peplum|fitted|slit/.test(t)) { s.fit = 'fitted'; s.length = 'ankle'; }
+    if (garment === 'jumpsuit' && /playsuit|romper/.test(t)) s.length = 'knee';
+    if (garment === 'coat' && /trench/.test(t) && !fabric) { s.fabric = 'cotton'; s.belt = true; } else if (garment === 'coat' && !/belt|trench/.test(t)) s.belt = false;
+    if (garment === 'kaftan' && /djellaba|hood/.test(t)) s.collar = 'hood';
+    if (/corset|boned/.test(t)) s.corset = true;
+    if (/co-?ord|matching (set|trousers|pants|bottoms)|tracksuit|two[-\s]piece set/.test(t)) s.matching = true; if (upper) s.matching = true;
+    if (/contrast(ing)? sleeve/.test(t)) s.contrast = true;
+    if (isBottom(garment)) { if (/shorts/.test(t)) s.length = 'knee'; if (/wide[-\s]?leg|palazzo|culottes/.test(t)) s.fit = 'relaxed'; if (/pleat/.test(t)) s.collar = 'pleated'; if (/elastic/.test(t) && garment === 'joggers') s.collar = 'elastic'; if (/wrapper|iro|sarong|lungi|wrap/.test(t) && garment === 'skirt') s.collar = 'tie'; if (/kilt|tartan/.test(t)) { s.pattern = 'check'; s.fit = 'relaxed'; s.length = 'knee'; } if (/pencil/.test(t)) s.fit = 'fitted'; }
     if (/\b(women'?s|woman|ladies|female|for her)\b/.test(t)) s.form = 'woman'; else if (/\b(men'?s|man|gents|male|for him)\b/.test(t)) s.form = 'man';
     if (/floor[-\s]length|full[-\s]length|to the floor|maxi/.test(t)) s.length = 'full'; else if (/ankle/.test(t)) s.length = 'ankle'; else if (/midi|mid[-\s]calf|tea[-\s]length/.test(t)) s.length = 'midi'; else if (/knee/.test(t)) s.length = 'knee'; else if (/hip[-\s]length|cropped|mini/.test(t)) s.length = 'hip';
     if (/mandarin|band collar|standing collar|nehru/.test(t)) s.collar = 'mandarin'; else if (/shawl/.test(t)) s.collar = 'shawl'; else if (/notch/.test(t)) s.collar = 'notch'; else if (/v[-\s]?neck|deep neck/.test(t)) s.collar = 'v'; else if (/sweetheart/.test(t)) s.collar = 'sweetheart'; else if (/square neck/.test(t)) s.collar = 'square'; else if (/off[-\s](the[-\s])?shoulder|bardot/.test(t)) s.collar = 'off-shoulder'; else if (/round neck|crew neck|scoop/.test(t)) s.collar = 'round'; else if (/shirt collar|classic collar|point collar/.test(t)) s.collar = 'classic';
@@ -268,7 +313,8 @@
     if (/pocket/.test(t) && !/no pocket/.test(t)) s.pockets = true;
     if (/button/.test(t) && !/no button/.test(t)) s.buttons = true;
     if (/belt|sash|cinched/.test(t) && !/no belt/.test(t)) s.belt = true;
-    for (const p of ['kente', 'adire', 'floral', 'check']) if (has(t, p)) s.pattern = p;
+    if (/flower|floral|blossom/.test(t)) s.pattern = 'floral'; for (const p of ['kente', 'adire', 'check', 'tibeb']) if (has(t, p)) { s.pattern = p; if (!tpl && s.color === G.color && !COLOR_NAMES.some(c => has(t, c))) s.color = { kente: 'mustard', adire: 'indigo', tibeb: 'white' }[p] || s.color; }
+    if (/isi ?agu|lion/.test(t)) { s.pattern = 'lion'; if (garment === 'kaftan') { s.collar = 'mandarin'; s.buttons = true; s.length = 'hip'; s.embroidery = 'none'; if (!fabric) s.fabric = 'velvet'; } }
     if (/stripe/.test(t)) s.pattern = 'stripe';
     return E.normalize(s);
   };

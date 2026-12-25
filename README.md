@@ -211,54 +211,73 @@ tab (`?api=` with nothing after it switches back). Nothing needs configuring for
 command. `vercel.json` turns on clean URLs and sends the security headers; `.vercelignore` keeps `backend/`, `tests/`,
 `_src/` and the docs out of the deployment.
 
-**Backend.** Any host that runs a container or a Python process (`backend/Dockerfile`, `backend/Procfile`). Set, from
-`backend/.env.example`:
+**Everything else** (database, Paystack, Google sign-in, email, the first admin): **[GO-LIVE.md](GO-LIVE.md)** is the
+step-by-step guide, written for Vercel, where the site already is. The backend is a second Vercel project from the same
+repository with its root set to `backend/`. This section explains what is behind it.
 
-| Variable | |
+| Variable (on the backend) | |
 |---|---|
 | `DJANGO_SECRET_KEY` | Required. A long random string. |
-| `ALLOWED_HOSTS` | Required. The API's hostname. |
-| `CORS_ORIGINS` | Required. The site's origin(s); only these may call the API from a browser. |
-| `DATABASE_URL` | Postgres. Without it the API uses a SQLite file, which most hosts wipe on redeploy. |
-| `PAYSTACK_SECRET_KEY` | Turns on real payments; every payment is verified with Paystack before it is recorded. Also turns on automatic payouts (below). |
-| `SITE_URL` | The site's address. Links in emails point here. |
-| `EMAIL_HOST`, `EMAIL_HOST_USER`, `EMAIL_HOST_PASSWORD`, `DEFAULT_FROM_EMAIL` | Turns on email (below). Without them no email is sent, so password reset and address confirmation do not work. |
+| `SITE_URL` | Required. The site's address. Links in emails point here, and only this origin may call the API from a browser (list more in `CORS_ORIGINS`). |
+| `DATABASE_URL` | Required. Postgres. Set by Vercel when you connect a database. |
+| `ALLOWED_HOSTS` | The API's hostname. Not needed for a `vercel.app` address. |
+| `ADMIN_EMAILS` | Who becomes an admin on signing in, once the address is confirmed. Or run `python manage.py seed --admin you@example.com`. |
+| `PAYSTACK_SECRET_KEY` | Turns on Paystack: checkout, refunds and automatic payouts. |
+| `GOOGLE_CLIENT_ID` | Turns on the Google button. |
+| `RESEND_API_KEY` or `BREVO_API_KEY`, `DEFAULT_FROM_EMAIL` | Turns on email. Or `EMAIL_HOST…` for any SMTP provider. |
 | `PLATFORM_FEE_PERCENT` | The starting platform fee, 20 by default. After launch an admin changes it in the dashboard. |
 | `FASHN_API_KEY` | Optional. Turns on Photoreal try-on (below). |
 
-Then:
+`python manage.py prepare` makes and updates the tables; every deployment runs it. In `assets/js/config.js` only
+`apiBaseUrl` has to be set: how customers pay, the Google client ID and the fee all come from the backend.
 
-    python manage.py migrate
-    python manage.py seed --admin you@example.com      # your admin account; asks for a password
-
-and in `assets/js/config.js` set `apiBaseUrl`, `payments.paystackPublicKey` and `demoAccounts: false`. (The fee in
-`config.js` only matters in built-in mode; with the backend connected the site shows the backend's rates.)
-
-On a server the backend is locked down unless you say otherwise: debug is off, the test checkout refuses to take
+On a server the backend is locked down unless you say otherwise: debug is off, the practice checkout refuses to take
 "payments" (`ALLOW_TEST_PAYMENTS`), the sample tailors and designers are off (`SAMPLE_MODE`), and `seed` will not load
 the demo accounts without `--demo`.
 
-**Before real customers**, do the four checks under "Check with the real services": none of the outside services
-(Paystack, the email provider, the AI service) could be reached from where this was built.
+**Admin → Connections** shows what is set up, and its buttons really call each service: they catch a wrong key, a sender
+that is not verified and a webhook that was never registered, all of which look fine until a customer meets them. The
+API's own address (`/`) says in one line what is connected.
+
+### Payments
+
+With `PAYSTACK_SECRET_KEY` set, Paystack is the only way to pay. The server opens each payment for the exact amount, the
+browser gets a code for that one payment, and the server checks it with Paystack before recording anything. Card numbers
+are typed into Paystack's window and never reach this project. The practice checkout (a card form that moves no money)
+exists only in built-in mode and where `ALLOW_TEST_PAYMENTS=1`.
+
+- **Paystack's notice can beat the browser.** Either may arrive first; the customer sees a payment that worked, once.
+- **A bank transfer can land after the customer has left.** The webhook completes the order; the page they left open moves
+  on by itself.
+- **Paid twice, or paid for something cancelled meanwhile:** the extra payment goes back by itself and the customer is told.
+- **Refunds** (a cancelled order or commission, a problem settled for the customer, the Refund button) are sent through
+  Paystack. One that Paystack turns down, usually for lack of balance, shows as "Refund due" with the reason and a
+  Send refund button, and is never shown to you as done.
+
+### Sign in with Google
+
+Google's own button on the sign-in form and in Account → Sign-in. The server checks the token's signature, audience,
+issuer and expiry against Google's published keys, then finds the member by Google's permanent ID. If there is an
+account with the same email:
+
+- Gmail and Google Workspace addresses are connected to it straight away, because Google answers for those.
+- For any other address the member signs in with their password first and connects Google from their account.
+- If nobody ever confirmed that address, the password on the account stops working, along with its sessions and bank
+  details: whoever set it may not own the address.
+
+A member who joined with Google can add a password by email.
 
 ### Email
 
-Any provider that offers SMTP works; nothing in the code is tied to one. **Resend** is the pick: the quickest to set
-up, free for 3,000 emails a month (no more than 100 in a day), then $20 a month for 50,000.
+`RESEND_API_KEY` or `BREVO_API_KEY` sends over HTTPS. That matters: Railway below its Pro plan and Render's free tier
+block SMTP. `EMAIL_HOST…` sends by SMTP with any provider, where the host allows it. Resend is the pick: free for 3,000
+emails a month (no more than 100 in a day). Either needs a domain you own, with the provider's DNS records on it.
 
-1. Create the account, add your sending domain and put the DNS records it shows you (SPF, DKIM) on the domain. Without
-   them mail goes to spam.
-2. On the backend set `EMAIL_HOST=smtp.resend.com`, `EMAIL_PORT=587`, `EMAIL_HOST_USER=resend`,
-   `EMAIL_HOST_PASSWORD=<the API key>`, `DEFAULT_FROM_EMAIL=Fashion Teller <hello@yourdomain>` and `SITE_URL`.
-
-Postmark and Amazon SES work the same way with their own host, user and password (`backend/.env.example` has them).
-Until those settings are there, a server sends nothing and the site says so: "Forgot password?" answers that reset
-by email is not set up yet, nobody is asked to confirm an address, and bank details can be added without it. Set
-email up before launch; without it a member who forgets their password needs you to reset it for them.
-Emails go out after the request has answered, so a slow mail server never slows the site; every email is logged in
-the `Mail` table with whether it was sent. Sample and demo accounts have made-up addresses and are never sent to. In
-development, with no `EMAIL_HOST`, emails are printed to the console and listed at `/api/v1/dev/mail/`; that route
-does not exist with debug off.
+Until email is set up a server sends nothing and the site says so: "Forgot password?" answers that reset by email is not
+set up yet, nobody is asked to confirm an address, and bank details can be added without it. Every email is logged in the
+`Mail` table with whether it was sent; one that fails is tried again up to four times, and a retry after a timeout is not
+delivered twice (Resend). Sample and demo accounts have made-up addresses and are never sent to. In development emails are
+printed to the console and listed at `/api/v1/dev/mail/`; that route does not exist with debug off.
 
 ### The platform fee
 
@@ -343,8 +362,12 @@ To see what a real phone does:
 
 ### Check with the real services
 
-1. **A payment.** Make one test payment with your Paystack keys. If the Paystack window is blocked, the browser
-   console names the origin to add to the content security policy in `vercel.json`.
+GO-LIVE.md steps 7 and 8 cover the first round. None of the real services could be reached from where this was built:
+Paystack, Resend, Brevo and Google were tested against stand-ins that answer in their documented shapes, and Paystack's
+window with Paystack's own published script.
+
+1. **A payment**, and a bank transfer if you can: close the window before it lands and watch the order start by itself.
+   If anything is blocked, the browser console names the origin to add to the security policy in `vercel.json`.
 2. **A payout.** With test keys, confirm a delivery as a customer and watch the payout go from "On its way" to
    "Paid" for the tailor. This exercises the transfer call and the webhook, which were tested against stand-ins only.
 3. **An email.** Create an account with a real address; the confirmation should arrive within a minute and not in
@@ -398,7 +421,7 @@ All under `/api/v1/`. JSON in and out, snake_case on the wire (`api.js` converts
 (`Authorization: Bearer …`), refreshed once on a 401. Errors are `{"detail": "…"}`.
 
 ```
-Accounts      POST auth/register|login|refresh|forgot|reset|verify
+Accounts      POST auth/register|login|google|refresh|forgot|reset|verify     POST/DELETE me/google   (connect, disconnect)
               GET/PATCH me     POST me/password     POST me/verify/send     GET me/game     GET me/unread
               GET me/notifications     POST me/notifications/read
               GET/POST me/measurements     PATCH/DELETE me/measurements/{id}
@@ -425,7 +448,8 @@ Admin         GET admin/stats|users|vendors|designs|orders|payments|payouts|comm
               POST admin/users/{id}/status     admin/vendors/{id}/status     admin/orders/{number}/phase
                    admin/orders/{number}/issue     admin/payments/{id}/refund     admin/reports/{id}/resolve
                    admin/payouts/{id}   (mark as sent, or send again)
-Other         GET config   (fee, and which of email, payouts and Photoreal are on)     POST contact     GET /healthz
+              GET/POST admin/services   (Connections: what is set up; try one now)
+Other         GET config   (fee, how customers pay, and what is on)     POST contact     GET /  and  GET /healthz
               GET dev/mail   (development only)
 ```
 

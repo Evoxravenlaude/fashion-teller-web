@@ -8,11 +8,14 @@ What was checked on this build, what was found and fixed, and what is still open
 | Check | Scope | Result |
 |---|---|---|
 | Data layer | 147 checks on every product flow in built-in mode, including email links, payouts, the adjustable fee, hostile input, what "Describe it" makes of a sentence, and a tailor for every garment type | 147 pass |
-| Backend | 20 tests: rules match the site's engine on 335 recorded designs, every journey, access, payments, production guards, email, Paystack Transfers and its webhook, Photoreal (the last three against stand-ins), fee rates set by an admin and kept per job, sessions ended on the server, failed emails tried again | 20 pass |
+| Backend | 36 tests, on SQLite and on Postgres 16: rules match the site's engine on 335 recorded designs, every journey, access, payments, production guards, email, Paystack Transfers and its webhook, Photoreal (the last three against stand-ins), fee rates set by an admin and kept per job, sessions ended on the server, failed emails tried again | 20 pass |
 | Opening picture, rail, walk and bag | The page order and choosing a look; drag, take down, turn, choose a size, bag, hang back, by mouse, touch and keyboard; the looks; the bag signed out, as a customer (each piece becomes a design and a request for quotes) and as a tailor; reduced motion (51 checks) | Pass on desktop and phone (built-in) and against the backend |
 | Customer journey in a browser | Design → 3D → save → into the try-on from the studio and from the design room → quotes → pay → track → confirm → review → message → publish → commission → approve (30 checks) | Pass on desktop and phone (built-in) and against the backend |
 | Designer, tailor, admin journeys | Offer (with what the designer receives) and deliver; quote, photo update, deliver; verify, moderate, resolve a problem (26 checks) | Pass built-in and against the backend |
 | Email, payouts and the fee in a browser | Confirm an address from the emailed link, forget and reset a password, add bank details, deliver, confirm, payout arrives less the fee; the admin changes the platform rate and gives the tailor an own rate, the tailor sees it (42 checks) | Pass on desktop and phone (built-in) and against the backend |
+| Everything connected, in a browser | Google sign-in, Paystack (with Paystack's own published script), email over HTTPS and Postgres, against stand-ins for the services: accounts, payments in every order they can arrive, refunds, a commission, Admin → Connections (30 checks) | Pass on desktop and phone |
+| Launch day | The site on an empty Postgres with production settings: every public page, the first admin, a request when no tailor has joined | Pass |
+| Vercel build | The backend built with Vercel's own tool, then started from what it built | Pass |
 | Try-on | Photo, video and camera: the garment lands on the body and nowhere else, is shaped to the figure's own outline, forms behind the scan line, shows as light in Hologram view, can be cut for either form; a top leaves the legs alone and trousers start at the waist; every fit control, body points by drag and by keyboard, saved picture and exported video contain the garment, camera switches off ; a photo and a clip with odd dimensions do not freeze the page (37 checks) | Pass at desktop, phone and phone on its side; 42 against the backend with Photoreal |
 | Small movements | A photograph on every card and for every template, the card menu and the "+" by mouse and keyboard, the search box, the tilt, the opening picture's stop button, the foot of the page, less motion (31 checks) | Pass on desktop and phone |
 | Random clicking | About 940 clicks, typing and key presses at random over every page and role, looking for script errors | 0 pages with errors |
@@ -23,11 +26,35 @@ What was checked on this build, what was found and fixed, and what is still open
 | Security headers | Every page under the content security policy, the 3D view, the on-device body tracker and the pictures taken by the 3D view included | 0 blocked resources |
 | Accessibility | axe-core, WCAG 2.1 A/AA and best practice, every page, tab and role, plus open dialogs, the try-on with a picture up, the speed check, the email-link screens and the bank form with an error | 0 violations, with one accepted exception (below) |
 | Links | Every link, asset and page path in the 20 pages and the scripts | 0 broken |
-| Lint | All 41 site scripts, ESLint's recommended rules | No faults. 14 style notes left as they are: starting values that are always replaced, two async callbacks, a pattern that filters control characters on purpose, one skipped value, and the name Paystack's own script defines |
+| Lint | All 41 site scripts, ESLint's recommended rules | No faults. 11 style notes left as they are: starting values that are always replaced, a pattern that filters control characters on purpose, and one skipped value |
 | Django deploy check | `manage.py check --deploy` with production settings | 2 optional HSTS notes (below) |
 
 All browser checks ran in Chromium, with phones and tablets emulated by screen size and touch, and 3D drawn in
 software. See "Not covered": the things this round added are exactly the things an emulator says least about.
+
+## Found and fixed while connecting Paystack, Google, email and the database
+
+All of these were in the product before, and none could show without a real account or a real host.
+
+- **Every call to Paystack could have been refused.** Requests went out under Python's default name, which Paystack's
+  firewall turns away before looking at the key. All outside calls now say who is calling.
+- **Refunds never moved money.** Cancelling an order, settling a problem for the customer or pressing Refund changed our
+  record and told the customer they had been refunded; Paystack was never asked. They now go through Paystack, and one it
+  turns down stays in front of an admin with the reason.
+- **With Paystack on, checkout still offered the practice card form and an invented bank account number.** Somebody could
+  have typed a real card into it, or sent real money to an account that is not ours. With Paystack on there is only Paystack.
+- **A payment that worked could show an error.** When Paystack's notice arrived before the browser's, the customer was told
+  nothing was due.
+- **A payment could be lost.** Opening checkout a second time forgot the first attempt, even if the customer had paid it.
+- **A notice we could not check at that moment was thrown away.** Paystack is now asked to send it again.
+- **A bank transfer still on its way left the button spinning for ever.** It is explained, and the page moves on by itself.
+- **Email could only go by SMTP,** which several hosts block on their cheaper plans, so nothing would have been sent.
+- **The first visitor after a quiet spell would have got an error:** a hosted database closes idle connections, and the
+  closed one was used again.
+- **The limit on sign-in attempts was counted per server process,** and a caller could dodge it by changing a header.
+- On a live site: demo accounts were offered that do not exist there; the home page and the page for tailors scrolled the
+  names of workshops we made up; one page still had dollar prices; an empty Discover said "No designs match"; and customers
+  were told tailors were looking at their design, and would answer within minutes, when there might be none.
 
 ## Found and fixed in this round (the opening picture, photographs, new garments, try-on, small movements)
 
@@ -357,10 +384,11 @@ Listed because each was a visible bug at some point and has a test or a check be
   group), which are not part of the project. It has not been tried across body shapes, loose clothing, headscarves,
   wheelchairs, dim rooms or cluttered backgrounds. The body tracker is Google's; its model card lists where it is
   weaker.
-- **Paystack.** No payment, transfer or webhook has touched Paystack. The calls follow Paystack's documentation and
-  are tested against stand-ins that return what the documentation says.
-- **The email provider.** Messages are built and handed to the mail library in tests; none has been delivered to an
-  inbox, so spam placement and how the email looks in Gmail or Outlook are unchecked.
+- **The real Paystack, Google, Resend, Brevo, Neon and Vercel.** None could be reached from here and no account was used. The
+  calls follow each service's documentation and are tested against stand-ins; Paystack's window was tested with Paystack's
+  own published script but not its real page; the Google button was a stand-in. Admin → Connections and steps 7 and 8 of
+  `GO-LIVE.md` are there to close this gap in half an hour. Spam placement and how the email looks in Gmail or Outlook are
+  unchecked.
 - **The Photoreal service.** The request is built to FASHN's documentation and tested end to end against a stand-in.
   No picture has been made by the real service, so the quality of the result from a flat drawing of the garment is
   unknown.

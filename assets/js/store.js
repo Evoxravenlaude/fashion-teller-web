@@ -568,7 +568,7 @@
     /** The demo mailbox: every email this browser would have sent, newest first. Built-in mode only. */
     async mailbox() { return db.mail.slice(0, 40).map(clone); },
     /** What this installation has switched on. The backend answers the same question at /config/. */
-    async features() { const fees = platformFees(); return { feePercent: fees.order, fees, payouts: 'test', mail: 'demo', tryOnAi: false, paymentsLive: false }; },
+    async features() { const fees = platformFees(); return { feePercent: fees.order, fees, payouts: 'test', mail: 'demo', tryOnAi: false, paymentsLive: false, payments: 'builtin', googleClientId: '', sampleMode: true }; },
 
     /* ───── payouts: where to send the money, and what has been sent ───── */
     async listBanks() { return BANKS.map(([code, name]) => ({ code, name })); },

@@ -12,9 +12,8 @@
  * formEndpoint empty  -> contact messages and tailor applications are kept with the rest of the data (shown in Admin)
  *              set    -> any endpoint that accepts a JSON POST; they are also sent there
  * currency     Prices are quoted and paid in Nigerian naira.
- * payments     paystackPublicKey empty -> the built-in test checkout (test card or bank transfer) completes payments
- *              without moving money. Set a Paystack public key (pk_test_… or pk_live_…) to pay with Paystack;
- *              the backend then verifies every payment with Paystack before recording it (PAYSTACK_SECRET_KEY).
+ * payments     How customers pay is decided by the backend, not here: with PAYSTACK_SECRET_KEY set there, checkout is
+ *              Paystack and nothing else. In built-in mode the practice checkout completes orders without moving money.
  *              depositPercent is the share paid up front on a tailoring order; the rest is due before delivery.
  *              platformFeePercent is what Fashion Teller keeps when a payment is released to a tailor or designer:
  *              the starting rate. An admin changes it in the dashboard (Admin → Payouts), with separate rates for
@@ -28,8 +27,8 @@
  * rail         lookOfferPercent: what comes off when someone takes a complete look (0 = no offer). When it is above 0 the
  *              walk shows the full price struck out beside the reduced one and the offer is written into the request each
  *              tailor receives. Tailors still set their own quotes, so switch it on only if you mean to honour it.
- * demoAccounts true   -> the sign-in page offers one-tap demo accounts (customer, designer, tailor, admin).
- *                        Set false before launch.
+ * demoAccounts true   -> the sign-in page offers one-tap demo accounts (customer, designer, tailor, admin) in built-in
+ *                        mode, and on a backend that runs the demo data (SAMPLE_MODE). A live backend never shows them.
  * sample       Pace of the built-in sample tailors and designers while apiBaseUrl is empty: how quickly they quote
  *              on a new request, and how fast an order moves through production. (The backend has its own
  *              SAMPLE_MODE settings.)
@@ -49,7 +48,7 @@ window.FT_CONFIG = {
   formEndpoint: '',
 
   currency: { code: 'NGN', symbol: '₦', locale: 'en-NG' },
-  payments: { paystackPublicKey: '', depositPercent: 50, platformFeePercent: 20 },
+  payments: { depositPercent: 50, platformFeePercent: 20 },
   tryOn: { model: 'auto', delegate: 'GPU' },
   rail: { lookOfferPercent: 0 },
   demoAccounts: true,

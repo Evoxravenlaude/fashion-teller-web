@@ -91,15 +91,15 @@
   const PHASE_ORDER = ['concept_generated', 'vendor_assigned', 'tailoring', 'delivered'];
   const phaseIndex = p => Math.max(0, PHASE_ORDER.indexOf(p));
 
-  /* Sample tailors for the marketing pages (home compare demo, tailor rank simulator). */
+  /* Example quotes for the marketing pages (home compare demo, tailor rank simulator). No workshop is named: these are examples, not members. */
   const SAMPLE_VENDORS = (() => {
     const spec = E.template('royal-kaftan').spec;
     return [
-      { id: 'v_kano', name: 'Kano Embroidery Works', city: 'Kano', rating: 4.9, priceFactor: 1.22, speedFactor: 0.8, leadMin: 4 },
-      { id: 'v_luxe', name: 'Luxe Ankara Hubs', city: 'Lagos', rating: 4.8, priceFactor: 1.05, speedFactor: 1.1, leadMin: 6 },
-      { id: 'v_ndiaye', name: 'Maison Ndiaye', city: 'Dakar', rating: 4.7, priceFactor: 1.1, speedFactor: 1.4, leadMin: 9 },
-      { id: 'v_abuja', name: 'Maitama Bespoke', city: 'Abuja', rating: 4.5, priceFactor: 0.95, speedFactor: 0.7, leadMin: 3 },
-      { id: 'v_lbv', name: 'Casa Libreville Tailoring', city: 'Libreville', rating: 4.6, priceFactor: 0.88, speedFactor: 1.5, leadMin: 10 },
+      { id: 'v_kano', name: 'Kano tailor', city: 'Kano', rating: 4.9, priceFactor: 1.22, speedFactor: 0.8, leadMin: 4 },
+      { id: 'v_luxe', name: 'Lagos tailor', city: 'Lagos', rating: 4.8, priceFactor: 1.05, speedFactor: 1.1, leadMin: 6 },
+      { id: 'v_ndiaye', name: 'Dakar tailor', city: 'Dakar', rating: 4.7, priceFactor: 1.1, speedFactor: 1.4, leadMin: 9 },
+      { id: 'v_abuja', name: 'Abuja tailor', city: 'Abuja', rating: 4.5, priceFactor: 0.95, speedFactor: 0.7, leadMin: 3 },
+      { id: 'v_lbv', name: 'Libreville tailor', city: 'Libreville', rating: 4.6, priceFactor: 0.88, speedFactor: 1.5, leadMin: 10 },
     ].map(v => { const p = E.price(spec, v); return { id: v.id, name: v.name, city: v.city, rating: v.rating, verified: true, price: p.price, deliveryDays: p.deliveryDays }; });
   })();
 
@@ -199,6 +199,8 @@
     adminPayouts: () => get('/admin/payouts/'),
     adminPayout: (p, o) => post(`/admin/payouts/${id(p)}/`, o),
     adminFees: () => get('/admin/fees/'),
+    adminServices: () => get('/admin/services/'),
+    adminCheckService: check => post('/admin/services/', { check }),
     adminSetFees: body => put('/admin/fees/', body),
     adminSetUserFee: (u, pct) => post(`/admin/users/${id(u)}/fee/`, { feePercent: pct === '' || pct == null ? null : pct }),
   };
@@ -213,6 +215,9 @@
     signedIn: () => !!A.me(),
     async register(form) { return LOCAL ? S.register(form) : signIn(await request('/auth/register/', { method: 'POST', body: form, auth: false })); },
     async login(email, password) { return LOCAL ? S.login(email, password) : signIn(await request('/auth/login/', { method: 'POST', body: { email, password }, auth: false })); },
+    /** Google's button gives the browser a signed token; the backend checks it and opens or makes the account. */
+    async googleSignIn(credential, role) { const d = await request('/auth/google/', { method: 'POST', body: { credential, role }, auth: false }); return { user: signIn(d), created: d.created, passwordReset: d.passwordReset }; },
+    async googleLink(credential) { const u = await (credential ? post('/me/google/', { credential }) : del('/me/google/')); cachedUser.set(u); emit(); return u; },
     async logout() { if (LOCAL) return S.logout(); const t = tokens.get(); if (t?.refresh) await send('/auth/logout/', { method: 'POST', body: { refresh: t.refresh }, auth: false }).catch(() => {}); tokens.set(null); cachedUser.set(null); emit(); },
     async refreshMe() { if (LOCAL) return S.me(); if (!tokens.get()) return null; try { const u = await get('/me/'); cachedUser.set(u); emit(); return u; } catch (e) { if (e.status === 401) { tokens.set(null); cachedUser.set(null); emit(); return null; } return cachedUser.get(); } },
     async updateProfile(p) { if (LOCAL) return S.updateProfile(p); const u = await patch('/me/', p); cachedUser.set(u); emit(); return u; },
@@ -220,13 +225,16 @@
     async applyAsVendor(form) { if (LOCAL) return S.applyAsVendor(form); const d = await post('/vendors/apply/', form); if (d.access) signIn(d); else await A.refreshMe(); return d.vendor; },
     async saveDesignerProfile(o) { const p = LOCAL ? await S.saveDesignerProfile(o) : await R.saveDesignerProfile(o); if (!LOCAL) await A.refreshMe(); return p; },
 
-    /** Start a Paystack payment: the backend creates the reference it will later verify. */
-    async initPayment(target, kind) { if (LOCAL) return { reference: 'FT' + Date.now().toString(36).toUpperCase(), amount: null }; return target.commissionId ? post(`/commissions/${id(target.commissionId)}/pay/init/`) : post(`/orders/${id(target.orderId || target)}/pay/init/`, { kind }); },
+    /** Start a Paystack payment: the backend opens it with Paystack for the exact amount and hands back its access code. */
+    async initPayment(target, kind) { if (LOCAL) throw new ApiError('Paystack needs the backend.', 0); return target.commissionId ? post(`/commissions/${id(target.commissionId)}/pay/init/`) : post(`/orders/${id(target.orderId || target)}/pay/init/`, { kind }); },
 
     async verifyEmail(token) { const r = LOCAL ? await S.verifyEmail(token) : await request('/auth/verify/', { method: 'POST', body: { token }, auth: false }); if (!LOCAL) await A.refreshMe(); return r; },
 
-    /** What this installation has switched on: the platform fee, payouts, email, photoreal try-on. Asked once. */
-    features() { return A._features || (A._features = (LOCAL ? S.features() : request('/config/', { auth: false })).catch(() => ({ feePercent: 0, payouts: 'off', mail: 'off', tryOnAi: false, paymentsLive: false })).then(f => { A.ai.tryOn = !LOCAL && !!f.tryOnAi; return f; })); },
+    /** What this installation has switched on: the platform fee, how customers pay, payouts, email, Google sign-in, photoreal try-on. Asked once. */
+    features() {
+      return A._features || (A._features = (LOCAL ? S.features() : request('/config/', { auth: false })).then(f => { A.ai.tryOn = !LOCAL && !!f.tryOnAi; return f; })
+        .catch(() => { A._features = null; return { feePercent: 0, payouts: 'off', mail: 'off', tryOnAi: false, paymentsLive: false, payments: 'off', googleClientId: '' }; }));      // no answer: ask again next time
+    },
     /** Photoreal try-on: an AI service on the backend redraws a photo with the garment on. Off until features() says otherwise. */
     ai: { tryOn: false },
     async tryOnStart(designId, body) { if (!A.ai.tryOn) throw new ApiError('Photoreal try-on is not switched on.', 0); return post(`/designs/${id(designId)}/try-on/`, body); },

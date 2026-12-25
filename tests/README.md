@@ -17,10 +17,15 @@ people's ids), what “Describe it” makes of a sentence, and a tailor for ever
 
     cd backend && python manage.py test
 
-20 tests: the Python rules produce exactly what the site's JavaScript engine produces (335 recorded designs), every
+36 tests: the Python rules produce exactly what the site's JavaScript engine produces (335 recorded designs), every
 journey through the API, access between accounts, test and live payment paths, the production guards, and the three
 things that reach outside services, each against a stand-in: email (real messages built and "sent" to an in-memory
 outbox), Paystack Transfers and its signed webhook, and the Photoreal service; and the platform fee set by an admin.
+
+A third of them speak real HTTP to `browser/standins.py`, which answers as Paystack, Resend, Brevo and Google document,
+and turns away callers that do not say who they are, as their firewalls do: payments and refunds in every order things can
+arrive in, Google tokens good and forged, email over HTTPS, the Connections page, and the settings as Vercel would load
+them. Run the suite on Postgres too, which is what a live site uses:  `DATABASE_URL=postgres://… python manage.py test`
 
 ## 3. Browser (Playwright)
 
@@ -52,6 +57,7 @@ then `migrate` and `seed`). The email and payouts journey can be repeated on the
 | `flow_customer.py [size]` | A customer designs, sees it in 3D, saves, requests quotes, pays, tracks, confirms delivery, reviews, messages the tailor, publishes, then commissions a designer through to approval (27 checks). |
 | `flow_roles.py [size]` | A designer makes an offer and delivers; a tailor quotes, posts a photo update and delivers; an admin verifies, moderates and resolves a problem; the offer form shows what the designer receives (26 checks). |
 | `flow_extras.py [size]` | A new member confirms their email from the link, forgets and resets their password; a tailor adds bank details, delivers, the customer confirms, and the payout arrives less the fee; the admin sees it, changes the platform rate (a bad value refused, the example following what is typed) and gives the tailor an own rate, which the tailor sees (42 checks; 41 against the backend). Built-in mode reads the links from the demo mailbox, backend mode from the development mail log. |
+| `flow_services.py [size]` | The site with everything connected (30 checks): one tap with Google makes an account and finds it again, a password added by email, connecting and disconnecting; Paystack as the only way to pay, a closed window, Paystack's notice arriving before the browser, a transfer that lands later, refunds sent and refused; a commission; Admin → Connections. Needs its own backend, below. |
 | `tryon.py [size]` | The try-on on a photo, a video and the camera: the garment lands on the body and nowhere else, every fit control does what it says, body points move by dragging and by keyboard, the saved picture and video have the garment in them, the camera switches off, the readout shows; the garment is shaped to the figure's outline, forms behind the scan line, shows as light in Hologram view and can be cut for either form; a top leaves the legs alone and trousers start at the waist; a photo and a clip with odd dimensions, which once stopped the tracker, are dressed without freezing (37 checks; 42 against the backend, with Photoreal end to end). |
 | `craft.py [size]` | The small movements and what they must not break: a photograph on every card, the card menu and the “+” by mouse and keyboard, the search box that clears, the opening picture that can be stopped, the foot of the page, and less motion. |
 | `wardrobe.py [size]` | Every garment type and all 71 templates draw front and back, have a price, and build in 3D on both people with no bad numbers; trousers and skirts carry no sleeves or embroidery; the studio relabels Collar as Waist for them, offers every type as a style, and keeps the mannequin chosen with the design. |
@@ -61,6 +67,19 @@ then `migrate` and `seed`). The email and payouts journey can be repeated on the
 | `a11y.py [size] [out\|customer\|designer\|tailor\|admin]` | axe-core (WCAG 2.1 A/AA + best practice) on every page. |
 | `a11y_states.py` | The same on open dialogs, popovers, every studio tab and step, the 3D view, the try-on with a picture up and its controls open, the speed check's results, the password and email-link screens, the demo mailbox, and the bank details form with an error showing. |
 | `access_probe.py [api]` | Against a running backend: 123 attempts to read or change another account's things, reach staff routes, add bank details without a confirmed email, change the platform fee or their own rate without being an admin, forge a confirm or reset link, learn which addresses have accounts, post an unsigned payment webhook, or crash the API with bad input. |
+
+For `flow_services.py`, start the stand-ins and a backend that uses them (a fresh, seeded database each time):
+
+    python3 tests/browser/standins.py 8798 &
+    cd backend && python manage.py prepare && python manage.py seed --demo
+    CORS_ORIGINS=http://localhost:8788 SITE_URL=http://localhost:8788 SAMPLE_QUOTE_DELAY=0.3,1.4 SAMPLE_PHASE_SECONDS=600 \
+      ALLOW_TEST_PAYMENTS=0 THROTTLE_AUTH=1000/min PAYSTACK_API_URL=http://127.0.0.1:8798/paystack PAYSTACK_SECRET_KEY=sk_test_standin \
+      RESEND_API_URL=http://127.0.0.1:8798/resend RESEND_API_KEY=re_standin \
+      GOOGLE_CERTS_URL=http://127.0.0.1:8798/certs GOOGLE_CLIENT_ID=standin.apps.googleusercontent.com \
+      python manage.py runserver 127.0.0.1:8000 --noreload &
+
+Set `PG=0` if that database is SQLite, and `PSK_INLINE` to `dist/inline.js` from the npm package `@paystack/inline-js` to
+run Paystack's own script in place of the stub.
 
 Screenshots from the journeys land in `tests/browser/shots/`.
 

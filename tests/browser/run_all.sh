@@ -5,10 +5,13 @@
 #   API_BASE=http://127.0.0.1:8000 python3 serve.py 8788    the same site pointed at the Django backend (optional)
 # Usage: sh run_all.sh            built-in mode only
 #        sh run_all.sh backend    also the journeys and the access probe against the backend on 127.0.0.1:8000
+#        sh run_all.sh services   only flow_services.py, against a backend wired to the stand-ins (../README.md)
 cd "$(dirname "$0")" || exit 1
 AXE_JS="${AXE_JS:-node_modules/axe-core/axe.min.js}"; export AXE_JS
 line() { printf '%-34s %s\n' "$1" "$2"; }
 last() { tail -n 1 | cut -c1-110; }
+
+if [ "$1" = "services" ]; then for size in desktop phone; do line "connected services, $size" "$(python3 flow_services.py $size 2>&1 | last)"; done; exit; fi
 
 line "smoke (every page)"          "$(python3 smoke.py desktop 2>&1 | grep -c '^OK') ok, $(python3 smoke.py phone 2>&1 | grep -c '^FAIL') failing on phone"
 for size in desktop phone; do line "rail, walk and bag, $size" "$(python3 rail.py $size 2>&1 | last)"; done

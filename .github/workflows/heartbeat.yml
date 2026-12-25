@@ -1,0 +1,42 @@
+# A second heartbeat for the database, from GitHub, every other day.
+#
+# Vercel already runs one each day (backend/vercel.json). This one is the backup, and the alarm: when the backend or the
+# database does not answer, the run fails and GitHub emails you. A free Supabase project pauses after a week without
+# activity, so two quiet days are worth hearing about.
+#
+# Set up once, in the repository on GitHub: Settings → Secrets and variables → Actions →
+#   Variables:  BACKEND_URL   the backend's address, e.g. https://fashion-teller-api.vercel.app
+#   Secrets:    CRON_SECRET   the same value as CRON_SECRET in the backend's Vercel settings
+# Then Actions → Heartbeat → Run workflow, to see it pass once.
+#
+# GitHub stops scheduled workflows in a public repository after 60 days without a commit. The Vercel heartbeat does not
+# depend on this one, and GitHub emails before it stops.
+name: Heartbeat
+
+on:
+  schedule:
+    - cron: '41 9 */2 * *'
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  beat:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Ask the backend to touch the database
+        env:
+          BACKEND_URL: ${{ vars.BACKEND_URL }}
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+        run: |
+          if [ -z "$BACKEND_URL" ]; then echo "::error::Set the BACKEND_URL variable (see the top of this file)."; exit 1; fi
+          for try in 1 2 3; do
+            code=$(curl -sS -o reply.json -w '%{http_code}' --max-time 60 -H "Authorization: Bearer $CRON_SECRET" "${BACKEND_URL%/}/api/v1/heartbeat/" || echo 000)
+            if [ "$code" = 200 ]; then cat reply.json; echo; exit 0; fi
+            if [ "$code" = 401 ]; then echo "::error::The backend refused the secret: CRON_SECRET here must match CRON_SECRET in the backend's Vercel settings."; exit 1; fi
+            echo "Try $try: the backend answered $code. $(head -c 300 reply.json 2>/dev/null)"
+            sleep 30
+          done
+          echo "::error::The database did not answer. If Supabase paused the project, restore it from the Supabase dashboard."
+          exit 1

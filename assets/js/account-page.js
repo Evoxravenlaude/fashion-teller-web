@@ -1,4 +1,4 @@
-/** Account: your details and emails, measurement profiles, designer profile, payouts, password. */
+/** Account: your details and emails, measurement profiles, designer profile, payouts, password and Google. */
 (() => {
   document.addEventListener('DOMContentLoaded', async () => {
     const { $, $$ } = FT, A = window.FTApi, App = window.FTApp, Acc = window.FTAccount, esc = FT.esc;
@@ -106,7 +106,18 @@
       addEventListener('hashchange', () => { if (location.hash === '#payouts') payouts(); });
     }
 
-    /* password */
+    /* how you sign in: a password, Google, or both */
+    async function signInWays() {
+      const has = u.hasPassword !== false, f = await A.features(); $('#passForm').hidden = !has; $('#noPass').hidden = has;
+      if (!has) $('#pwSay').textContent = 'This account has no password: you sign in with Google. Add one and either will work.';
+      if (!f.googleClientId) return;
+      $('#gBox').hidden = false; $('#gOff').hidden = !u.google; $('#gBtn').hidden = !!u.google;
+      $('#gSay').textContent = u.google ? 'Connected. You can sign in with the Google button.' : 'Connect your Google account and sign in with one tap.';
+      if (!u.google) App.googleButton($('#gBtn'), { use: async c => { $('#gErr').textContent = ''; try { u = await A.googleLink(c); FT.toast('Google connected'); signInWays(); verifyBar(); } catch (x) { $('#gErr').textContent = x.message; } } });
+    }
+    signInWays();
+    $('#gOff button').addEventListener('click', async () => { $('#gErr').textContent = ''; try { u = await A.googleLink(null); FT.toast('Google disconnected'); signInWays(); } catch (x) { $('#gErr').textContent = x.message; } });
+    $('#setPass').addEventListener('click', async e => { e.target.disabled = true; try { await A.forgotPassword(u.email); FT.toast(`Sent to ${u.email}. The link works for one hour.`); } catch (x) { FT.toast(x.message); e.target.disabled = false; } });
     const sf = $('#passForm');
     sf.addEventListener('submit', async e => {
       e.preventDefault(); const d = Object.fromEntries(new FormData(sf)), err = $('.err', sf), btn = $('button[type="submit"]', sf);

@@ -22,7 +22,7 @@
       ['delivered', 'Delivered to your door', 'Quality checked and delivered. Confirm you have it to release payment.'],
     ];
     App.phaseLabel = p => (App.PHASES.find(x => x[0] === p) || [])[1] || p;
-    App.STATUS = { awaiting_payment: ['Awaiting payment', 'warn'], active: ['In production', 'gold'], balance_due: ['Balance due', 'warn'], delivered: ['Delivered', 'ok'], completed: ['Completed', 'ok'], cancelled: ['Cancelled', 'mute'], draft: ['Draft', 'mute'], requested: ['Quotes requested', 'gold'], ordered: ['In production', 'ok'], offered: ['Offered', 'gold'], accepted: ['Accepted', 'ok'], declined: ['Not chosen', 'mute'], withdrawn: ['Withdrawn', 'mute'], pending: ['Pending verification', 'warn'], verified: ['Verified', 'ok'], rejected: ['Rejected', 'bad'], suspended: ['Suspended', 'bad'], open: ['Open', 'gold'], closed: ['Closed', 'mute'], paid: ['Held', 'gold'], released: ['Released', 'ok'], refunded: ['Refunded', 'mute'], failed: ['Failed', 'bad'], new: ['New', 'gold'], approved: ['Approved', 'ok'], resolved: ['Resolved', 'mute'], published: ['Published', 'ok'] };
+    App.STATUS = { awaiting_payment: ['Awaiting payment', 'warn'], active: ['In production', 'gold'], balance_due: ['Balance due', 'warn'], delivered: ['Delivered', 'ok'], completed: ['Completed', 'ok'], cancelled: ['Cancelled', 'mute'], draft: ['Draft', 'mute'], requested: ['Quotes requested', 'gold'], ordered: ['In production', 'ok'], offered: ['Offered', 'gold'], accepted: ['Accepted', 'ok'], declined: ['Not chosen', 'mute'], withdrawn: ['Withdrawn', 'mute'], pending: ['Pending verification', 'warn'], verified: ['Verified', 'ok'], rejected: ['Rejected', 'bad'], suspended: ['Suspended', 'bad'], open: ['Open', 'gold'], closed: ['Closed', 'mute'], paid: ['Held', 'gold'], released: ['Released', 'ok'], refund_due: ['Refund due', 'warn'], refunded: ['Refunded', 'mute'], failed: ['Failed', 'bad'], new: ['New', 'gold'], approved: ['Approved', 'ok'], resolved: ['Resolved', 'mute'], published: ['Published', 'ok'] };
     /* commissions read differently from orders */
     App.CSTATUS = { requested: ['Request sent', 'gold'], offered: ['Offer waiting', 'warn'], active: ['Being designed', 'gold'], delivered: ['Ready to review', 'warn'], changes: ['Changes requested', 'gold'], approved: ['Approved', 'ok'], declined: ['Declined', 'mute'], cancelled: ['Cancelled', 'mute'] };
     App.badge = (s, map = App.STATUS) => { const [l, k] = map[s] || [String(s || '').replace(/_/g, ' '), 'mute']; return `<span class="badge ${k}">${esc(l)}</span>`; };
@@ -223,38 +223,78 @@
       return s;
     };
 
-    /* ───── checkout used outside the studio (commissions): card, bank transfer or Paystack ───── */
-    App.checkout = ({ title, amount, lines = [], note = '', pay, paystackTarget = null }) => new Promise(resolve => {
-      const hasPaystack = !!C.payments?.paystackPublicKey; let method = hasPaystack ? 'paystack' : 'card', done = false;
-      const s = App.sheet(`<h3>${esc(title)}</h3><dl class="summary">${lines.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('')}<dt>To pay now</dt><dd><b>${FT.money(amount)}</b></dd></dl>
-        <div class="tabs" role="tablist" style="margin:18px 0 14px">${hasPaystack ? '<button type="button" role="tab" data-m="paystack">Paystack</button>' : ''}<button type="button" role="tab" data-m="card">Card</button><button type="button" role="tab" data-m="transfer">Bank transfer</button></div>
-        <div data-p="card" class="paybox"><div class="form two"><div class="field full"><label for="ck-num">Card number</label><input id="ck-num" inputmode="numeric" autocomplete="cc-number" placeholder="0000 0000 0000 0000" maxlength="19"></div><div class="field"><label for="ck-exp">Expiry</label><input id="ck-exp" inputmode="numeric" autocomplete="cc-exp" placeholder="MM/YY" maxlength="5"></div><div class="field"><label for="ck-cvv">CVV</label><input id="ck-cvv" inputmode="numeric" autocomplete="cc-csc" placeholder="123" maxlength="4" type="password"></div></div><p class="muted small">Test checkout: 4084 0840 8408 4081, any future expiry, any CVV. CVV 000 simulates a declined card.</p></div>
-        <div data-p="transfer" class="paybox" hidden><dl class="summary bank"><dt>Bank</dt><dd>Providus Bank</dd><dt>Account number</dt><dd><b>9901 0023 45</b></dd><dt>Account name</dt><dd>Fashion Teller Escrow</dd><dt>Amount</dt><dd>${FT.money(amount)}</dd></dl></div>
-        <div data-p="paystack" class="paybox" hidden><p class="body small">You will pay with Paystack by card, bank, USSD or transfer, then come straight back here.</p></div>
-        ${note ? `<p class="muted small" style="margin-top:12px">${note}</p>` : ''}<p class="err" role="alert"></p><button class="btn cta" type="button" data-pay><span>Pay ${FT.money(amount)}</span></button>`, { onClose: () => { if (!done) resolve(null); } });
-      const num = $('#ck-num', s), exp = $('#ck-exp', s);
-      num.addEventListener('input', () => { num.value = num.value.replace(/\D/g, '').slice(0, 16).replace(/(\d{4})(?=\d)/g, '$1 '); });
-      exp.addEventListener('input', () => { let v = exp.value.replace(/\D/g, '').slice(0, 4); if (v.length > 2) v = v.slice(0, 2) + '/' + v.slice(2); exp.value = v; });
-      const setM = m => { method = m; $$('[data-m]', s).forEach(b => b.setAttribute('aria-selected', b.dataset.m === m)); $$('[data-p]', s).forEach(p => (p.hidden = p.dataset.p !== m)); $('[data-pay] span', s).textContent = `${m === 'transfer' ? 'I have sent' : 'Pay'} ${FT.money(amount)}`; };
-      $$('[data-m]', s).forEach(b => b.addEventListener('click', () => setM(b.dataset.m))); setM(method);
-      $('[data-pay]', s).addEventListener('click', async () => {
-        const btn = $('[data-pay]', s), err = $('.err', s); btn.disabled = true; btn.insertAdjacentHTML('afterbegin', '<span class="spin"></span>'); err.textContent = '';
-        try {
-          let out;
-          if (method === 'paystack') out = await App.paystack({ amount, target: paystackTarget, verify: reference => pay({ method: 'paystack', reference }) });
-          else out = await pay(method === 'card' ? { method, card: { number: num.value, expiry: exp.value, cvv: $('#ck-cvv', s).value } } : { method });
-          done = true; App.closeSheet(); resolve(out);
-        } catch (x) { err.textContent = x.message || 'The payment did not go through.'; btn.disabled = false; $('.spin', btn)?.remove(); }
+    /** Load one outside script when it is needed. Resolves once `has()` is true; a blocked or failed load can be tried again. */
+    const scripts = {};
+    const script = (src, has, sorry) => has() ? Promise.resolve() : scripts[src] || (scripts[src] = new Promise((ok, no) => {
+      const el = document.createElement('script'), fail = () => { delete scripts[src]; el.remove(); no(new Error(sorry)); }; el.src = src; el.async = true;
+      el.onload = () => (has() ? ok() : fail()); el.onerror = fail; document.head.appendChild(el);
+    }));
+
+    /* ───── checkout used outside the studio (commissions) ─────
+       With Paystack connected, Paystack is the only way to pay: card numbers are typed into Paystack's window and never reach us.
+       The card and bank transfer forms belong to the practice checkout, which exists only where no real money can move. */
+    App.PAY_TEXT = {
+      paystack: 'Paystack opens in a window here. Pay by card, bank transfer or USSD, and you come straight back.',
+      test: '<b>Practice payment.</b> Paystack is in test mode: no money moves. Choose one of the test options in its window, and never use a real card.',
+      off: 'Payments open soon. Nothing is due until then, and your order is saved.',
+      builtin: 'Practice checkout: no money moves. Use the test card 4084 0840 8408 4081 with any future expiry and any CVV (000 is declined). Never type a real card here.',
+    };
+    App.checkout = async ({ title, amount, lines = [], note = '', pay, paystackTarget = null }) => {
+      const mode = (await A.features()).payments || 'off', practice = mode === 'builtin';
+      return new Promise(resolve => {
+        let method = practice ? 'card' : 'paystack', done = false;
+        const s = App.sheet(`<h3>${esc(title)}</h3><dl class="summary">${lines.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('')}<dt>To pay now</dt><dd><b>${FT.money(amount)}</b></dd></dl>
+          ${practice ? `<div class="tabs" role="tablist" style="margin:18px 0 14px"><button type="button" role="tab" data-m="card">Card</button><button type="button" role="tab" data-m="transfer">Bank transfer</button></div>
+          <div data-p="card" class="paybox"><div class="form two"><div class="field full"><label for="ck-num">Card number</label><input id="ck-num" inputmode="numeric" autocomplete="off" placeholder="4084 0840 8408 4081" maxlength="19"></div><div class="field"><label for="ck-exp">Expiry</label><input id="ck-exp" inputmode="numeric" autocomplete="off" placeholder="MM/YY" maxlength="5"></div><div class="field"><label for="ck-cvv">CVV</label><input id="ck-cvv" inputmode="numeric" autocomplete="off" placeholder="123" maxlength="4" type="password"></div></div><p class="muted small">${App.PAY_TEXT.builtin}</p></div>
+          <div data-p="transfer" class="paybox" hidden><p class="muted small">Practice transfer: there is no account to pay into. Press the button and the order carries on as if ${FT.money(amount)} had arrived.</p></div>`
+          : `<div class="notice ${mode === 'paystack' ? '' : mode === 'test' ? 'gold' : 'warn'}" style="margin:18px 0 0">${App.PAY_TEXT[mode] || App.PAY_TEXT.off}</div>`}
+          ${note ? `<p class="muted small" style="margin-top:12px">${note}</p>` : ''}<p class="err" role="alert"></p><button class="btn cta" type="button" data-pay${mode === 'off' ? ' disabled' : ''}><span>Pay ${FT.money(amount)}</span></button>`, { onClose: () => { if (!done) resolve(null); } });
+        if (practice) {
+          const num = $('#ck-num', s), exp = $('#ck-exp', s);
+          num.addEventListener('input', () => { num.value = num.value.replace(/\D/g, '').slice(0, 16).replace(/(\d{4})(?=\d)/g, '$1 '); });
+          exp.addEventListener('input', () => { let v = exp.value.replace(/\D/g, '').slice(0, 4); if (v.length > 2) v = v.slice(0, 2) + '/' + v.slice(2); exp.value = v; });
+          const setM = m => { method = m; $$('[data-m]', s).forEach(b => b.setAttribute('aria-selected', b.dataset.m === m)); $$('[data-p]', s).forEach(p => (p.hidden = p.dataset.p !== m)); $('[data-pay] span', s).textContent = `${m === 'transfer' ? 'I have sent' : 'Pay'} ${FT.money(amount)}`; };
+          $$('[data-m]', s).forEach(b => b.addEventListener('click', () => setM(b.dataset.m))); setM(method);
+        }
+        $('[data-pay]', s).addEventListener('click', async () => {
+          const btn = $('[data-pay]', s), err = $('.err', s); btn.disabled = true; btn.insertAdjacentHTML('afterbegin', '<span class="spin"></span>'); err.textContent = '';
+          try {
+            let out;
+            if (method === 'paystack') out = await App.paystack({ target: paystackTarget, verify: reference => pay({ method: 'paystack', reference }) });
+            else out = await pay(method === 'card' ? { method, card: { number: $('#ck-num', s).value, expiry: $('#ck-exp', s).value, cvv: $('#ck-cvv', s).value } } : { method });
+            done = true; App.closeSheet(); resolve(out);
+          } catch (x) { err.textContent = x.message || 'The payment did not go through.'; btn.disabled = false; $('.spin', btn)?.remove(); }
+        });
       });
-    });
-    /** Paystack inline. The backend creates the reference and verifies it afterwards. */
-    App.paystack = ({ amount, target, kind, verify }) => new Promise(async (resolve, reject) => {
+    };
+    /** Paystack's window. The backend has already opened the payment for the exact amount, and checks it with Paystack afterwards. */
+    App.paystack = async ({ target, kind, verify }) => {
+      await script('https://js.paystack.co/v2/inline.js', () => window.PaystackPop, 'Paystack could not load. Check your connection, and any ad blocker.');
+      const init = await A.initPayment(target, kind);
+      const LATER = 'Your transfer is on its way. As soon as Paystack confirms it, usually within a few minutes, it shows here by itself. Do not pay again.';
+      return new Promise((resolve, reject) => new window.PaystackPop().newTransaction({
+        accessCode: init.accessCode,
+        onSuccess: t => Promise.resolve(verify(t?.reference || init.reference)).then(resolve, reject),
+        onBankTransferConfirmationPending: () => reject(Object.assign(new Error(LATER), { pending: true })),
+        /* also called just before the one above, so it waits a moment to let that one answer first */
+        onCancel: () => setTimeout(() => reject(Object.assign(new Error('You closed the payment window. If you have already paid, wait a few minutes: it shows here by itself. Do not pay twice.'), { pending: true })), 0),
+        onError: e => reject(new Error(e?.message || 'Paystack could not open this payment. Try again.')),
+      }));
+    };
+
+    /* ───── Google's own button. Not shown unless the backend has a client ID. ───── */
+    let gStart = null, gUse = null;
+    App.googleButton = async (host, { text = 'continue_with', use }) => {
+      const id = (await A.features()).googleClientId; if (!id || A.local) return false;
       try {
-        if (!window.PaystackPop) await new Promise((ok, no) => { const sc = document.createElement('script'); sc.src = 'https://js.paystack.co/v2/inline.js'; sc.onload = ok; sc.onerror = () => no(new Error('Paystack could not load. Check your connection.')); document.head.appendChild(sc); });
-        const init = await A.initPayment(target, kind);
-        new window.PaystackPop().newTransaction({ key: C.payments.paystackPublicKey, email: A.me().email, amount: Math.round((init.amount || amount) * 100), currency: 'NGN', reference: init.reference, onSuccess: async t => { try { resolve(await verify(t.reference)); } catch (e) { reject(e); } }, onCancel: () => reject(new Error('Payment cancelled.')) });
-      } catch (e) { reject(e); }
-    });
+        await script('https://accounts.google.com/gsi/client', () => window.google?.accounts?.id, 'blocked');
+        if (!gStart) { gStart = true; window.google.accounts.id.initialize({ client_id: id, callback: r => gUse?.(r.credential), ux_mode: 'popup', auto_select: false }); }
+      } catch { return false; }                                        // offline, or stopped by an ad blocker: email and password still work
+      if (!host.isConnected) return false;
+      host.closest('[hidden]')?.removeAttribute('hidden'); gUse = use;
+      window.google.accounts.id.renderButton(host, { type: 'standard', theme: 'outline', size: 'large', shape: 'rectangular', logo_alignment: 'center', text, width: Math.max(220, Math.min(400, host.clientWidth || 320)), click_listener: () => (gUse = use) });
+      return true;
+    };
     App.report = (kind, id) => App.ask('Report this', 'Tell us what is wrong. A person at Fashion Teller reviews every report.', [{ name: 'reason', label: 'Reason', type: 'select', options: kind === 'design' ? ['Copied from someone else', 'Offensive or inappropriate', 'Spam or advertising', 'Something else'] : ['Abusive or harassing', 'Spam or scam', 'Pretending to be someone else', 'Something else'] }, { name: 'note', label: 'Details', type: 'textarea', optional: true, max: 500 }], { ok: 'Send report', submit: d => A.reportContent({ kind, id, ...d }) }).then(r => { if (r) FT.toast('Thank you. We will look at it.'); });
     App.review = (kind, id, name) => App.ask(`Review ${name}`, 'Your review is public and helps other customers choose.', [{ name: 'rating', label: 'Your rating', type: 'stars', value: 5 }, { name: 'text', label: 'What was it like?', type: 'textarea', optional: true, max: 600, placeholder: 'Fit, finishing, communication, timing…' }], { ok: 'Post review', submit: d => A.addReview({ kind, id, rating: Number(d.rating), text: d.text }) });
 
@@ -345,6 +385,7 @@
     Acc.formHtml = ({ mode = 'in', role = 'customer', standalone = false } = {}) => `
       <div class="tabs auth-tabs" role="tablist"><button type="button" role="tab" data-mode="in" aria-selected="${mode === 'in'}">Sign in</button><button type="button" role="tab" data-mode="up" aria-selected="${mode === 'up'}">Create account</button></div>
       <form class="form two auth-form" data-mode="${mode}" novalidate>
+        <div class="full gwrap" hidden><div class="gbtn" data-google></div><p class="gor"><span>or with your email</span></p></div>
         <div class="field full" data-up><span class="lbl">I am here to</span><div class="seg sm" data-rolepick><button type="button" data-v="customer" aria-pressed="${role !== 'tailor'}">Design and wear</button><button type="button" data-v="tailor" aria-pressed="${role === 'tailor'}">Make clothes (tailor)</button></div></div>
         <div class="field full" data-up><label for="au-name">Full name</label><input id="au-name" name="name" autocomplete="name" maxlength="80"></div>
         <div class="field full"><label for="au-email">Email</label><input id="au-email" name="email" type="email" autocomplete="${mode === 'in' ? 'username' : 'email'}" inputmode="email" placeholder="you@example.com" maxlength="120"></div>
@@ -353,7 +394,7 @@
         <div class="field" data-up><label for="au-country">Country</label><select id="au-country" name="country">${COUNTRIES.map(c => `<option${c === 'Nigeria' ? ' selected' : ''}>${esc(c)}</option>`).join('')}</select></div>
         <p class="err full" role="alert"></p>
         <div class="full row-btns"><button class="btn gold" type="submit" data-submit>Sign in</button>${standalone ? '' : '<button class="btn ghost" type="button" data-cancel>Not now</button>'}</div>
-        ${C.demoAccounts ? `<div class="full demo-accts"><span>Try a demo account</span><div class="chips"><button class="chip" type="button" data-demo="customer">Customer</button><button class="chip" type="button" data-demo="designer">Designer</button><button class="chip" type="button" data-demo="tailor">Tailor</button><button class="chip" type="button" data-demo="admin">Admin</button></div></div>` : ''}
+        ${C.demoAccounts ? `<div class="full demo-accts"${A.local ? '' : ' hidden'}><span>Try a demo account</span><div class="chips"><button class="chip" type="button" data-demo="customer">Customer</button><button class="chip" type="button" data-demo="designer">Designer</button><button class="chip" type="button" data-demo="tailor">Tailor</button><button class="chip" type="button" data-demo="admin">Admin</button></div></div>` : ''}
         ${A.local ? '<p class="full muted" style="font-size:13px;margin:0">Accounts are kept in this browser until the backend is connected. Your password is hashed before it is saved.</p>' : ''}
       </form>`;
     const DEMO = A.DEMO || { customer: { email: 'customer@demo.fashionteller', password: 'fashion2026' }, designer: { email: 'designer@demo.fashionteller', password: 'fashion2026' }, tailor: { email: 'tailor@demo.fashionteller', password: 'fashion2026' }, admin: { email: 'admin@demo.fashionteller', password: 'fashion2026' } };
@@ -363,6 +404,16 @@
       $$('[data-mode]', root).forEach(b => b.addEventListener('click', () => setMode(b.dataset.mode)));
       const rp = $('[data-rolepick]', form); if (rp) FT.seg(rp, v => { r = v; setMode(m); });
       setMode(m);
+      const welcome = (u, words) => { document.dispatchEvent(new CustomEvent('ft:auth', { detail: { user: u } })); FT.toast(words); onDone?.(u); };
+      A.features().then(f => { if (f.sampleMode) $('.demo-accts', form)?.removeAttribute('hidden'); });          // demo accounts exist only where the demo data does
+      App.googleButton($('[data-google]', form), { use: async credential => {
+        const err = $('.err', form), wrap = $('.gwrap', form); err.textContent = ''; wrap.classList.add('wait');
+        try {
+          const { user, created, passwordReset } = await A.googleSignIn(credential, r), first = user.name.split(' ')[0];
+          welcome(user, passwordReset ? `Welcome back, ${first}. This address had never been confirmed, so its old password no longer works.` : created ? `Welcome, ${first}` : `Welcome back, ${first}`);
+        } catch (x) { err.textContent = x.message || 'That did not go through.'; }
+        finally { wrap.classList.remove('wait'); }
+      } });
       form.addEventListener('click', e => { if (e.target.closest('[data-forgot]')) { location.href = '/signin?forgot=' + encodeURIComponent($('#au-email', form).value.trim()); return; } const d = e.target.closest('[data-demo]'); if (!d) return; const acct = DEMO[d.dataset.demo]; $('#au-email', form).value = acct.email; $('#au-pass', form).value = acct.password; setMode('in'); form.requestSubmit(); });
       form.addEventListener('submit', async e => {
         e.preventDefault();
@@ -372,9 +423,7 @@
         btn.disabled = true; btn.innerHTML = '<span class="spin"></span>' + (m === 'in' ? 'Signing in' : 'Creating account'); err.textContent = '';
         try {
           const u = m === 'in' ? await A.login(data.email, data.password) : await A.register({ ...data, role: r });
-          document.dispatchEvent(new CustomEvent('ft:auth', { detail: { user: u } }));
-          FT.toast(m === 'in' ? `Welcome back, ${u.name.split(' ')[0]}` : `Welcome, ${u.name.split(' ')[0]}`);
-          onDone?.(u);
+          welcome(u, m === 'in' ? `Welcome back, ${u.name.split(' ')[0]}` : `Welcome, ${u.name.split(' ')[0]}`);
         } catch (x) { err.textContent = x.message || 'That did not go through.'; }
         finally { btn.disabled = false; setMode(m); }
       });

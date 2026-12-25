@@ -20,7 +20,7 @@
       if (my !== token) return;
       st.total = r.total;
       $('#fCount').textContent = r.total ? App.plural(r.total, 'design') : '';
-      if (reset) feed.innerHTML = r.items.length ? '<div class="feed-grid"></div>' : (EMPTY[st.sort]?.() || App.empty(App.ICON.design, 'No designs match', 'Try another style or a shorter search.', '<button class="btn ghost" type="button" data-clear>Clear filters</button>'));
+      if (reset) feed.innerHTML = r.items.length ? '<div class="feed-grid"></div>' : (EMPTY[st.sort]?.() || (!st.q && !st.garment ? App.empty(App.ICON.design, 'Nothing published yet', 'Design something and publish it: the first ones are seen by everybody who comes.', '<a class="btn gold" href="/studio?new=1">Start designing</a>') : '') || App.empty(App.ICON.design, 'No designs match', 'Try another style or a shorter search.', '<button class="btn ghost" type="button" data-clear>Clear filters</button>'));
       const grid = $('.feed-grid', feed);
       if (grid) { grid.insertAdjacentHTML('beforeend', r.items.map((d, i) => App.dcard(d, { rank: st.sort === 'trending' && !st.q && !st.garment && st.offset + i < 3 ? st.offset + i + 1 : null })).join('')); App.hydrate(grid); }
       st.offset += r.items.length; more.hidden = st.offset >= r.total; more.disabled = false;

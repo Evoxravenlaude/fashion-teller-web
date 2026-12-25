@@ -9,7 +9,7 @@
       const my = ++token; let list;
       try { list = await A.listDesigners(st); work = work || (await App.workOf()); } catch (e) { root.innerHTML = `<p class="err">${FT.esc(e.message)}</p>`; return; }
       if (my !== token) return;
-      root.innerHTML = list.length ? `<div class="pgrid">${list.map(p => App.pcard(p, work[p.id])).join('')}</div>` : App.empty(App.ICON.people, 'No designers match', 'Try another style, or clear the search.');
+      root.innerHTML = list.length ? `<div class="pgrid">${list.map(p => App.pcard(p, work[p.id])).join('')}</div>` : !st.q && !st.specialty && !st.open ? App.empty(App.ICON.people, 'No designers yet', 'Publish your work under your own name and take commissions.', '<a class="btn gold" href="/account#designer">Be the first</a>') : App.empty(App.ICON.people, 'No designers match', 'Try another style, or clear the search.');
       const me = A.me(); $('#becomeBtn').textContent = me?.designer ? 'Edit my designer profile' : 'Become a designer'; $('#becomeBtn').hidden = !!me && me.role !== 'customer';
     }
     $('#pSpec').addEventListener('click', e => {

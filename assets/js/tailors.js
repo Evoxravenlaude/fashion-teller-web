@@ -4,7 +4,7 @@
     const base = FTApi.SAMPLE_VENDORS.map(v => ({ ...v }));
 
     /* marquee */
-    const names = base.map(v => v.name).concat(['Aso Ebi Atelier', 'Bogolan Studio', 'Lagos Island Fashion House']);
+    const names = window.FTEngine.OPTIONS.garment.map(g => g[1]);                 // what tailors here can be asked to make
     const row = names.map(n => `<span>${FT.STAR}${FT.esc(n)}</span>`).join('');
     $('#mq').innerHTML = FT.render.marquee === false ? row : row + row;
 

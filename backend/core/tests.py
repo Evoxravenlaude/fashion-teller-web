@@ -225,7 +225,9 @@ class ApiTest(TestCase):
         o = self.ok('post', '/orders/', {'quote_id': q['id']})
         self.fails('post', f"/orders/{o['id']}/pay/", {'method': 'card', 'card': CARD}, 400, 'Paystack')                 # the test checkout is off when a key is set
         self.fails('post', f"/orders/{o['id']}/pay/", {'method': 'paystack', 'reference': 'FTFORGED'}, 400, 'not one we issued')
-        init = self.ok('post', f"/orders/{o['id']}/pay/init/", {}); self.assertEqual(init['amount'], o['total'])
+        asked = []
+        with mock.patch.object(X, 'paystack', lambda m, path, body=None: asked.append((path, body)) or {'access_code': 'ac_1'}): init = self.ok('post', f"/orders/{o['id']}/pay/init/", {})
+        self.assertEqual((init['amount'], init['access_code'], asked[0][0], asked[0][1]['amount'], asked[0][1]['reference']), (o['total'], 'ac_1', '/transaction/initialize', o['total'] * 100, init['reference']))
         self.assertEqual(Order.objects.get(number=o['id']).status, 'awaiting_payment')
 
     @override_settings(ALLOW_TEST_PAYMENTS=False)
@@ -417,6 +419,7 @@ class ExtrasTest(TestCase):
             if path.startswith('/bank/resolve'): return {'account_name': 'KEMI LAWAL'}
             if path.startswith('/bank'): return [{'code': '058', 'name': 'Guaranty Trust Bank', 'active': True}]
             if path == '/transferrecipient': return {'recipient_code': 'RCP_abc'}
+            if path == '/transaction/initialize': return {'access_code': 'ac_x'}
             if path == '/transfer': return {'status': 'pending', 'transfer_code': f'TRF_{len(calls)}'}
             if path.startswith('/transfer/verify/'):
                 if lost['is']: raise X.Fail('Transfer not found', 502)
@@ -450,7 +453,8 @@ class ExtrasTest(TestCase):
         # a payment whose browser tab closed before we heard back is finished by the webhook
         self.login('customer'); d = self.ok('post', '/designs/', {'spec': self.template('ankara-shirt')}); m = self.ok('post', '/me/measurements/', {'values': {'chest': 96, 'waist': 80}})
         self.ok('post', f"/designs/{d['id']}/requests/", {'measurement_id': m['id']}); q = self.ok('get', f"/designs/{d['id']}/quotes/")[0]
-        o = self.ok('post', '/orders/', {'quote_id': q['id']}); init = self.ok('post', f"/orders/{o['id']}/pay/init/", {})
+        o = self.ok('post', '/orders/', {'quote_id': q['id']})
+        with mock.patch.object(X, 'paystack', fake): init = self.ok('post', f"/orders/{o['id']}/pay/init/", {})
         with mock.patch('core.api.paystack_verify', lambda ref: (o['total'], 'NGN')):
             self.assertEqual(hook('charge.success', {'reference': init['reference']}), 200); self.assertEqual(hook('charge.success', {'reference': init['reference']}), 200)
         self.assertEqual((Order.objects.get(number=o['id']).status, Payment.objects.filter(order__number=o['id'], status='paid').count()), ('active', 1))
@@ -481,3 +485,193 @@ class ExtrasTest(TestCase):
             from datetime import timedelta as _td
             TryOnJob.objects.filter(id=j['id']).update(created_at=_now() - _td(hours=2)); self.fails('post', url, {'image': pic, 'garment': pic}, 429, 'today')
             self.assertEqual((self.ok('get', f"/try-on/{j['id']}/")['image'], TryOnJob.objects.get(id=j['id']).image), ('', ''))
+
+
+# ───────── against stand-ins that answer like the real services (tests/browser/standins.py) ─────────
+import importlib.util, os, subprocess, sys, threading
+
+from django.core.management import call_command as run
+from django.db import connection
+
+from . import google, net, services
+from .models import Setting
+
+SITE = Path(__file__).resolve().parents[2]
+
+
+def load_standins():
+    spec = importlib.util.spec_from_file_location('standins', SITE / 'tests' / 'browser' / 'standins.py'); m = importlib.util.module_from_spec(spec); spec.loader.exec_module(m)
+    return m
+
+
+@override_settings(SAMPLE_MODE=True, SAMPLE_QUOTE_DELAY=(0, 0), SAMPLE_PHASE_SECONDS=1e9, ALLOW_TEST_PAYMENTS=False, PAYMENTS_LIVE=True, PAYSTACK_SECRET_KEY='sk_test_standin', PAYOUTS='paystack',
+                   PLATFORM_FEE_PERCENT=20.0, MAIL_ASYNC=False, MAIL_MODE='resend', EMAIL_BACKEND='core.mailers.ResendBackend', RESEND_API_KEY='re_standin', BREVO_API_KEY='xkeysib-standin',
+                   DEFAULT_FROM_EMAIL='Fashion Teller <hello@site.test>', SITE_URL='https://site.test', GOOGLE_CLIENT_ID='standin.apps.googleusercontent.com', ADMIN_EMAILS={'boss@gmail.com'})
+class ServicesTest(TestCase):
+    """Paystack, email over HTTPS and Google sign-in, over real HTTP to stand-ins."""
+    setUpTestData = classmethod(lambda cls: call_command('seed', demo=True, verbosity=0))
+    call, ok, fails, login, template = ApiTest.call, ApiTest.ok, ApiTest.fails, ApiTest.login, ApiTest.template
+
+    @classmethod
+    def setUpClass(cls):
+        super().setUpClass()
+        cls.S = load_standins(); cls.server = cls.S.serve(0); base = f'http://127.0.0.1:{cls.server.server_address[1]}'
+        threading.Thread(target=cls.server.serve_forever, daemon=True).start()
+        cls.urls = override_settings(PAYSTACK_API_URL=base + '/paystack', RESEND_API_URL=base + '/resend', BREVO_API_URL=base + '/brevo', GOOGLE_CERTS_URL=base + '/certs'); cls.urls.enable()
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.urls.disable(); cls.server.shutdown(); cls.server.server_close(); super().tearDownClass()
+
+    def setUp(self):
+        ApiTest.setUp(self); st = self.S.S; st['transactions'].clear(); st['refuse'] = ''
+        for k in ('refunds', 'transfers', 'mails', 'calls'): st[k].clear()
+
+    def order(self):
+        self.login('customer')
+        d = self.ok('post', '/designs/', {'spec': self.template('ankara-shirt')}); m = self.ok('post', '/me/measurements/', {'values': {'chest': 96, 'waist': 80}})
+        self.ok('post', f"/designs/{d['id']}/requests/", {'measurement_id': m['id']}); q = self.ok('get', f"/designs/{d['id']}/quotes/")[0]
+        return self.ok('post', '/orders/', {'quote_id': q['id']})
+
+    def hook(self, event, data):
+        raw = json.dumps({'event': event, 'data': data}).encode()
+        with self.captureOnCommitCallbacks(execute=True):
+            return self.client.post('/api/v1/webhooks/paystack/', raw, content_type='application/json', HTTP_X_PAYSTACK_SIGNATURE=hmac.new(b'sk_test_standin', raw, hashlib.sha512).hexdigest()).status_code
+
+    def init(self, o): return self.ok('post', f"/orders/{o['id']}/pay/init/", {})['reference']
+    def paid(self, ref): self.S.S['transactions'][ref]['status'] = 'success'
+    def do(self, method, path, body=None):
+        with self.captureOnCommitCallbacks(execute=True): return self.ok(method, path, body)
+
+    def test_outside_calls_say_who_they_are(self):
+        self.assertEqual(net.call('GET', self.server_url('/paystack/balance'), headers={'Authorization': 'Bearer sk_test_standin'})[0], 200)
+        import urllib.error, urllib.request
+        with self.assertRaises(urllib.error.HTTPError) as e: urllib.request.urlopen(urllib.request.Request(self.server_url('/paystack/balance'), headers={'Authorization': 'Bearer sk_test_standin'}))
+        self.assertEqual(e.exception.code, 403)                                          # what every call would have met with Python's default name
+
+    def server_url(self, path): return f'http://127.0.0.1:{self.server.server_address[1]}{path}'
+
+    def test_a_payment_through_paystack(self):
+        o = self.order(); ref = self.init(o)
+        self.fails('post', f"/orders/{o['id']}/pay/", {'method': 'paystack', 'reference': ref}, 402, 'not been charged')      # opened, not paid
+        self.S.S['transactions'][ref]['status'] = 'pending'; self.fails('post', f"/orders/{o['id']}/pay/", {'method': 'paystack', 'reference': ref}, 402, 'still sending')
+        self.paid(ref); d = self.do('post', f"/orders/{o['id']}/pay/", {'method': 'paystack', 'reference': ref}); self.assertEqual((d['order']['status'], d['payment']['status'], d['payment']['amount']), ('active', 'paid', o['total']))
+        self.assertEqual(self.hook('charge.success', {'reference': ref}), 200); self.assertEqual(Payment.objects.filter(order__number=o['id'], status='paid').count(), 1)
+
+    def test_paystack_tells_us_before_the_browser_does(self):
+        o = self.order(); ref = self.init(o); self.paid(ref)
+        self.assertEqual(self.hook('charge.success', {'reference': ref}), 200); self.assertEqual(Order.objects.get(number=o['id']).status, 'active')
+        d = self.ok('post', f"/orders/{o['id']}/pay/", {'method': 'paystack', 'reference': ref}); self.assertEqual((d['order']['status'], d['payment']['reference']), ('active', ref))      # not "nothing is due"
+        self.login('designer'); self.fails('post', f"/orders/{o['id']}/pay/", {'method': 'paystack', 'reference': ref}, 404, 'not found')                                                     # and only its owner is told
+
+    def test_an_earlier_attempt_that_was_paid_still_counts(self):
+        o = self.order(); a = self.init(o); b = self.init(o); self.paid(a)                      # paid in a tab that was closed, after which checkout was opened again
+        self.assertEqual(self.hook('charge.success', {'reference': a}), 200); self.assertEqual(Order.objects.get(number=o['id']).status, 'active')
+        self.paid(b); self.assertEqual(self.hook('charge.success', {'reference': b}), 200)       # and the second one paid as well: that money goes back by itself
+        self.assertEqual([r['reference'] for r in self.S.S['refunds']], [b]); self.assertEqual({p.reference: p.status for p in Payment.objects.filter(order__number=o['id'])}, {a: 'paid', b: 'refunded'})
+        self.assertEqual(Order.objects.get(number=o['id']).paid, o['total']); self.assertTrue(Notification.objects.filter(user__email='customer@demo.fashionteller', title__contains='on its way back').exists())
+
+    def test_paystack_is_asked_to_tell_us_again_when_we_cannot_check(self):
+        o = self.order(); ref = self.init(o); self.paid(ref); self.S.S['refuse'] = '/transaction/verify'
+        self.assertEqual(self.hook('charge.success', {'reference': ref}), 503); self.assertEqual(Order.objects.get(number=o['id']).status, 'awaiting_payment')
+        self.S.S['refuse'] = ''; self.assertEqual(self.hook('charge.success', {'reference': ref}), 200); self.assertEqual(Order.objects.get(number=o['id']).status, 'active')
+
+    def test_refunds_move_the_money(self):
+        o = self.order(); ref = self.init(o); self.paid(ref); self.do('post', f"/orders/{o['id']}/pay/", {'method': 'paystack', 'reference': ref})
+        self.S.S['refuse'] = '/refund'; self.assertEqual(self.do('post', f"/orders/{o['id']}/cancel/")['status'], 'cancelled')
+        p = Payment.objects.get(reference=ref); self.assertEqual((p.status, self.S.S['refunds']), ('refund_due', [])); self.assertIn('balance is not enough', p.note)       # said plainly, not marked as done
+        self.login('admin'); row = next(x for x in self.ok('get', '/admin/payments/') if x['reference'] == ref); self.assertEqual((row['status'], 'balance' in row['note']), ('refund_due', True))
+        self.assertIn('refunds', [s['key'] for s in self.ok('get', '/admin/services/')['services']]); self.fails('post', f'/admin/payments/{p.id}/refund/', {}, 502, 'balance')
+        self.S.S['refuse'] = ''; self.assertEqual(self.ok('post', f'/admin/payments/{p.id}/refund/', {})['status'], 'refunded'); self.assertEqual([r['reference'] for r in self.S.S['refunds']], [ref])
+        self.fails('post', f'/admin/payments/{p.id}/refund/', {}, 400, 'Only a payment still held'); self.assertEqual(self.hook('refund.failed', {'transaction_reference': ref}), 200); p.refresh_from_db(); self.assertEqual(p.status, 'refund_due')
+        self.assertEqual(self.ok('post', f'/admin/payments/{p.id}/refund/', {})['status'], 'refunded'); self.assertEqual(len(self.S.S['refunds']), 1)                          # Paystack says it already went: not an error, and not twice
+
+    def test_email_over_https(self):
+        u = User.objects.create_user('ada@example.com', PW, name='Ada Obi')
+        with self.captureOnCommitCallbacks(execute=True): m = X.send_verification(u)
+        m.refresh_from_db(); sent = self.S.S['mails'][-1]; self.assertEqual((m.status, sent['to'], sent['from'], sent['html']), ('sent', ['ada@example.com'], 'Fashion Teller <hello@site.test>', True)); self.assertIn('https://site.test/signin?verify=', sent['text'])
+        Mail.objects.filter(id=m.id).update(status='queued'); X.deliver(m.id); self.assertEqual(len(self.S.S['mails']), 1)          # sent again after a timeout: delivered once
+        with self.settings(DEFAULT_FROM_EMAIL='hello@unverified.com'), self.captureOnCommitCallbacks(execute=True): m = X.send_mail(u, 'order', 'Hi', 'Hi', '/')
+        m.refresh_from_db(); self.assertEqual(m.status, 'failed'); self.assertIn('domain is not verified', m.error)
+        with self.settings(EMAIL_BACKEND='core.mailers.BrevoBackend'), self.captureOnCommitCallbacks(execute=True): X.send_mail(u, 'order', 'By Brevo', 'Hi', '/')
+        self.assertEqual((self.S.S['mails'][-1]['via'], self.S.S['mails'][-1]['from']), ('brevo', 'hello@site.test'))
+
+    def g(self, email, expect=200, role='customer', **kw):
+        self.c.credentials(); r = self.c.post('/api/v1/auth/google/', {'credential': self.S.token(email, **kw), 'role': role}, format='json'); self.assertEqual(r.status_code, expect, r.data); return r.data
+
+    def test_google_makes_an_account_and_finds_it_again(self):
+        d = self.g('Zainab@gmail.com', sub='g1', name='Zainab Bello', role='tailor'); u = d['user']; self.assertEqual((u['email'], u['name'], u['role'], u['email_verified'], u['google'], u['has_password'], d['created']), ('zainab@gmail.com', 'Zainab Bello', 'tailor', True, True, False, True))
+        self.assertEqual(self.g('new-address@gmail.com', sub='g1')['user']['id'], u['id'])                                   # by Google's ID, whatever the address says now
+        self.assertEqual(self.g('x@gmail.com', sub='g9', role='admin')['user']['role'], 'customer')                           # nobody can ask to be an admin
+        self.fails('post', '/auth/login/', {'email': 'zainab@gmail.com', 'password': 'whatever1'}, 401, 'made with Google')
+        with self.captureOnCommitCallbacks(execute=True): self.ok('post', '/auth/forgot/', {'email': 'zainab@gmail.com'})        # and may add a password by email
+        tok = urllib.parse.unquote(self.S.S['mails'][-1]['text'].split('reset=')[1].split()[0]); self.ok('post', '/auth/reset/', {'token': tok, 'password': 'my-new-pass1'}); self.assertTrue(self.ok('post', '/auth/login/', {'email': 'zainab@gmail.com', 'password': 'my-new-pass1'})['user']['has_password'])
+
+    def test_google_tokens_that_are_not_ours_are_refused(self):
+        from cryptography.hazmat.primitives.asymmetric import rsa
+        n = User.objects.count()
+        for kw in ({'aud': 'another-site.apps.googleusercontent.com'}, {'exp': -3600}, {'iss': 'https://evil.example'}, {'key': rsa.generate_private_key(public_exponent=65537, key_size=2048)}, {'verified': '0'}): self.g('a@gmail.com', 401, **kw)
+        import jwt
+        for bad in ('', 'x', 7, None, jwt.encode({'sub': '1', 'email': 'a@gmail.com', 'email_verified': True, 'aud': 'standin.apps.googleusercontent.com', 'iss': 'accounts.google.com', 'iat': 1, 'exp': 9e9}, 'k' * 32, algorithm='HS256', headers={'kid': 'standin-1'})):
+            self.fails('post', '/auth/google/', {'credential': bad}, 401, 'did not go through')
+        self.assertEqual(User.objects.count(), n)
+        with self.settings(GOOGLE_CLIENT_ID=''): self.g('a@gmail.com', 503)
+        with self.settings(GOOGLE_CERTS_URL='http://127.0.0.1:9/certs'): self.g('a@gmail.com', 502)
+
+    def test_google_and_an_account_that_exists(self):
+        known = User.objects.create_user('bola@gmail.com', PW, name='Bola', email_verified=True); d = self.g('bola@gmail.com', sub='b1'); self.assertEqual((d['user']['id'], d['user']['has_password'], d['password_reset']), (str(known.id), True, False))
+        self.g('bola@gmail.com', 409, sub='b2')                                                                                # a second Google account cannot take it over
+        # an address nobody confirmed: whoever registered it may not own it, so their way in is closed when the owner arrives
+        self.ok('post', '/auth/register/', {'name': 'Not Chika', 'email': 'chika@gmail.com', 'password': 'squatter-1'}); squat = self.ok('post', '/auth/login/', {'email': 'chika@gmail.com', 'password': 'squatter-1'})
+        PayoutAccount.objects.create(user_id=squat['user']['id'], bank_code='058', bank_name='GTBank', account_name='NOT CHIKA', last4='1111')
+        d = self.g('chika@gmail.com', sub='c1'); self.assertEqual((d['user']['id'], d['password_reset'], d['user']['email_verified']), (squat['user']['id'], True, True))
+        self.call('post', '/auth/login/', {'email': 'chika@gmail.com', 'password': 'squatter-1'}, 401); self.call('post', '/auth/refresh/', {'refresh': squat['refresh']}, 401); self.assertFalse(PayoutAccount.objects.filter(user_id=squat['user']['id']).exists())
+        # Google does not speak for other addresses: the password first, then connect
+        User.objects.create_user('ife@studio.ng', PW, name='Ife', email_verified=True); self.assertIn('connect Google', self.g('ife@studio.ng', 409, sub='i1')['detail'])
+        self.c.credentials(HTTP_AUTHORIZATION='Bearer ' + self.ok('post', '/auth/login/', {'email': 'ife@studio.ng', 'password': PW})['access']); self.assertTrue(self.ok('post', '/me/google/', {'credential': self.S.token('ife@studio.ng', sub='i1')})['google'])
+        self.fails('post', '/me/google/', {'credential': self.S.token('bola@gmail.com', sub='b1')}, 409, 'another Fashion Teller account'); self.assertFalse(self.ok('delete', '/me/google/')['google']); self.g('ife@studio.ng', 409, sub='i1')
+        self.assertFalse(self.g('new@studio.ng', sub='n1')['user']['email_verified']); self.assertTrue(self.g('sam@house.ng', sub='s1', hd='house.ng')['user']['email_verified'])
+        self.c.credentials(HTTP_AUTHORIZATION='Bearer ' + self.g('sam@house.ng', sub='s1', hd='house.ng')['access']); self.fails('delete', '/me/google/', None, 400, 'Set a password first')
+        User.objects.filter(email='sam@house.ng').update(status='suspended'); self.g('sam@house.ng', 403, sub='s1', hd='house.ng')
+
+    def test_a_customer_is_told_how_many_tailors_a_request_reached(self):
+        from .models import Vendor
+        self.login('customer'); d = self.ok('post', '/designs/', {'spec': self.template('senator')}); m = self.ok('post', '/me/measurements/', {'values': {'chest': 96, 'waist': 80}})
+        real = Vendor.objects.filter(sample=False, status='verified'); self.assertEqual(self.ok('post', f"/designs/{d['id']}/requests/", {'measurement_id': m['id']})['tailors'], real.count())       # the sample ones are not counted
+        real.update(status='pending'); self.assertEqual(self.ok('get', f"/designs/{d['id']}/requests/latest/")['tailors'], 0)
+
+    def test_the_first_admin_is_named_by_email_and_must_own_it(self):
+        self.ok('post', '/auth/register/', {'name': 'Pretender', 'email': 'boss@gmail.com', 'password': 'pretend-1'}); self.assertEqual(self.ok('post', '/auth/login/', {'email': 'boss@gmail.com', 'password': 'pretend-1'})['user']['role'], 'customer')
+        self.assertEqual(self.g('boss@gmail.com', sub='z1')['user']['role'], 'admin'); self.assertTrue(Audit.objects.filter(action='admin:granted').exists())
+
+    def test_connections_page(self):
+        self.login('customer'); self.call('get', '/admin/services/', None, 403); self.login('admin')
+        d = self.ok('get', '/admin/services/'); got = {s['key']: s for s in d['services']}; self.assertTrue(d['webhook_url'].endswith('/api/v1/webhooks/paystack/')); self.assertEqual((got['paystack']['state'], got['email']['state'], got['google']['state']), ('warn', 'ok', 'ok')); self.assertNotIn('standin', json.dumps(got['paystack']) + json.dumps(got['email']))
+        for k, words in (('database', 'accounts'), ('paystack', '1,500,000'), ('google', 'origins')): r = self.ok('post', '/admin/services/', {'check': k}); self.assertEqual((r['ok'], words in r['message']), (True, True), r)
+        self.assertTrue(self.ok('post', '/admin/services/', {'check': 'email'})['ok']); self.assertEqual(self.S.S['mails'][-1]['to'], ['admin@demo.fashionteller'])
+        with self.settings(PAYSTACK_SECRET_KEY='sk_test_wrong', RESEND_API_KEY='re_wrong'): self.assertIn('Invalid key', self.ok('post', '/admin/services/', {'check': 'paystack'})['message']); self.assertIn('API key is invalid', self.ok('post', '/admin/services/', {'check': 'email'})['message'])
+        with self.settings(PAYSTACK_SECRET_KEY='pk_live_x', GOOGLE_CLIENT_ID='GOCSPX-secret'): self.assertEqual([s['state'] for s in self.ok('get', '/admin/services/')['services'] if s['key'] in ('paystack', 'google')], ['bad', 'bad'])
+        self.fails('post', '/admin/services/', {'check': 'nope'}, 400, 'Choose'); self.hook('charge.success', {'reference': 'unknown'}); self.assertTrue(Setting.objects.filter(key='paystack_heard_at').exists())
+        c = self.ok('get', '/config/'); self.assertEqual((c['payments'], c['google_client_id']), ('test', 'standin.apps.googleusercontent.com')); h = self.client.get('/').json(); self.assertEqual((h['ok'], h['payments'], h['email'], h['google']), (True, 'test', 'resend', True))
+
+
+class HostTest(TestCase):
+    """Settings on a host, read in a process of their own as the host would."""
+    def settings_with(self, show, **env):
+        e = {k: v for k, v in os.environ.items() if k not in ('DATABASE_URL', 'POSTGRES_URL', 'SQLITE_PATH', 'DJANGO_DEBUG', 'VERCEL')}; e.update({'DJANGO_SECRET_KEY': 'x' * 50, 'DJANGO_SETTINGS_MODULE': 'config.settings', 'PYTHONDONTWRITEBYTECODE': '1', **env})
+        r = subprocess.run([sys.executable, '-c', f'import json; from django.conf import settings as s; print(json.dumps({show}))'], cwd=SITE / 'backend', env=e, capture_output=True, text=True); self.assertEqual(r.returncode, 0, r.stderr[-600:]); return json.loads(r.stdout)
+
+    def test_on_vercel(self):
+        got = self.settings_with('[s.DEBUG, s.ALLOWED_HOSTS, s.CORS_ALLOWED_ORIGINS, s.MAIL_ASYNC, s.DATABASE_READY, s.MAIL_MODE, s.PAYMENTS_LIVE, s.SAMPLE_MODE]', VERCEL='1', SITE_URL='https://fashion-teller-web.vercel.app/')
+        self.assertEqual(got, [False, ['.vercel.app'], ['https://fashion-teller-web.vercel.app'], False, False, 'off', False, False])
+        d = self.settings_with("{**s.DATABASES['default'], 'cache': s.CACHES['shared']['BACKEND']}", VERCEL='1', DATABASE_URL='postgres://u:p%40ss@ep-x-pooler.eu-central-1.aws.neon.tech/neondb?sslmode=require&channel_binding=require&supa=base-pooler.x&pgbouncer=true')
+        self.assertEqual((d['PASSWORD'], d['OPTIONS'], d['CONN_HEALTH_CHECKS'], d['DISABLE_SERVER_SIDE_CURSORS'], d['cache'].endswith('DatabaseCache')), ('p@ss', {'sslmode': 'require', 'channel_binding': 'require'}, True, True, True))
+
+    def test_elsewhere(self):
+        self.assertEqual(self.settings_with('[s.MAIL_ASYNC, s.EMAIL_BACKEND, s.CORS_ALLOWED_ORIGINS, s.ALLOWED_HOSTS]', BREVO_API_KEY='k', CORS_ORIGINS='https://a.ng/, https://b.ng', ALLOWED_HOSTS='api.a.ng'), [True, 'core.mailers.BrevoBackend', ['https://a.ng', 'https://b.ng'], ['api.a.ng']])
+
+    def test_prepare_without_a_database_says_so(self):
+        from io import StringIO
+        out = StringIO()
+        with self.settings(DATABASE_READY=False): run('prepare', stdout=out); self.assertFalse(services.database_up()); self.assertEqual(self.client.get('/').status_code, 503)
+        self.assertIn('No database is connected', out.getvalue())

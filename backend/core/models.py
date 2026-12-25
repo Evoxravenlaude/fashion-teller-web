@@ -27,6 +27,7 @@ class User(AbstractBaseUser):
     sample = models.BooleanField(default=False)                         # a built-in tailor or designer that acts on its own (SAMPLE_MODE)
     demo = models.BooleanField(default=False)
     email_verified = models.BooleanField(default=False)
+    google_sub = models.CharField(max_length=64, null=True, blank=True, unique=True)   # Google's permanent ID for the connected Google account
     email_prefs = models.JSONField(default=dict, blank=True)             # {orders: bool, messages: bool}; missing means yes
     fee_percent = models.FloatField(null=True, blank=True)               # a platform fee agreed with this tailor or designer; empty = the platform rate
     created_at = models.DateTimeField(default=now)
@@ -257,8 +258,9 @@ class Payment(models.Model):
     kind = models.CharField(max_length=10)                              # full | deposit | balance | commission
     method = models.CharField(max_length=10)
     reference = models.CharField(max_length=60, unique=True)
-    status = models.CharField(max_length=10, default='paid')           # pending | paid (held) | released | refunded
+    status = models.CharField(max_length=10, default='paid')           # pending | paid (held) | released | refund_due | refunded
     last4 = models.CharField(max_length=4, blank=True)
+    note = models.CharField(max_length=200, blank=True)                 # why a refund has not gone out yet
     created_at = models.DateTimeField(default=now)
 
 

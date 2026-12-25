@@ -3,5 +3,6 @@
   "framework": "django",
   "buildCommand": "python manage.py prepare",
   "regions": ["fra1"],
-  "functions": { "config/wsgi.py": { "maxDuration": 60 } }
+  "functions": { "config/wsgi.py": { "maxDuration": 60 } },
+  "crons": [{ "path": "/api/v1/heartbeat/", "schedule": "17 6 * * *" }]
 }

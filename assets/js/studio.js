@@ -14,6 +14,7 @@
     let S = (() => { try { return { ...fresh(), ...JSON.parse(sessionStorage.getItem(KEY)) }; } catch { return fresh(); } })();
     const save = () => { try { sessionStorage.setItem(KEY, JSON.stringify(S)); } catch {} };
     let design = null, quotes = [], order = null, measurements = [], busy = null, poll = null, thread = null, quotesLoading = false, lastQuoteCount = -1;
+    let payMode = '';                                        // paystack | test | builtin | off, once the backend has said
     let draft = null, dirty = false; const undo = [], redo = [];
     const clone = o => JSON.parse(JSON.stringify(o));
     const isDirty = () => { if (!design) return true; const b = design.versions.find(v => v.n === S.baseN); return !b || E.diff(b.spec, draft).length > 0; };
@@ -398,7 +399,10 @@
         lastQuoteCount = quotes.length;
       } catch (e) { $('#err4').textContent = e.message; }
     }
-    function startQuotePoll() { stopQuotePoll(); quotesLoading = !quotes.length; renderVendors(false); loadQuotes().then(() => { quotesLoading = false; renderVendors(false); render(); }); quotePoll = setInterval(loadQuotes, A.pollMs); }
+    /* how many real tailors the request went to; null where sample tailors answer */
+    let reach = null;
+    const askReach = async () => { if (A.local || (await A.features()).sampleMode) return; try { reach = (await A.getRequest(design.id))?.tailors ?? 0; if (!quotes.length) renderVendors(false); } catch {} };
+    function startQuotePoll() { stopQuotePoll(); askReach(); quotesLoading = !quotes.length; renderVendors(false); loadQuotes().then(() => { quotesLoading = false; renderVendors(false); render(); }); quotePoll = setInterval(loadQuotes, A.pollMs); }
     function stopQuotePoll() { clearInterval(quotePoll); quotePoll = null; }
     document.addEventListener('visibilitychange', () => { if (!document.hidden && S.step === 4) loadQuotes(); });
     function quoteEl(q) {
@@ -410,7 +414,10 @@
       const list = quotes.map(qv);
       if (!list.length) {
         els.clear();
-        vlist.innerHTML = `<div class="waiting"><span class="spin"></span><div><b>${quotesLoading ? 'Loading quotes…' : 'Waiting for tailors to quote'}</b><p>Verified tailors who make this kind of garment are looking at your design, measurements and notes. Quotes usually arrive within minutes${A.local ? ' (a few seconds here)' : ''}.</p></div></div>`;
+        const say = reach == null ? 'Your design, measurements and notes have gone out. The sample tailors here answer within seconds.'
+          : reach ? `Your design, measurements and notes went to ${App.plural(reach, 'verified tailor')} who can make this. They have workshops to run, so a quote can take a day or two. You can leave this page: we tell you as soon as one arrives.`
+          : 'No verified tailor here makes this kind of garment yet. Your request stays open, every tailor who joins will see it, and we tell you as soon as a quote arrives.';
+        vlist.innerHTML = `<div class="waiting">${reach === 0 && !quotesLoading ? '' : '<span class="spin"></span>'}<div><b>${quotesLoading ? 'Loading quotes…' : reach === 0 ? 'No tailor for this yet' : 'Waiting for tailors to quote'}</b><p>${say}</p></div></div>`;
         return;
       }
       if (!els.size) vlist.innerHTML = '';
@@ -443,38 +450,46 @@
     const amountDue = () => { if (!order) return 0; if (order.status === 'balance_due') return order.total - order.paid; return S.plan === 'deposit' ? Math.round(order.total * pct) : order.total; };
     const payKind = () => (order?.status === 'balance_due' ? 'balance' : S.plan === 'deposit' ? 'deposit' : 'full');
     $('#plan').addEventListener('click', e => { const b = e.target.closest('.planopt'); if (!b || busy) return; S.plan = b.dataset.v; save(); render(); });
-    App.tabs($('#payTabs'), id => { S.method = id; save(); render(); }, { hash: false, initial: S.method });
-    if (C.payments?.paystackPublicKey) $('#payTabPaystack').hidden = false;
+    /* How customers pay here: Paystack, Paystack with test keys, the practice checkout, or not yet. Until the backend has said, nothing is offered. */
+    if (!['card', 'transfer'].includes(S.method)) S.method = 'card';
+    const payTabs = App.tabs($('#payTabs'), id => { S.method = id; save(); render(); }, { hash: false, initial: S.method });
+    const setPayMode = m => {
+      payMode = m; const practice = m === 'builtin';
+      $('#payTabs').closest('.grp').hidden = !practice; $('#payHow').hidden = practice || !m; $('#payHow').className = 'notice' + (m === 'test' ? ' gold' : m === 'off' ? ' warn' : ''); $('#payHow').innerHTML = App.PAY_TEXT[m] || '';
+      if (practice) payTabs.show(S.method, false); else $$('[data-pane="5"] [data-panel]').forEach(p => (p.hidden = true));
+      if (draft) render();
+    };
+    setPayMode(A.local ? 'builtin' : ''); if (!A.local) A.features().then(f => setPayMode(f.payments || 'off'));
     const cardNum = $('#cardNum'), cardExp = $('#cardExp');
     cardNum.addEventListener('input', () => { cardNum.value = cardNum.value.replace(/\D/g, '').slice(0, 16).replace(/(\d{4})(?=\d)/g, '$1 '); });
     cardExp.addEventListener('input', () => { let v = cardExp.value.replace(/\D/g, '').slice(0, 4); if (v.length > 2) v = v.slice(0, 2) + '/' + v.slice(2); cardExp.value = v; });
     async function pay() {
-      if (!order || busy) return;
-      const kind = payKind(), amount = amountDue(), err = $('#err5'); err.textContent = '';
+      if (!order || busy || !payMode || payMode === 'off') return;
+      const kind = payKind(), err = $('#err5'); err.textContent = '';
       busy = 'pay'; render();
       try {
         let result;
-        if (S.method === 'paystack') result = await paystack(amount, kind);
+        if (payMode !== 'builtin') result = await App.paystack({ target: { orderId: order.id }, kind, verify: reference => A.pay(order.id, { method: 'paystack', kind, reference }) });
         else if (S.method === 'card') result = await A.pay(order.id, { method: 'card', kind, card: { name: $('#cardName').value, number: cardNum.value, expiry: cardExp.value, cvv: $('#cardCvv').value } });
         else result = await A.pay(order.id, { method: 'transfer', kind });
         order = result.order; save(); burst(); $('#payTick').innerHTML = window.FTCraft.check('gold'); if (result.reward) showReward(result.reward);
         FT.toast(kind === 'balance' ? 'Balance paid. Thank you.' : `Payment received. ${order.vendor?.name || 'Your tailor'} is starting.`, { ok: true });
         $('#cardCvv').value = '';
         setTimeout(() => go(6, { force: true }), 700);
-      } catch (e) { err.textContent = e.message || 'The payment did not go through.'; }
+      } catch (e) { err.textContent = e.message || 'The payment did not go through.'; if (e.pending) awaitPayment(); }
       finally { busy = null; render(); }
     }
-    $('#payBtn').addEventListener('click', pay);
-    function paystack(amount, kind) {
-      return new Promise(async (resolve, reject) => {
-        try {
-          if (!window.PaystackPop) await new Promise((ok, no) => { const s = document.createElement('script'); s.src = 'https://js.paystack.co/v2/inline.js'; s.onload = ok; s.onerror = () => no(new Error('Paystack could not load. Check your connection.')); document.head.appendChild(s); });
-          const init = await A.initPayment(order.id, kind);
-          const pop = new PaystackPop();
-          pop.newTransaction({ key: C.payments.paystackPublicKey, email: A.me().email, amount: Math.round((init.amount || amount) * 100), currency: 'NGN', reference: init.reference, onSuccess: async t => { try { resolve(await A.pay(order.id, { method: 'paystack', kind, reference: t.reference })); } catch (e) { reject(e); } }, onCancel: () => reject(new Error('Payment cancelled.')) });
-        } catch (e) { reject(e); }
-      });
+    /* a transfer still on its way, or a window closed after paying: Paystack tells the backend, so ask the backend for a while */
+    let payWatch = null;
+    function awaitPayment() {
+      clearInterval(payWatch); const id = order.id, was = order.status, until = Date.now() + 20 * 60e3;
+      payWatch = setInterval(async () => {
+        if (S.step !== 5 || order?.id !== id || Date.now() > until) return clearInterval(payWatch);
+        if (busy || document.hidden) return;
+        try { const o = await A.getOrder(id); if (o.status === was) return; clearInterval(payWatch); order = o; save(); $('#err5').textContent = ''; $('#payTick').innerHTML = window.FTCraft.check('gold'); FT.toast('Your payment has arrived.', { ok: true }); go(6, { force: true }); } catch {}
+      }, A.pollMs);
     }
+    $('#payBtn').addEventListener('click', pay);
     function burst() {
       if (reduced) return; window.FTCraft.burst([$('#payBtn'), $('#saveBtn')].find(b => b && b.offsetWidth) || null);
       const paths = Array.from({ length: 14 }, (_, i) => { const a = (i / 14) * Math.PI * 2; return [[0.5 + Math.cos(a) * 0.06, 0.42 + Math.sin(a) * 0.04], [0.5 + Math.cos(a) * 0.42, 0.42 + Math.sin(a) * 0.28]]; });
@@ -550,9 +565,9 @@
         $('#planFull').textContent = FT.money(order.total) + ' now'; $('#planDep').textContent = `${FT.money(Math.round(order.total * pct))} now, ${FT.money(order.total - Math.round(order.total * pct))} on delivery`;
         $$('.planopt').forEach(b => { b.setAttribute('aria-checked', b.dataset.v === S.plan); b.disabled = kind === 'balance' || !!busy; });
         $('#plan').closest('.grp').hidden = kind === 'balance';
-        $('#bankAmt').textContent = FT.money(due);
-        $('#cardNote').textContent = A.local ? 'Test checkout: any valid card number works, e.g. 4084 0840 8408 4081, any future expiry, any CVV. CVV 000 simulates a declined card.' : 'Your card details go straight to the payment processor; Fashion Teller never stores them.';
-        const pb = $('#payBtn'); pb.disabled = !!busy; $('#payText').textContent = busy === 'pay' ? (S.method === 'transfer' ? 'Confirming transfer' : 'Processing payment') : `${S.method === 'transfer' ? 'I have sent' : 'Pay'} ${FT.money(due)}${kind === 'deposit' ? ' deposit' : kind === 'balance' ? ' balance' : ''}`;
+        $('#bankAmt').textContent = FT.money(due); const sent = payMode === 'builtin' && S.method === 'transfer';
+        $('#cardNote').textContent = App.PAY_TEXT.builtin;
+        const pb = $('#payBtn'); pb.disabled = !!busy || !payMode || payMode === 'off'; $('#payText').textContent = busy === 'pay' ? (sent ? 'Confirming transfer' : 'Processing payment') : `${sent ? 'I have sent' : 'Pay'} ${FT.money(due)}${kind === 'deposit' ? ' deposit' : kind === 'balance' ? ' balance' : ''}`;
         if (busy === 'pay' && !$('#payBtn .spin')) pb.insertAdjacentHTML('afterbegin', '<span class="spin"></span>'); if (busy !== 'pay') $('#payBtn .spin')?.remove();
       }
       // 6

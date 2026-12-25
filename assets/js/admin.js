@@ -58,9 +58,9 @@
     async function payments() {
       const list = await A.adminPayments();
       panel('payments').innerHTML = tbl(['Reference', 'For', 'Customer', 'Amount', 'Method', 'Status', ''], list.map(p => `<div class="tr" data-id="${esc(p.id)}">
-        ${td('Reference', `<b>${esc(p.reference)}</b><br><small class="muted">${App.date(p.createdAt, { time: true })}</small>`)}${td('For', p.commissionId ? `Commission<br><small class="muted">${esc(p.designer?.name || '')}</small>` : `${esc(p.orderId || '')}<br><small class="muted">${esc(p.vendor?.name || '')}</small>`)}${td('Customer', esc(p.customer?.name || ''))}${td('Amount', `${FT.money(p.amount)}<br><small class="muted">${esc(p.kind)}</small>`)}${td('Method', `${esc(p.method)}${p.last4 ? ' •••• ' + esc(p.last4) : ''}`)}${td('Status', App.badge(p.status))}${td('', p.status === 'paid' ? '<button class="btn ghost sm" type="button" data-refund>Refund</button>' : '')}
+        ${td('Reference', `<b>${esc(p.reference)}</b><br><small class="muted">${App.date(p.createdAt, { time: true })}</small>`)}${td('For', p.commissionId ? `Commission<br><small class="muted">${esc(p.designer?.name || '')}</small>` : `${esc(p.orderId || '')}<br><small class="muted">${esc(p.vendor?.name || '')}</small>`)}${td('Customer', esc(p.customer?.name || ''))}${td('Amount', `${FT.money(p.amount)}<br><small class="muted">${esc(p.kind)}</small>`)}${td('Method', `${esc(p.method)}${p.last4 ? ' •••• ' + esc(p.last4) : ''}`)}${td('Status', App.badge(p.status) + (p.note ? `<br><small class="muted">${esc(p.note)}</small>` : ''))}${td('', p.status === 'paid' ? '<button class="btn ghost sm" type="button" data-refund>Refund</button>' : p.status === 'refund_due' ? '<button class="btn ink sm" type="button" data-refund>Send refund</button>' : '')}
       </div>`));
-      panel('payments').onclick = async e => { const b = e.target.closest('[data-refund]'); if (!b) return; const p = list.find(x => x.id === b.closest('.tr').dataset.id); if (p && (await App.confirm(`Refund ${FT.money(p.amount)}?`, `${esc(p.commissionId ? 'Commission' : 'Order ' + p.orderId)} · ${esc(p.customer?.name || '')}. The ${p.commissionId ? 'commission' : 'order'} is closed.`, { ok: 'Refund', danger: true }))) { try { await A.adminRefund(p.id); FT.toast('Refunded'); payments(); overview(); } catch (x) { FT.toast(x.message); } } };
+      panel('payments').onclick = async e => { const b = e.target.closest('[data-refund]'); if (!b) return; const p = list.find(x => x.id === b.closest('.tr').dataset.id); if (p && (p.status === 'refund_due' || await App.confirm(`Refund ${FT.money(p.amount)}?`, `${esc(p.commissionId ? 'Commission' : 'Order ' + p.orderId)} · ${esc(p.customer?.name || '')}. The ${p.commissionId ? 'commission' : 'order'} is closed.`, { ok: 'Refund', danger: true }))) { try { await A.adminRefund(p.id); FT.toast('Refunded'); payments(); overview(); } catch (x) { FT.toast(x.message); } } };
     }
     /* money owed to tailors and designers once a payment is released */
     /* ───── the platform fee: two rates and any account's own rate ───── */
@@ -156,7 +156,21 @@
       panel('inbox').innerHTML = `<h2 class="h4">Contact messages</h2>${tbl(['From', 'About', 'Message', 'Received'], msgs.map(m => `<div class="tr">${td('From', `<b>${esc(m.name)}</b><br><small class="muted">${esc(m.email)}</small>`)}${td('About', esc(m.topic || ''))}${td('Message', `<small>${esc(m.message || '')}</small>`)}${td('Received', App.ago(m.createdAt))}</div>`))}
         <h2 class="h4" style="margin-top:36px">Tailor applications</h2>${tbl(['Workshop', 'Contact', 'Makes', 'Status', 'Received'], apps.map(a => `<div class="tr">${td('Workshop', `<b>${esc(a.workshop)}</b><br><small class="muted">${where(a)}</small>`)}${td('Contact', `${esc(a.name)}<br><small class="muted">${esc(a.email)} ${esc(a.phone || '')}</small>`)}${td('Makes', `<small>${(a.specialties || []).map(esc).join(', ')}</small>`)}${td('Status', App.badge(a.status))}${td('Received', App.ago(a.createdAt))}</div>`))}`;
     }
-    const views = { overview, tailors, orders, payments, payouts, commissions, reports, users, designs, inbox };
+    /* what the backend is connected to. The list comes from its settings; "Check now" really calls the service. */
+    const LIGHT = { ok: ['Connected', 'ok'], warn: ['Look at this', 'warn'], off: ['Not set up', 'mute'], bad: ['Needs fixing', 'bad'] };
+    async function connections() {
+      const { services, webhookUrl } = await A.adminServices(), pay = services.find(s => s.key === 'paystack');
+      panel('connections').innerHTML = `<div class="conns">${services.map(s => `<article class="conn" data-key="${esc(s.key)}"><div class="conn-h"><h2 class="h4">${esc(s.name)}</h2>${App.badge(s.state, LIGHT)}</div><p>${esc(s.detail)}</p>${s.todo ? `<p class="muted small">${esc(s.todo)}</p>` : ''}${s.key === 'paystack' && pay.state !== 'off' ? `<div class="copyline"><code>${esc(webhookUrl)}</code><button class="btn ghost sm" type="button" data-copy>Copy</button></div>` : ''}${s.check ? `<div class="row-btns"><button class="btn ghost sm" type="button" data-check>${s.key === 'email' ? 'Send me a test email' : 'Check now'}</button></div>` : ''}<p class="conn-r" role="status"></p></article>`).join('')}</div>
+        <p class="muted small" style="margin-top:22px">Keys are set where the backend is hosted, never here.</p>`;
+      panel('connections').onclick = async e => {
+        const card = e.target.closest('.conn'), btn = e.target.closest('[data-check]'); if (!card) return;
+        if (e.target.closest('[data-copy]')) { try { await navigator.clipboard.writeText(webhookUrl); FT.toast('Copied'); } catch { getSelection().selectAllChildren($('code', card)); } return; }
+        if (!btn) return; const out = $('.conn-r', card); btn.disabled = true; out.className = 'conn-r'; out.textContent = 'Checking…';
+        try { const r = await A.adminCheckService(card.dataset.key); out.textContent = r.message; out.classList.add(r.ok ? 'ok' : 'bad'); } catch (x) { out.textContent = x.message; out.classList.add('bad'); } finally { btn.disabled = false; }
+      };
+    }
+    if (!A.local) $('[data-tab="connections"]').hidden = false;
+    const views = { overview, tailors, orders, payments, payouts, commissions, reports, users, designs, inbox, ...(A.local ? {} : { connections }) };
     const load = async id => { try { await views[id]?.(); } catch (e) { panel(id).innerHTML = `<p class="err">${esc(e.message)}</p>`; } };
     const tabs = App.tabs($('#adTabs'), load);
     if (tabs.current() !== 'overview') overview().catch(() => {});

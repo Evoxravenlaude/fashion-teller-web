@@ -10,15 +10,16 @@ from django.conf import settings
 from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError
 from django.core.validators import validate_email
+from django.db import transaction
 from django.db.models import Q, Sum
 from rest_framework.response import Response
 from rest_framework_simplejwt.exceptions import TokenError
 from rest_framework_simplejwt.token_blacklist.models import BlacklistedToken, OutstandingToken
 from rest_framework_simplejwt.tokens import RefreshToken
 
-from . import extras, rules as R
+from . import extras, google, rules as R
 from .api import (PHASES, Fail, access, audit, cards, charge, commission_out, current_version, design_out, designer_out, event, first, followers_of, game_out, get, init_payment,
-                  iso, mark_delivered, measurement_out, message_out, mini, money, new_design, notify, now, order_out, person, play, profile_of, pub, queue_reply, quote_out, rate,
+                  iso, mark_delivered, measurement_out, message_out, mini, money, new_design, notify, now, order_out, paid_already, paystack_verify, person, play, profile_of, pub, queue_reply, quote_out, rate,
                   request_out, review_out, route, say, simulate, simulate_order, simulate_quotes, thread_for, thread_out, today, txt, unread_in, vendor_of, vendor_pub, whole)
 from .models import (Application, Audit, Commission, ContactMessage, Design, Designer, Follow, Like, Measurement, Member, Message, Notification, Order, Payment, Payout, Quote, QuoteRequest,
                      Report, Review, Saved, Thread, User, Vendor, Version)
@@ -75,10 +76,25 @@ def register(request):
 @route(['POST'], auth=False, throttle='auth')
 def login(request):
     u = User.objects.filter(email=txt(request.data.get('email'), 120).lower()).first()
-    if u is None or u.sample or not u.has_usable_password(): raise Fail('No account with that email. Create one to get started.', 401)
+    if u is None or u.sample: raise Fail('No account with that email. Create one to get started.', 401)
+    if not u.has_usable_password(): raise Fail('This account has no password: it was made with Google. Use the Google button, or "Forgot your password?" to set one.' if settings.GOOGLE_CLIENT_ID else 'This account has no password yet. Use "Forgot your password?" to set one.', 401)
     if u.status != 'active': raise Fail('This account has been suspended. Contact support.', 403)
     if not u.check_password(request.data.get('password') or ''): raise Fail('That password is not right.', 401)
-    return tokens(u)
+    return tokens(extras.promote(u))
+
+
+@route(['POST'], auth=False, throttle='auth')
+def google_login(request):
+    """{credential, role}: the ID token from Google's button. Opens the member's account, or makes one."""
+    u, created, reset = google.sign_in(request.data.get('credential'), request.data.get('role'))
+    if u.status != 'active': raise Fail('This account has been suspended. Contact support.', 403)
+    return {**tokens(extras.promote(u)), 'created': created, 'password_reset': reset}
+
+
+@route(['POST', 'DELETE'], throttle='auth')
+def google_link(request):
+    """Connect Google to the account that is signed in, or take it off again."""
+    return pub(google.disconnect(request.me) if request.method == 'DELETE' else google.connect(request.me, request.data.get('credential')))
 
 
 @route(['GET', 'PATCH'])
@@ -514,6 +530,8 @@ def commission_pay_init(request, pk):
 def commission_pay(request, pk):
     c = Commission.objects.select_for_update().filter(id=pk if str(pk).isdigit() else 0, client=request.me).first()
     if c is None: raise Fail('Commission not found.', 404)
+    done = paid_already(request.me, request.data, commission=c)
+    if done: return {'payment': payment_out(done), 'commission': commission_out(COMMISSIONS().get(id=c.id), request.me)}
     return pay_commission(request.me, c, request.data)
 
 
@@ -582,8 +600,8 @@ def commission_cancel(request, pk):
     u, c = request.me, my_commission(request, pk, 'client')
     if c.status not in ('requested', 'offered', 'active') or c.deliveries: raise Fail('The designer has already delivered work on this commission. Message them, or report a problem.')
     if c.paid:
-        c.payments.filter(status='paid').update(status='refunded')
-        say(c.thread, None, f'Cancelled. {money(c.paid)} refunded to {first(u)}.'); c.paid = 0
+        extras.refund(c.payments, f'Commission {c.id} cancelled')
+        say(c.thread, None, f'Cancelled. {money(c.paid)} is on its way back to {first(u)}.'); c.paid = 0
     else:
         say(c.thread, None, f'{first(u)} cancelled the request.')
     c.status, c.updated_at = 'cancelled', now(); c.save()
@@ -808,7 +826,7 @@ def design_requests(request, pk):
     m = Measurement.objects.filter(id=request.data.get('measurement_id') if str(request.data.get('measurement_id', '')).isdigit() else 0, user=u).first()
     if m is None: raise Fail('Choose a measurement profile first.')
     req = d.requests.filter(status='open').first()
-    if req and req.version_n == d.current and req.measurement_id == m.id: return request_out(req)
+    if req and req.version_n == d.current and req.measurement_id == m.id: return {**request_out(req), 'tailors': len(makers(current_version(d).spec))}
     if req:
         req.status = 'closed'; req.save(); req.quotes.filter(status='offered').update(status='withdrawn')
     deadline = None
@@ -818,17 +836,22 @@ def design_requests(request, pk):
         pass
     req = QuoteRequest.objects.create(design=d, version_n=d.current, user=u, measurement=m, notes=txt(request.data.get('notes'), 600), deadline=deadline)
     if d.status == 'draft': d.status = 'requested'; d.save()
-    spec = current_version(d).spec
-    for v in Vendor.objects.filter(sample=False, status='verified').select_related('user'):
-        if R.SPECIALTY.get(spec.get('garment')) in v.specialties or 'Production runs' in v.specialties: notify(v.user, 'request', 'New request for quotes', d.title, '/workshop')
-    return Response(request_out(req), status=201)
+    told = makers(current_version(d).spec)
+    for v in told: notify(v.user, 'request', 'New request for quotes', d.title, '/workshop')
+    return Response({**request_out(req), 'tailors': len(told)}, status=201)
+
+
+def makers(spec):
+    """The verified tailors a request like this goes to."""
+    kind = R.SPECIALTY.get(spec.get('garment'))
+    return [v for v in Vendor.objects.filter(sample=False, status='verified', user__status='active').select_related('user') if kind in v.specialties or 'Production runs' in v.specialties]
 
 
 @route(['GET'])
 def design_request_latest(request, pk):
     d = own_design(request, pk, admin=True)
     r = d.requests.order_by('-created_at').first()
-    return request_out(r) if r else Response(None)
+    return {**request_out(r), 'tailors': len(makers(current_version(d).spec))} if r else Response(None)
 
 
 @route(['GET'])
@@ -849,7 +872,7 @@ def my_order(request, number, lock=False):
 
 def payment_out(p):
     return {'id': str(p.id), 'order_id': p.order.number if p.order_id else None, 'commission_id': str(p.commission_id) if p.commission_id else None, 'user_id': str(p.user_id), 'amount': p.amount, 'kind': p.kind,
-            'method': p.method, 'reference': p.reference, 'status': p.status, 'last4': p.last4 or None, 'created_at': iso(p.created_at)}
+            'method': p.method, 'reference': p.reference, 'status': p.status, 'last4': p.last4 or None, 'note': p.note, 'created_at': iso(p.created_at)}
 
 
 @route(['GET', 'POST'])
@@ -902,7 +925,10 @@ def order_pay_init(request, number):
 
 @route(['POST'])
 def order_pay(request, number):
-    return pay_order(request.me, my_order(request, number, lock=True), request.data)
+    u, o = request.me, my_order(request, number, lock=True)
+    done = paid_already(u, request.data, order=o)
+    if done: return {'payment': payment_out(done), 'order': order_out(o, u), 'reward': None}
+    return pay_order(u, o, request.data)
 
 
 def complete_payment(reference):
@@ -910,8 +936,22 @@ def complete_payment(reference):
     p = Payment.objects.filter(reference=reference, status='pending').select_related('user').first()
     if p is None: return False
     data = {'method': 'paystack', 'reference': reference, 'kind': p.kind}
-    if p.order_id: pay_order(p.user, ORDERS().select_for_update(of=('self',)).get(id=p.order_id), data)
-    elif p.commission_id: pay_commission(p.user, Commission.objects.select_for_update().get(id=p.commission_id), data)
+    try:
+        with transaction.atomic():
+            if p.order_id: pay_order(p.user, ORDERS().select_for_update(of=('self',)).get(id=p.order_id), data)
+            elif p.commission_id: pay_commission(p.user, Commission.objects.select_for_update().get(id=p.commission_id), data)
+        return True
+    except Fail as e:
+        if e.status_code == 402 or e.status_code >= 500: raise      # not paid, or Paystack could not be asked: it will tell us again
+        why = str(e.detail)
+    # The money did arrive, but there is nothing left to pay: the order was paid in another tab, or cancelled meanwhile.
+    p = Payment.objects.select_for_update().filter(id=p.id, status='pending').first()
+    if p is None: return True
+    amount, _ = paystack_verify(reference)
+    p.amount, p.status = int(round(amount)), 'paid'; p.save(update_fields=['amount', 'status'])
+    extras.refund(Payment.objects.filter(id=p.id), why)
+    notify(p.user, 'payment', f'{money(p.amount)} is on its way back to you', 'A second payment arrived for something already paid or cancelled, so we are returning it.', f'/orders?id={p.order.number}' if p.order_id else f'/commissions?id={p.commission_id}')
+    audit('refund:extra', reference)
     return True
 
 
@@ -942,7 +982,7 @@ def order_cancel(request, number):
     if o.status not in ('awaiting_payment', 'active') or o.phase in ('tailoring', 'delivered'): raise Fail('This order has started production and cannot be cancelled here. Report a problem instead.')
     event(o, 'Order cancelled', f'{money(o.paid)} will be refunded to the original payment method.' if o.paid else 'No payment was taken.', 'customer')
     if o.paid:
-        o.payments.filter(status='paid').update(status='refunded'); o.paid = 0
+        extras.refund(o.payments, f'Order {o.number} cancelled'); o.paid = 0
         notify(o.vendor.user, 'order', f'Order {o.number} was cancelled', 'The customer cancelled before production started.', '/workshop')
     o.status = 'cancelled'; o.save()
     Design.objects.filter(id=o.design_id, status='ordered').update(status='requested'); QuoteRequest.objects.filter(id=o.request_id, status='ordered').update(status='closed')
@@ -1055,7 +1095,7 @@ def admin_order_phase(request, number):
     if o.status in ('cancelled', 'completed'): raise Fail('This order is closed.')
     if phase == 'cancelled':
         event(o, 'Cancelled by Fashion Teller', note, 'admin'); o.status = 'cancelled'
-        if o.paid: o.payments.filter(status='paid').update(status='refunded'); o.paid = 0
+        if o.paid: extras.refund(o.payments, f'Order {o.number} cancelled'); o.paid = 0
     else:
         if phase not in PHASES: raise Fail('Unknown stage.')
         if o.status == 'awaiting_payment': raise Fail('This order has not been paid.')
@@ -1077,7 +1117,7 @@ def admin_order_issue(request, number):
     if action not in ('refund', 'release'): raise Fail('Choose refund or release.')
     o.issue = {**o.issue, 'status': 'resolved', 'resolved_at': iso(now()), 'resolution': action}
     if action == 'refund':
-        o.payments.filter(status='paid').update(status='refunded')
+        extras.refund(o.payments, f'Order {o.number}: problem reported')
         event(o, 'Refunded', f'{money(o.paid)} refunded by Fashion Teller. {note}'.strip(), 'admin'); o.paid, o.status = 0, 'cancelled'
     else:
         event(o, 'Problem closed', note or 'Reviewed by Fashion Teller.', 'admin')
@@ -1100,8 +1140,12 @@ def admin_payments(request):
 @route(['POST'], role='admin')
 def admin_refund(request, pk):
     p = get(Payment, 'Payment not found.', id=pk if str(pk).isdigit() else 0)
+    if p.status == 'refund_due':                             # the order is closed already; only the money is still to go
+        extras.send_refund(p.id); p.refresh_from_db(); audit('refund', p.reference, request.me)
+        if p.status == 'refund_due': raise Fail(p.note or 'Paystack has not accepted this refund yet. Try again shortly.', 502)
+        return payment_out(p)
     if p.status != 'paid': raise Fail('Only a payment still held by Fashion Teller can be refunded.')
-    p.status = 'refunded'; p.save()
+    extras.refund(Payment.objects.filter(id=p.id)); p.refresh_from_db()
     href = '/orders'
     if p.order_id:
         o = p.order

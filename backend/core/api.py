@@ -4,13 +4,15 @@ site, notifications, the streak game, payments, and the sample tailors and desig
 
 The JSON here is snake_case; the site's client (assets/js/api.js) converts it to the camelCase records its pages use.
 """
-import json, secrets, urllib.request, zlib
+import logging, secrets, zlib
 from datetime import date, datetime, timedelta
 from functools import wraps
+from urllib.parse import quote
 
 from django.conf import settings
+from django.core.cache import caches
 from django.core.exceptions import RequestDataTooBig
-from django.db import transaction
+from django.db import DatabaseError, transaction
 from django.db.models import Count, Q
 from django.utils import timezone
 from rest_framework.decorators import api_view, throttle_classes
@@ -23,6 +25,7 @@ from . import rules as R
 from .models import (Audit, Commission, Design, Designer, Follow, Game, Like, Member, Message, Notification, Order, Outbox, Payment, Quote,
                      QuoteRequest, Review, Saved, Thread, User, Vendor, Version)
 
+log = logging.getLogger('fashionteller')
 now = timezone.now
 PHASES = ['concept_generated', 'vendor_assigned', 'tailoring', 'delivered']
 
@@ -52,9 +55,18 @@ def on_error(exc, ctx):
 class AuthThrottle(ScopedRateThrottle):
     scope = 'auth'
 
+    @property
+    def cache(self):
+        return caches['shared']
+
     def allow_request(self, request, view):
         view.throttle_scope = 'auth'
-        return super().allow_request(request, view)
+        try:
+            with transaction.atomic():
+                return super().allow_request(request, view)
+        except DatabaseError:                      # the table is not there yet: signing in matters more than counting
+            log.warning('the shared cache table is missing: run manage.py prepare')
+            return True
 
 
 class WriteThrottle(UserRateThrottle):
@@ -142,7 +154,7 @@ def vendor_of(u):
 def pub(u):
     p, v = profile_of(u), vendor_of(u)
     out = {'id': str(u.id), 'email': u.email, 'name': u.name, 'role': u.role, 'phone': u.phone, 'city': u.city, 'country': u.country, 'vendor_id': str(v.id) if v else None,
-            'status': u.status, 'created_at': iso(u.created_at), 'demo': u.demo, 'email_verified': u.email_verified, 'email_prefs': {'orders': True, 'messages': True, **(u.email_prefs or {})}, 'designer': bool(p), 'handle': p.handle if p else None, 'hue': hue(u.id)}
+            'status': u.status, 'created_at': iso(u.created_at), 'demo': u.demo, 'email_verified': u.email_verified, 'google': bool(u.google_sub), 'has_password': u.has_usable_password(), 'email_prefs': {'orders': True, 'messages': True, **(u.email_prefs or {})}, 'designer': bool(p), 'handle': p.handle if p else None, 'hue': hue(u.id)}
     if p or v:                                       # tailors and designers: the platform fee on their next quote or offer
         from .extras import FEE_KINDS, fee_rate, platform_fees
         fees = platform_fees(); out['fees'] = {k: fee_rate(u, k, fees) for k in FEE_KINDS}; out['own_fee'] = u.fee_percent
@@ -428,12 +440,13 @@ def new_reference(prefix='FT'):
 
 def paystack_verify(reference):
     """Ask Paystack what really happened to a transaction. Returns (amount in naira, currency) or raises."""
-    req = urllib.request.Request(f'https://api.paystack.co/transaction/verify/{urllib.request.quote(reference, safe="")}', headers={'Authorization': f'Bearer {settings.PAYSTACK_SECRET_KEY}', 'Accept': 'application/json'})
+    from .extras import paystack
     try:
-        with urllib.request.urlopen(req, timeout=20) as res:
-            data = json.loads(res.read().decode()).get('data') or {}
-    except Exception:
+        data = paystack('GET', f'/transaction/verify/{quote(reference, safe="")}') or {}
+    except Fail:
         raise Fail('We could not confirm this payment with Paystack yet. If you were charged, it will be matched shortly; otherwise try again.', 502)
+    if data.get('status') in ('ongoing', 'pending', 'processing', 'queued'):       # a bank transfer or USSD payment on its way
+        raise Fail('Your bank is still sending this payment. Your order starts by itself as soon as it arrives.', 402)
     if data.get('status') != 'success':
         raise Fail('Paystack did not complete this payment. You have not been charged.', 402)
     return data.get('amount', 0) / 100, data.get('currency')
@@ -480,9 +493,22 @@ def charge(user, amount, kind, data, order=None, commission=None):
 
 
 def init_payment(user, amount, kind, order=None, commission=None):
-    Payment.objects.filter(user=user, order=order, commission=commission, status='pending').delete()
+    """Open a payment with Paystack for exactly this amount. The browser gets a code for that one payment, so it can change
+    nothing about it. Earlier attempts are kept: a customer may have paid one of them in a tab they then closed."""
+    from .extras import paystack
+    if not settings.PAYMENTS_LIVE: raise Fail('Paystack is not connected yet.', 503)
     p = Payment.objects.create(order=order, commission=commission, user=user, amount=amount, kind=kind, method='paystack', reference=new_reference(), status='pending')
-    return {'reference': p.reference, 'amount': amount, 'email': user.email}
+    d = paystack('POST', '/transaction/initialize', {'email': user.email, 'amount': amount * 100, 'currency': 'NGN', 'reference': p.reference,
+                                                    'metadata': {'order': order.number if order else '', 'commission': str(commission.id) if commission else '', 'kind': kind}}) or {}
+    if not d.get('access_code'): raise Fail('Paystack could not open this payment. Try again shortly.', 502)
+    return {'reference': p.reference, 'amount': amount, 'access_code': d['access_code']}
+
+
+def paid_already(user, data, **where):
+    """The payment behind this reference, if it has been recorded. Paystack tells us directly as well as through the
+    customer's browser, and the direct message often wins: the browser must then hear 'paid', not an error."""
+    if data.get('method') != 'paystack': return None
+    return Payment.objects.filter(user=user, reference=txt(data.get('reference'), 60) or '-', status__in=('paid', 'released'), **where).first()
 
 
 def rate(target, rating):

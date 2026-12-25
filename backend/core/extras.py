@@ -9,7 +9,7 @@ Email, payouts and photoreal try-on: the three things that reach outside the API
 
 All calls to other services are in this file, each behind one small function, so tests can replace them.
 """
-import hashlib, hmac, json, logging, threading, urllib.error, urllib.parse, urllib.request
+import hashlib, hmac, logging, threading, urllib.parse
 from datetime import timedelta
 from html import escape
 
@@ -21,23 +21,28 @@ from django.core.mail import EmailMultiAlternatives
 from django.db import connection, transaction
 from django.db.models import Q, Sum
 
-from .api import Fail, money, notify, now, txt
+from . import net
+from .api import Fail, audit, money, notify, now, txt
 from .models import Mail, Payment, Payout, PayoutAccount, Setting, User
 
 log = logging.getLogger('fashionteller')
 
 
 def after_commit(fn):
-    """Run fn once the current request has been saved. On a background thread, unless MAIL_ASYNC is off (tests)."""
+    """Run fn once the current request has been saved: on a background thread, or before answering where MAIL_ASYNC is off."""
+    def safely():
+        try:
+            fn()
+        except Exception:                          # a failed email or transfer must never undo or fail what the person did
+            log.exception('a task after the request failed')
+
     def go():
         if not settings.MAIL_ASYNC:
-            return fn()
+            return safely()
 
         def work():
             try:
-                fn()
-            except Exception:                      # a failed email or transfer must never take the worker down
-                log.exception('background task failed')
+                safely()
             finally:
                 connection.close()
         threading.Thread(target=work, daemon=True).start()
@@ -84,6 +89,7 @@ def deliver(mail_id):
         return
     url = settings.SITE_URL + (m.link or '/')
     msg = EmailMultiAlternatives(m.subject, f'{m.text}\n\n{url}\n', settings.DEFAULT_FROM_EMAIL, [m.to])
+    msg.once = 'ft-' + hashlib.sha256(f'{settings.DEFAULT_FROM_EMAIL}|{m.id}|{m.created_at.isoformat()}|{m.to}|{url}'.encode()).hexdigest()[:40]
     msg.attach_alternative(html_mail(m.subject, m.text, url, BUTTON.get(m.kind, 'Open Fashion Teller')), 'text/html')
     m.tries += 1
     try:
@@ -120,7 +126,7 @@ def send_mail(user, kind, subject, text, link):
     if deliverable(user) and settings.MAIL_MODE != 'off':
         after_commit(lambda: (deliver(m.id), retry_mail()))
     else:
-        Mail.objects.filter(id=m.id).update(status='sent' if settings.MAIL_MODE != 'off' else 'failed', error='' if settings.MAIL_MODE != 'off' else 'Email is not set up (EMAIL_HOST).', sent_at=now())
+        Mail.objects.filter(id=m.id).update(status='sent' if settings.MAIL_MODE != 'off' else 'failed', error='' if settings.MAIL_MODE != 'off' else 'Email is not set up.', sent_at=now())
     old = list(Mail.objects.filter(user=user).values_list('id', flat=True)[80:])
     if old:
         Mail.objects.filter(id__in=old).delete()
@@ -151,7 +157,14 @@ def verify_email(token):
         raise Fail('This confirmation link has expired or was already used. Ask for a new one from your account.')
     u.email_verified = True
     u.save(update_fields=['email_verified'])
-    settle(u)
+    promote(u); settle(u)
+    return u
+
+
+def promote(u):
+    """ADMIN_EMAILS: the people who run the platform. Only an address its owner has confirmed counts."""
+    if u.role != 'admin' and u.email_verified and u.status == 'active' and not u.sample and u.email in settings.ADMIN_EMAILS:
+        u.role = 'admin'; u.save(update_fields=['role']); audit('admin:granted', u.email)
     return u
 
 
@@ -176,21 +189,14 @@ BANKS = [('044', 'Access Bank'), ('050', 'Ecobank'), ('070', 'Fidelity Bank'), (
 
 def paystack(method, path, body=None):
     """One call to the Paystack API. Returns the `data` part, or raises Fail with Paystack's own message."""
-    req = urllib.request.Request('https://api.paystack.co' + path, method=method, data=json.dumps(body).encode() if body is not None else None,
-                                 headers={'Authorization': f'Bearer {settings.PAYSTACK_SECRET_KEY}', 'Content-Type': 'application/json', 'Accept': 'application/json'})
     try:
-        with urllib.request.urlopen(req, timeout=20) as r:
-            d = json.loads(r.read() or b'{}')
-    except urllib.error.HTTPError as e:
-        try:
-            d = json.loads(e.read() or b'{}')
-        except ValueError:
-            d = {}
-        raise Fail(txt(d.get('message') or 'Paystack could not complete that. Try again shortly.', 200), 502)
-    except (urllib.error.URLError, TimeoutError, ValueError):
+        status, d = net.call(method, settings.PAYSTACK_API_URL + path, body, {'Authorization': f'Bearer {settings.PAYSTACK_SECRET_KEY}'})
+    except net.Unreachable:
         raise Fail('Paystack could not be reached. Try again shortly.', 502)
-    if not d.get('status'):
-        raise Fail(txt(d.get('message') or 'Paystack could not complete that.', 200), 502)
+    if status >= 400 or not d.get('status'):
+        said = txt(d.get('message'), 200)
+        if not said: log.error('Paystack refused %s %s with %s and no reason', method, path.split('?')[0], status)
+        raise Fail(said or 'Paystack could not complete that. Try again shortly.', 502)
     return d.get('data')
 
 
@@ -339,6 +345,46 @@ def transfer(payout_id):
         paid_notice(p)
 
 
+# ───────── refunds ─────────
+def refund(payments, why='Refund'):
+    """Give back every payment in this queryset that is still held. Money that came through Paystack goes back through
+    Paystack, after the request is saved; until Paystack has accepted it the payment reads 'refund_due', and an admin can
+    send it again from Admin → Payments."""
+    ids = []
+    for p in payments.filter(status='paid'):
+        p.status = 'refund_due' if p.method == 'paystack' else 'refunded'
+        p.note = ''
+        p.save(update_fields=['status', 'note'])
+        if p.status == 'refund_due':
+            ids.append(p.id)
+    for pid in ids:
+        after_commit(lambda pid=pid: send_refund(pid, why))
+
+
+def send_refund(payment_id, why='Refund'):
+    """Ask Paystack to return one payment in full. Safe to repeat: Paystack refunds a transaction once."""
+    with transaction.atomic():
+        p = Payment.objects.select_for_update().filter(id=payment_id, status='refund_due', method='paystack').first()
+        if p is None:
+            return
+        try:
+            paystack('POST', '/refund', {'transaction': p.reference, 'merchant_note': txt(why, 100)})
+        except Fail as e:
+            if 'fully reversed' not in str(e.detail).lower() and 'already' not in str(e.detail).lower():
+                p.note = txt(str(e.detail), 200); p.save(update_fields=['note'])
+                log.warning('refund of %s failed: %s', p.reference, e.detail)
+                return
+        p.status, p.note = 'refunded', ''
+        p.save(update_fields=['status', 'note'])
+
+
+def refund_event(event, data):
+    """refund.failed: Paystack accepted a refund and could not deliver it. Put it back in front of an admin."""
+    ref = txt(data.get('transaction_reference') or ((data.get('transaction') or {}).get('reference') if isinstance(data.get('transaction'), dict) else ''), 60)
+    if event == 'refund.failed' and ref:
+        Payment.objects.filter(reference=ref, status='refunded', method='paystack').update(status='refund_due', note='Paystack could not deliver this refund. See the transaction in your Paystack dashboard.')
+
+
 def reconcile(p):
     """A payout that has been on its way too long (the server restarted mid-send, or a webhook never arrived):
     ask Paystack what became of it. If Paystack has never heard of it, it is sent now under the same reference,
@@ -423,20 +469,14 @@ def transfer_event(event, data):
 
 # ───────── photoreal try-on (FASHN) ─────────
 def fashn(method, path, body=None):
-    req = urllib.request.Request(settings.FASHN_API_URL + path, method=method, data=json.dumps(body).encode() if body is not None else None,
-                                 headers={'Authorization': f'Bearer {settings.FASHN_API_KEY}', 'Content-Type': 'application/json'})
     try:
-        with urllib.request.urlopen(req, timeout=40) as r:
-            return json.loads(r.read() or b'{}')
-    except urllib.error.HTTPError as e:
-        try:
-            d = json.loads(e.read() or b'{}')
-        except ValueError:
-            d = {}
-        log.warning('try-on service said %s: %s', e.code, d)
-        raise Fail('The try-on service is busy or not set up correctly. Try again in a moment.' if e.code != 429 else 'The try-on service is busy. Try again in a minute.', 502)
-    except (urllib.error.URLError, TimeoutError, ValueError):
+        status, d = net.call(method, settings.FASHN_API_URL + path, body, {'Authorization': f'Bearer {settings.FASHN_API_KEY}'}, 40)
+    except net.Unreachable:
         raise Fail('The try-on service could not be reached. Try again in a moment.', 502)
+    if status >= 400:
+        log.warning('try-on service said %s: %s', status, d)
+        raise Fail('The try-on service is busy or not set up correctly. Try again in a moment.' if status != 429 else 'The try-on service is busy. Try again in a minute.', 502)
+    return d
 
 
 CATEGORY = {'shirt': 'tops', 'dress': 'one-pieces'}                    # everything else is an outfit: let the service decide

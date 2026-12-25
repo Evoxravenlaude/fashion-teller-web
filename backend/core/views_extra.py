@@ -14,7 +14,9 @@ from django.http import HttpResponse, JsonResponse
 from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_POST
 
-from . import extras as X
+from rest_framework.response import Response
+
+from . import extras as X, services
 from .api import Fail, access, audit, now, notify, person, profile_of, pub, route, txt, vendor_of
 from .views import end_sessions
 from .models import Design, Mail, Payment, Payout, PayoutAccount, Setting, TryOnJob, User
@@ -27,7 +29,26 @@ PICTURE = re.compile(r'^data:image/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$')
 def config(request):
     fees = X.platform_fees()
     return {'fee_percent': fees['order'], 'fees': fees, 'payouts': settings.PAYOUTS, 'mail': settings.MAIL_MODE, 'try_on_ai': bool(settings.AI_TRYON_PROVIDER and settings.FASHN_API_KEY),
-            'payments_live': settings.PAYMENTS_LIVE, 'sample_mode': settings.SAMPLE_MODE}
+            'payments_live': settings.PAYMENTS_LIVE, 'sample_mode': settings.SAMPLE_MODE,
+            # paystack | test (Paystack with test keys: no real money) | builtin (the practice checkout) | off
+            'payments': services.payments_mode(), 'google_client_id': settings.GOOGLE_CLIENT_ID}
+
+
+@route(['GET'], auth=False)
+def health(request):
+    """The API's front page: is it up, and what is connected. Nothing here is secret."""
+    db = services.database_up()
+    return Response({'name': 'Fashion Teller API', 'ok': db, 'database': db, 'payments': services.payments_mode(), 'email': settings.MAIL_MODE, 'google': bool(settings.GOOGLE_CLIENT_ID)}, status=200 if db else 503)
+
+
+@route(['GET', 'POST'], role='admin', throttle='write')
+def admin_services(request):
+    """GET: every connection and whether it is set up. POST {check}: try one for real, now."""
+    if request.method == 'GET':
+        return {'services': services.overview(request), 'webhook_url': services.webhook_url(request)}
+    check = services.CHECKS.get(request.data.get('check'))
+    if check is None: raise Fail('Choose what to check.')
+    return check(request)
 
 
 # ───────── email ─────────
@@ -38,7 +59,7 @@ def forgot(request):
     if '@' not in e: raise Fail('Enter a valid email address.')
     if settings.MAIL_MODE == 'off': raise Fail('Password reset by email is not set up on this site yet. Please contact us and we will help you back in.', 503)
     u = User.objects.filter(email=e, sample=False, status='active').first()
-    if u is not None and u.has_usable_password():
+    if u is not None and (u.has_usable_password() or u.google_sub):      # a member who joined with Google may add a password this way
         X.send_reset(u)
     return {'ok': True}
 
@@ -188,14 +209,21 @@ def paystack_webhook(request):
         return HttpResponse(status=400)
     try:
         with transaction.atomic():
-            if event.startswith('transfer.'):
+            Setting.objects.update_or_create(key='paystack_heard_at', defaults={'value': now().isoformat(), 'updated_at': now()})
+        with transaction.atomic():
+            if event.startswith('refund.'):
+                X.refund_event(event, data)
+            elif event.startswith('transfer.'):
                 X.transfer_event(event, data)
             elif event == 'charge.success':
                 from .views import complete_payment
                 complete_payment(txt(data.get('reference'), 60))
-    except Fail as e:                              # already recorded, amount mismatch… nothing Paystack can do about it
-        X.log.info('webhook %s ignored: %s', event, e.detail)
-    return JsonResponse({'ok': True})              # always 200 once the signature is good, or Paystack keeps retrying
+    except Fail as e:
+        if e.status_code >= 500:                   # we could not ask Paystack about it just now: have it tell us again later
+            X.log.warning('webhook %s put off: %s', event, e.detail)
+            return HttpResponse(status=503)
+        X.log.info('webhook %s ignored: %s', event, e.detail)      # already recorded: nothing Paystack can do about it
+    return JsonResponse({'ok': True})
 
 
 # ───────── photoreal try-on ─────────

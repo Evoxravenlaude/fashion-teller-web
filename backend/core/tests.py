@@ -640,6 +640,13 @@ class ServicesTest(TestCase):
         real = Vendor.objects.filter(sample=False, status='verified'); self.assertEqual(self.ok('post', f"/designs/{d['id']}/requests/", {'measurement_id': m['id']})['tailors'], real.count())       # the sample ones are not counted
         real.update(status='pending'); self.assertEqual(self.ok('get', f"/designs/{d['id']}/requests/latest/")['tailors'], 0)
 
+    def test_the_heartbeat(self):
+        r = self.client.get('/api/v1/heartbeat/').json(); self.assertTrue(r['ok']); self.assertTrue(Setting.objects.filter(key='heartbeat_at').exists())
+        with self.settings(CRON_SECRET='s3cret'):
+            self.assertEqual(self.client.get('/api/v1/heartbeat/').status_code, 401); self.assertEqual(self.client.get('/api/v1/heartbeat/', HTTP_AUTHORIZATION='Bearer wrong').status_code, 401)
+            self.assertEqual(self.client.get('/api/v1/heartbeat/', HTTP_AUTHORIZATION='Bearer s3cret').status_code, 200)
+        self.login('admin'); db = next(s for s in self.ok('get', '/admin/services/')['services'] if s['key'] == 'database'); self.assertIn('Last heartbeat within the hour', db['detail'])
+
     def test_the_first_admin_is_named_by_email_and_must_own_it(self):
         self.ok('post', '/auth/register/', {'name': 'Pretender', 'email': 'boss@gmail.com', 'password': 'pretend-1'}); self.assertEqual(self.ok('post', '/auth/login/', {'email': 'boss@gmail.com', 'password': 'pretend-1'})['user']['role'], 'customer')
         self.assertEqual(self.g('boss@gmail.com', sub='z1')['user']['role'], 'admin'); self.assertTrue(Audit.objects.filter(action='admin:granted').exists())
@@ -666,6 +673,8 @@ class HostTest(TestCase):
         self.assertEqual(got, [False, ['.vercel.app'], ['https://fashion-teller-web.vercel.app'], False, False, 'off', False, False])
         d = self.settings_with("{**s.DATABASES['default'], 'cache': s.CACHES['shared']['BACKEND']}", VERCEL='1', DATABASE_URL='postgres://u:p%40ss@ep-x-pooler.eu-central-1.aws.neon.tech/neondb?sslmode=require&channel_binding=require&supa=base-pooler.x&pgbouncer=true')
         self.assertEqual((d['PASSWORD'], d['OPTIONS'], d['CONN_HEALTH_CHECKS'], d['DISABLE_SERVER_SIDE_CURSORS'], d['cache'].endswith('DatabaseCache')), ('p@ss', {'sslmode': 'require', 'channel_binding': 'require'}, True, True, True))
+        d = self.settings_with("s.DATABASES['default']", VERCEL='1', DATABASE_URL='postgresql://postgres.abcdefgh:pw@aws-0-eu-central-1.pooler.supabase.com:6543/postgres')
+        self.assertEqual((d['HOST'], d['PORT'], d['OPTIONS']), ('aws-0-eu-central-1.pooler.supabase.com', 6543, {'prepare_threshold': None}))      # Supabase's pooler: nothing prepared
 
     def test_elsewhere(self):
         self.assertEqual(self.settings_with('[s.MAIL_ASYNC, s.EMAIL_BACKEND, s.CORS_ALLOWED_ORIGINS, s.ALLOWED_HOSTS]', BREVO_API_KEY='k', CORS_ORIGINS='https://a.ng/, https://b.ng', ALLOWED_HOSTS='api.a.ng'), [True, 'core.mailers.BrevoBackend', ['https://a.ng', 'https://b.ng'], ['api.a.ng']])

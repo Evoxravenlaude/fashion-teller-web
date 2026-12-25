@@ -3,7 +3,7 @@
     <div class="wrap">
       <div class="sec-head" style="margin-bottom:0;align-items:end">
         <div><h1 class="h2 split">Account</h1><p class="body rv" id="aSub"></p></div>
-        <div class="tabs rv" id="aTabs" role="tablist"><button type="button" role="tab" data-tab="profile">Profile</button><button type="button" role="tab" data-tab="measurements">Measurements</button><button type="button" role="tab" data-tab="designer">Designer profile</button><button type="button" role="tab" data-tab="payouts" hidden>Payouts</button><button type="button" role="tab" data-tab="security">Password</button></div>
+        <div class="tabs rv" id="aTabs" role="tablist"><button type="button" role="tab" data-tab="profile">Profile</button><button type="button" role="tab" data-tab="measurements">Measurements</button><button type="button" role="tab" data-tab="designer">Designer profile</button><button type="button" role="tab" data-tab="payouts" hidden>Payouts</button><button type="button" role="tab" data-tab="security">Sign-in</button></div>
       </div>
     </div>
   </section>
@@ -60,7 +60,7 @@
       </div>
       <div data-panel="security" hidden>
         <div class="split2" style="align-items:start">
-          <div class="copy"><h2 class="h3">Change password</h2><p class="body">At least 8 characters. You stay signed in on this device.</p></div>
+          <div class="copy"><h2 class="h3">Password</h2><p class="body" id="pwSay">At least 8 characters. You stay signed in on this device.</p></div>
           <form class="form" id="passForm" novalidate style="grid-template-columns:1fr">
             <div class="field"><label for="s-cur">Current password</label><input id="s-cur" name="current" type="password" autocomplete="current-password"></div>
             <div class="field"><label for="s-new">New password</label><input id="s-new" name="next" type="password" autocomplete="new-password" minlength="8"></div>
@@ -68,6 +68,11 @@
             <p class="err" role="alert"></p>
             <div class="foot-row"><p></p><button class="btn ink mag" type="submit">Update password</button></div>
           </form>
+          <div id="noPass" hidden><div class="row-btns"><button class="btn ink" type="button" id="setPass">Email me a link to set one</button></div></div>
+        </div>
+        <div class="split2" id="gBox" style="align-items:start;margin-top:56px" hidden>
+          <div class="copy"><h2 class="h3">Google</h2><p class="body" id="gSay"></p></div>
+          <div><div class="gbtn" id="gBtn"></div><div class="row-btns" id="gOff" hidden><button class="btn ghost" type="button">Disconnect Google</button></div><p class="err" role="alert" id="gErr"></p></div>
         </div>
       </div>
     </div>

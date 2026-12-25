@@ -98,28 +98,25 @@
         <p class="hint">Held by Fashion Teller and released to the tailor when you confirm delivery.</p>
         <dl class="summary" id="paySummary"></dl>
         <div class="grp"><span>Payment plan</span><div class="plan" id="plan" role="radiogroup">
-          <button type="button" class="planopt" data-v="full" aria-checked="true"><b>Pay in full</b><span id="planFull"></span></button>
-          <button type="button" class="planopt" data-v="deposit" aria-checked="false"><b>50% deposit</b><span id="planDep"></span></button>
+          <button type="button" role="radio" class="planopt" data-v="full" aria-checked="true"><b>Pay in full</b><span id="planFull"></span></button>
+          <button type="button" role="radio" class="planopt" data-v="deposit" aria-checked="false"><b>50% deposit</b><span id="planDep"></span></button>
         </div></div>
         <div class="grp"><span>Payment method</span><div class="tabs" id="payTabs" role="tablist">
-          <button type="button" role="tab" data-tab="card" aria-selected="true">Card</button><button type="button" role="tab" data-tab="transfer" aria-selected="false">Bank transfer</button><button type="button" role="tab" data-tab="paystack" aria-selected="false" id="payTabPaystack" hidden>Paystack</button>
+          <button type="button" role="tab" data-tab="card" aria-selected="true">Card</button><button type="button" role="tab" data-tab="transfer" aria-selected="false">Bank transfer</button>
         </div></div>
         <div class="paybox" data-panel="card">
           <div class="form two">
-            <div class="field full"><label for="cardName">Name on card</label><input id="cardName" autocomplete="cc-name"></div>
-            <div class="field full"><label for="cardNum">Card number</label><input id="cardNum" inputmode="numeric" autocomplete="cc-number" placeholder="0000 0000 0000 0000" maxlength="19"></div>
-            <div class="field"><label for="cardExp">Expiry</label><input id="cardExp" inputmode="numeric" autocomplete="cc-exp" placeholder="MM/YY" maxlength="5"></div>
-            <div class="field"><label for="cardCvv">CVV</label><input id="cardCvv" inputmode="numeric" autocomplete="cc-csc" placeholder="123" maxlength="4" type="password"></div>
+            <div class="field full"><label for="cardName">Name on card</label><input id="cardName" autocomplete="off"></div>
+            <div class="field full"><label for="cardNum">Card number</label><input id="cardNum" inputmode="numeric" autocomplete="off" placeholder="4084 0840 8408 4081" maxlength="19"></div>
+            <div class="field"><label for="cardExp">Expiry</label><input id="cardExp" inputmode="numeric" autocomplete="off" placeholder="MM/YY" maxlength="5"></div>
+            <div class="field"><label for="cardCvv">CVV</label><input id="cardCvv" inputmode="numeric" autocomplete="off" placeholder="123" maxlength="4" type="password"></div>
           </div>
           <p class="muted small" id="cardNote"></p>
         </div>
         <div class="paybox" data-panel="transfer" hidden>
-          <p class="body small">Transfer the exact amount to the account below. The order starts when the transfer lands (usually within a minute).</p>
-          <dl class="summary bank"><dt>Bank</dt><dd>Providus Bank</dd><dt>Account number</dt><dd><b id="bankAcct">9901 0023 45</b></dd><dt>Account name</dt><dd>Fashion Teller Escrow</dd><dt>Amount</dt><dd id="bankAmt"></dd></dl>
+          <p class="body small">Practice transfer: there is no account to pay into. Press the button and the order carries on as if <b id="bankAmt"></b> had arrived.</p>
         </div>
-        <div class="paybox" data-panel="paystack" hidden>
-          <p class="body small">You will be taken to Paystack to pay by card, bank, USSD or transfer, then brought back here.</p>
-        </div>
+        <div class="notice" id="payHow" hidden></div>
         <p class="err" id="err5" role="alert"></p>
         <div class="spacer"></div>
         <button class="btn cta mag" id="payBtn"><span id="payText">Pay</span></button>

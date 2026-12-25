@@ -787,6 +787,23 @@ details.small[open] summary::before{content:"–"}
 .auth-form [data-up]{display:none}
 .auth-forgot{align-self:flex-start;margin-top:8px;font-size:14px}
 .auth-form[data-mode="up"] .auth-forgot{display:none}
+.gwrap:not([hidden]){display:flex;flex-direction:column;gap:14px}
+.gbtn{min-height:44px;display:flex;justify-content:center;color-scheme:light}
+#gBtn{justify-content:flex-start}
+.gwrap.wait{opacity:.5;pointer-events:none}
+.gor{display:flex;align-items:center;gap:12px;margin:0;font-size:13px;color:var(--slate)}
+.gor::before,.gor::after{content:"";flex:1;height:1px;background:var(--hair)}
+.conns{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));gap:14px}
+.conn{padding:20px 22px;border-radius:16px;border:1px solid var(--hair);display:flex;flex-direction:column;gap:8px;min-width:0}
+.conn-h{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.conn p{margin:0;font-size:15px;overflow-wrap:anywhere}
+.conn .row-btns{margin-top:6px}
+.conn-r{color:var(--slate)}
+.conn-r:empty{display:none}
+.conn-r.ok{color:var(--ok)}
+.conn-r.bad{color:var(--error)}
+.copyline{display:flex;align-items:center;gap:10px;background:var(--mist);border-radius:10px;padding:8px 8px 8px 12px}
+.copyline code{font-size:12.5px;overflow-wrap:anywhere;flex:1;min-width:0}
 .mails{display:flex;flex-direction:column;gap:12px;margin-top:16px}
 .mailrow{padding:16px 18px;border-radius:14px;background:var(--mist);display:flex;flex-direction:column;gap:6px;align-items:flex-start}
 .mailrow-h{display:flex;justify-content:space-between;gap:12px;width:100%;align-items:baseline}

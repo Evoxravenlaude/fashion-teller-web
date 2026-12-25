@@ -219,7 +219,8 @@ repository with its root set to `backend/`. This section explains what is behind
 |---|---|
 | `DJANGO_SECRET_KEY` | Required. A long random string. |
 | `SITE_URL` | Required. The site's address. Links in emails point here, and only this origin may call the API from a browser (list more in `CORS_ORIGINS`). |
-| `DATABASE_URL` | Required. Postgres. Set by Vercel when you connect a database. |
+| `DATABASE_URL` | Required. Postgres: Supabase's Transaction pooler string, or set by Vercel when you connect Neon. |
+| `CRON_SECRET` | Protects the daily heartbeat that keeps a free Supabase project from pausing (Vercel runs it; `.github/workflows/heartbeat.yml` is the backup that emails you). |
 | `ALLOWED_HOSTS` | The API's hostname. Not needed for a `vercel.app` address. |
 | `ADMIN_EMAILS` | Who becomes an admin on signing in, once the address is confirmed. Or run `python manage.py seed --admin you@example.com`. |
 | `PAYSTACK_SECRET_KEY` | Turns on Paystack: checkout, refunds and automatic payouts. |
@@ -448,7 +449,7 @@ Admin         GET admin/stats|users|vendors|designs|orders|payments|payouts|comm
               POST admin/users/{id}/status     admin/vendors/{id}/status     admin/orders/{number}/phase
                    admin/orders/{number}/issue     admin/payments/{id}/refund     admin/reports/{id}/resolve
                    admin/payouts/{id}   (mark as sent, or send again)
-              GET/POST admin/services   (Connections: what is set up; try one now)
+              GET/POST admin/services   (Connections: what is set up; try one now)     GET heartbeat   (daily, keeps the database awake)
 Other         GET config   (fee, how customers pay, and what is on)     POST contact     GET /  and  GET /healthz
               GET dev/mail   (development only)
 ```

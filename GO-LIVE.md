@@ -24,13 +24,29 @@ domain you own.
 
 **You should see** `"database": false`. That is right: there is none yet.
 
-## 2. The database
+## 2. The database (Supabase)
 
-1. In the new project open **Storage → Create Database → Neon**. Region: **Frankfurt**, the same as the backend.
-2. Connect it to this project, for **Production only**. Preview deployments would otherwise change the live tables.
-3. **Deployments → ⋯ → Redeploy**. The tables are made during the deploy.
+1. At supabase.com make a project. Region: **Central EU (Frankfurt)**, the same as the backend. Keep the database
+   password it shows you somewhere safe.
+2. Press **Connect** at the top of the project and copy the **Transaction pooler** string (port 6543). Put your
+   database password in place of `[YOUR-PASSWORD]`.
+3. In the backend project on Vercel add it as `DATABASE_URL`, for **Production only**. Preview deployments would
+   otherwise change the live tables.
+4. Add `CRON_SECRET`: another long random text, made the same way as `DJANGO_SECRET_KEY`.
+5. **Deployments → ⋯ → Redeploy**. The tables are made during the deploy.
 
-**You should see** `"ok": true, "database": true` at the same address. There is no password to copy.
+**You should see** `"ok": true, "database": true` at the backend's address.
+
+**Keeping it awake.** A free Supabase project pauses after a week without database activity, and the site stops until
+someone restores it. The backend touches the database once a day by itself: Vercel runs it, and you can see it under
+**Settings → Cron Jobs** in the backend project. Admin → Connections shows when it last ran. For a backup that also emails
+you when the database does not answer, set up `.github/workflows/heartbeat.yml`; the instructions are at the top of that
+file. Once there is real money on the site, Supabase Pro ($25 a month) adds daily backups and never pauses.
+
+The client can see his customers and tailors in Supabase's **Table Editor** (`core_user`). Give him his own login
+there with read-only access rather than yours, or wait for Admin → Contacts.
+
+Neon works the same way (Vercel → Storage → Neon); it does not pause, and the heartbeat does no harm there.
 
 After any change to environment variables, redeploy: Vercel only reads them during a deploy.
 
@@ -108,6 +124,7 @@ Admin → Tailors.
 | The site says "No connection to Fashion Teller" | `SITE_URL` must match the site's address exactly. For more than one address, list them in `CORS_ORIGINS`, separated by commas |
 | Google says the origin is not allowed | Add the exact site address to the client's JavaScript origins. It can take a few minutes |
 | A payment worked but the order did not start | Check the webhook address in Paystack. Admin → Connections says whether Paystack has ever called |
+| The site stops and Supabase says the project is paused | Restore it in the Supabase dashboard. Then check Settings → Cron Jobs in the backend project on Vercel, and the heartbeat workflow on GitHub |
 | "Refund due" in Admin → Payments | The reason is beside it, usually too little in the Paystack balance. Press **Send refund** |
 
 Other hosts work as well: `backend/Dockerfile` runs anywhere, and `backend/.env.example` lists every setting.

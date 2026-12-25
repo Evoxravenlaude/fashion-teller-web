@@ -7,7 +7,7 @@ project's main `README.md`; this is the short version.
     python manage.py prepare         # makes and updates the tables; safe to repeat, every deployment runs it
     python manage.py seed            # demo data and demo accounts (development)
     python manage.py runserver 127.0.0.1:8000
-    python manage.py test            # 36 tests
+    python manage.py test            # 37 tests
 
 | | |
 |---|---|

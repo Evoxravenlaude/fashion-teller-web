@@ -17,7 +17,7 @@ people's ids), what “Describe it” makes of a sentence, and a tailor for ever
 
     cd backend && python manage.py test
 
-36 tests: the Python rules produce exactly what the site's JavaScript engine produces (335 recorded designs), every
+37 tests: the Python rules produce exactly what the site's JavaScript engine produces (335 recorded designs), every
 journey through the API, access between accounts, test and live payment paths, the production guards, and the three
 things that reach outside services, each against a stand-in: email (real messages built and "sent" to an in-memory
 outbox), Paystack Transfers and its signed webhook, and the Photoreal service; and the platform fee set by an admin.

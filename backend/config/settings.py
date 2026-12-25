@@ -55,6 +55,10 @@ if DATABASE_URL:
     # A hosted database closes idle connections (Neon sleeps after five minutes): check one before using it again.
     DATABASES['default'] = dj_database_url.parse(DATABASE_URL, conn_max_age=60, conn_health_checks=True)
     DATABASES['default']['DISABLE_SERVER_SIDE_CURSORS'] = True      # needed behind a connection pooler, which Neon and Supabase give by default
+    # Supabase's pooler (port 6543) hands each query to whichever connection is free, where a statement the driver
+    # prepared earlier does not exist. Django prepares none by default; this keeps it that way there.
+    if _u.port == 6543 or 'pooler.supabase.com' in (_u.hostname or ''):
+        DATABASES['default'].setdefault('OPTIONS', {})['prepare_threshold'] = None
 DATABASE_READY = bool(DATABASE_URL) or not ON_VERCEL               # Vercel has no disk to keep a SQLite file on
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 AUTH_USER_MODEL = 'core.User'
@@ -142,6 +146,8 @@ VERIFY_LINK_DAYS = 3
 # ───────── sign in with Google (optional) ─────────
 # The client ID from Google Cloud → Google Auth Platform → Clients. It is public; there is no secret to keep.
 GOOGLE_CLIENT_ID = env('GOOGLE_CLIENT_ID', '').strip()
+# The daily heartbeat (/api/v1/heartbeat/) answers only callers that send this. Vercel sends it by itself when set.
+CRON_SECRET = env('CRON_SECRET', '').strip()
 GOOGLE_CERTS_URL = env('GOOGLE_CERTS_URL', 'https://www.googleapis.com/oauth2/v3/certs')   # the browser tests point this at a stand-in
 # These addresses become admins when they sign in with the address confirmed (Google, or the emailed link).
 ADMIN_EMAILS = {e.lower() for e in csv('ADMIN_EMAILS')}

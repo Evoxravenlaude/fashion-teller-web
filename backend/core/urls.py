@@ -8,7 +8,7 @@ urlpatterns = [
     # accounts
     path('auth/register/', v.register), path('auth/login/', v.login), path('auth/google/', v.google_login), path('me/google/', v.google_link), path('auth/refresh/', TokenRefreshView.as_view()), path('auth/logout/', v.logout),
     path('auth/forgot/', x.forgot), path('auth/reset/', x.reset), path('auth/verify/', x.verify), path('me/verify/send/', x.verify_send),
-    path('config/', x.config), path('health/', x.health), path('admin/services/', x.admin_services), path('dev/mail/', x.dev_mail), path('webhooks/paystack/', x.paystack_webhook),
+    path('config/', x.config), path('health/', x.health), path('heartbeat/', x.heartbeat), path('admin/services/', x.admin_services), path('dev/mail/', x.dev_mail), path('webhooks/paystack/', x.paystack_webhook),
     path('payouts/banks/', x.banks), path('me/payout-account/', x.payout_account), path('me/earnings/', x.my_earnings),
     path('admin/payouts/', x.admin_payouts), path('admin/payouts/<str:pk>/', x.admin_payout),
     path('admin/fees/', x.admin_fees), path('admin/users/<str:pk>/fee/', x.admin_user_fee),

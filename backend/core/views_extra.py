@@ -2,13 +2,13 @@
 Endpoints for email (confirm an address, reset a password), payouts and photoreal try-on.
 Same conventions as views.py: one function per endpoint, @route says who may call it.
 """
-import json, re
+import hmac, json, re
 from datetime import timedelta
 
 from django.conf import settings
 from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError
-from django.db import transaction
+from django.db import DatabaseError, transaction
 from django.db.models import Sum
 from django.http import HttpResponse, JsonResponse
 from django.views.decorators.csrf import csrf_exempt
@@ -39,6 +39,22 @@ def health(request):
     """The API's front page: is it up, and what is connected. Nothing here is secret."""
     db = services.database_up()
     return Response({'name': 'Fashion Teller API', 'ok': db, 'database': db, 'payments': services.payments_mode(), 'email': settings.MAIL_MODE, 'google': bool(settings.GOOGLE_CLIENT_ID)}, status=200 if db else 503)
+
+
+@csrf_exempt                                       # a plain view: the API's own sign-in check would read Vercel's secret as a bad login token
+def heartbeat(request):
+    """Run once a day by Vercel (and by the GitHub workflow): a read and a small write, so a free Supabase project, which
+    pauses after a week without database activity, never sees a quiet week. A failure answers 503, which the workflow reports."""
+    if settings.CRON_SECRET and not hmac.compare_digest(request.headers.get('Authorization', ''), f'Bearer {settings.CRON_SECRET}'):
+        return JsonResponse({'detail': 'Not allowed.'}, status=401)
+    try:
+        with transaction.atomic():
+            Setting.objects.update_or_create(key='heartbeat_at', defaults={'value': now().isoformat(), 'updated_at': now()})
+            n = User.objects.count()
+    except DatabaseError as e:
+        X.log.error('heartbeat: the database did not answer: %s', e)
+        return JsonResponse({'ok': False, 'detail': 'The database did not answer.'}, status=503)
+    return JsonResponse({'ok': True, 'at': now().isoformat(), 'accounts': n})
 
 
 @route(['GET', 'POST'], role='admin', throttle='write')

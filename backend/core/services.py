@@ -5,7 +5,10 @@ overview() only looks at the settings, so opening the page costs nothing. The ch
 is present but wrong, a sender that is not verified and a webhook that was never registered all look fine until then.
 Keys are never sent to the browser, only what kind they are.
 """
+from datetime import datetime
 from urllib.parse import urlsplit
+
+from django.utils import timezone
 
 from django.conf import settings
 from django.core.mail import EmailMultiAlternatives
@@ -15,6 +18,11 @@ from django.db.migrations.executor import MigrationExecutor
 from . import extras as X
 from .api import Fail, money
 from .models import Payment, Setting, User
+
+
+def ago(at):
+    d = timezone.now() - datetime.fromisoformat(at); h = int(d.total_seconds() // 3600)
+    return 'within the hour' if h < 1 else f'{h} hour{"s" * (h != 1)} ago' if h < 48 else f'{d.days} days ago'
 
 
 def payments_mode():
@@ -46,7 +54,11 @@ def item(key, name, state, detail, todo='', check=True):
 def overview(request):
     out, k = [], settings.PAYSTACK_SECRET_KEY
     pg = connection.vendor == 'postgresql'
-    out.append(item('database', 'Database', 'ok' if pg else 'warn', 'Postgres' if pg else 'A SQLite file on this machine', '' if pg else 'Fine for development. On a server set DATABASE_URL.'))
+    beat = Setting.objects.filter(key='heartbeat_at').values_list('value', flat=True).first()
+    late = pg and settings.ON_VERCEL and (not beat or (timezone.now() - datetime.fromisoformat(beat)).days >= 2)
+    where = 'Supabase' if 'supabase' in (connection.settings_dict.get('HOST') or '') else 'Postgres'
+    out.append(item('database', 'Database', 'warn' if not pg or late else 'ok', (where if pg else 'A SQLite file on this machine') + (f'. Last heartbeat {ago(beat)}.' if beat else ''),
+                    'Fine for development. On a server set DATABASE_URL.' if not pg else 'The daily heartbeat has not run for two days. A free Supabase project pauses after a week without activity: check Settings → Cron Jobs in the backend project on Vercel.' if late else ''))
 
     site, origin = urlsplit(settings.SITE_URL), (request.headers.get('Origin') or '').rstrip('/')
     todo = (f'You are on {origin}. Set SITE_URL to that, or links in emails go to the wrong place.' if origin and origin != f'{site.scheme}://{site.netloc}'

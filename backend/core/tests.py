@@ -682,5 +682,7 @@ class HostTest(TestCase):
     def test_prepare_without_a_database_says_so(self):
         from io import StringIO
         out = StringIO()
-        with self.settings(DATABASE_READY=False): run('prepare', stdout=out); self.assertFalse(services.database_up()); self.assertEqual(self.client.get('/').status_code, 503)
+        with self.settings(DATABASE_READY=False):
+            run('prepare', stdout=out); self.assertFalse(services.database_up()); r = self.client.get('/'); self.assertEqual((r.status_code, r.json()['database']), (503, False))
+            r = self.client.get('/api/v1/config/'); self.assertEqual(r.status_code, 503); self.assertIn('not connected to its database', r.json()['detail'])
         self.assertIn('No database is connected', out.getvalue())

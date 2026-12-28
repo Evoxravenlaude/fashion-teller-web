@@ -83,6 +83,9 @@ def route(methods, auth=True, role=None, throttle=None):
         @throttle_classes([AuthThrottle] if throttle == 'auth' else [WriteThrottle])
         @wraps(fn)
         def view(request, *a, **kw):
+            if not settings.DATABASE_READY:          # a new server with no database connected yet: say so, rather than crash
+                if getattr(fn, 'no_db', False): return fn(request, *a, **kw)
+                raise Fail('Fashion Teller is not connected to its database yet.', 503)
             u = request.user if getattr(request, 'user', None) is not None else None
             if u is not None and u.status != 'active':
                 raise Fail('This account has been suspended. Contact support.', 403)
@@ -98,6 +101,12 @@ def route(methods, auth=True, role=None, throttle=None):
             return out if isinstance(out, Response) else Response(out)
         return view
     return deco
+
+
+def no_db(fn):
+    """Under @route: this endpoint answers even before a database is connected."""
+    fn.no_db = True
+    return fn
 
 
 def txt(v, limit=400):

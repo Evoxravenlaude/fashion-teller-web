@@ -17,7 +17,7 @@ from django.views.decorators.http import require_POST
 from rest_framework.response import Response
 
 from . import extras as X, services
-from .api import Fail, access, audit, now, notify, person, profile_of, pub, route, txt, vendor_of
+from .api import Fail, access, no_db, audit, now, notify, person, profile_of, pub, route, txt, vendor_of
 from .views import end_sessions
 from .models import Design, Mail, Payment, Payout, PayoutAccount, Setting, TryOnJob, User
 
@@ -35,9 +35,12 @@ def config(request):
 
 
 @route(['GET'], auth=False)
+@no_db
 def health(request):
     """The API's front page: is it up, and what is connected. Nothing here is secret."""
     db = services.database_up()
+    if not settings.DATABASE_READY:
+        return Response({'name': 'Fashion Teller API', 'ok': False, 'database': False, 'detail': 'No database is connected yet. Set DATABASE_URL and redeploy.'}, status=503)
     return Response({'name': 'Fashion Teller API', 'ok': db, 'database': db, 'payments': services.payments_mode(), 'email': settings.MAIL_MODE, 'google': bool(settings.GOOGLE_CLIENT_ID)}, status=200 if db else 503)
 
 

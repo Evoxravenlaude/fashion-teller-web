@@ -21,7 +21,7 @@ PAGES = {
   'account':      dict(page='account',  path='/account',      js=['account-page'], title='Account — Fashion Teller', desc='Your profile, password and measurement profiles.'),
   'orders':       dict(page='orders',   path='/orders',       js=['orders'],   title='Orders — Fashion Teller', desc='Track every order from the tailor to your door.'),
   'workshop':     dict(page='workshop', path='/workshop',     js=['workshop'], title='Workshop — Fashion Teller', desc='For verified tailors: quote on requests, manage orders and update customers.'),
-  'admin':        dict(page='admin',    path='/admin',        js=['admin'],    title='Admin — Fashion Teller', desc='Fashion Teller operations dashboard.'),
+  'admin':        dict(page='admin',    path='/admin',        js=['admin-site', 'admin'],    title='Admin — Fashion Teller', desc='Fashion Teller operations dashboard.'),
   'speed':        dict(page='speed',    path='/speed',        js=['speed'],    title='Speed check — Fashion Teller', desc='Measure how smoothly this device draws the 3D view.'),
   'privacy':      dict(page='legal',    path='/privacy',      js=[],           title='Privacy policy — Fashion Teller', desc='What Fashion Teller collects, why, who it is shared with, and your rights.'),
   'terms':        dict(page='legal',    path='/terms',        js=[],           title='Terms of service — Fashion Teller', desc='The terms for using Fashion Teller: accounts, designs, orders, payments and refunds.'),

@@ -23,6 +23,7 @@
 <script src="/assets/js/catalog.js" defer></script>
 <script src="/assets/js/store.js" defer></script>
 <script src="/assets/js/api.js" defer></script>
+<script src="/assets/js/switches.js" defer></script>
 <script src="/assets/js/site.js" defer></script>
 <script src="/assets/js/craft.js" defer></script>
 <script src="/assets/js/looks.js" defer></script>
@@ -145,7 +146,7 @@
     </div>
   </section>
 
-  <section class="rail" id="rail" aria-labelledby="railH" data-cursor="Drag">
+  <section class="rail" id="rail" data-sec="rail" aria-labelledby="railH" data-cursor="Drag">
     <canvas aria-hidden="true"></canvas>
     <p class="eyeb rail-tl">Made to your measure</p>
     <p class="eyeb rail-tr">Sewn by verified tailors</p>
@@ -156,7 +157,7 @@
     <p class="sr" id="railSay" role="status"></p>
   </section>
 
-  <section class="walk" id="walk" aria-labelledby="walkH">
+  <section class="walk" id="walk" data-sec="walk" aria-labelledby="walkH">
     <h2 class="sr" id="walkH">The walk: complete looks</h2>
     <canvas aria-hidden="true"></canvas>
     <div class="walk-stage" data-cursor="Drag" role="group" aria-label="Looks. Use the left and right arrow keys">
@@ -167,7 +168,7 @@
     <aside class="walk-panel" aria-label="Pieces in this look"></aside>
   </section>
 
-  <section class="sec">
+  <section data-sec="phases" class="sec">
     <div class="wrap">
       <div class="sec-head">
         <h2 class="h2 split">One order, four phases</h2>
@@ -183,7 +184,7 @@
     </div>
   </section>
 
-  <section class="film" aria-labelledby="filmH">
+  <section class="film" data-sec="film" aria-labelledby="filmH">
     <b class="film-word" aria-hidden="true">One thread</b>
     <div class="film-box" id="filmBox">
       <video data-src="/assets/media/kaftan.mp4" poster="/assets/media/poster.jpg" muted loop playsinline preload="none" aria-label="Concept film: a needle and gold thread become a midnight kaftan"></video>
@@ -193,7 +194,7 @@
     <div class="wrap film-copy"><h2 class="h2 split" id="filmH">It starts with one thread</h2><p class="body rv">You choose the cloth, the cut and the stitching. A verified tailor works from the version you approved, stage by stage, until it is at your door.</p></div>
   </section>
 
-  <section class="sec" style="padding-top:0" id="community">
+  <section class="sec" style="padding-top:0" id="community" data-sec="community">
     <div class="wrap">
       <div class="band-head"><div><h2 class="h2 split">Trending in the studio</h2><p class="body rv">Designs people made and published this week. Like one, remix it into your own, or have it made.</p></div><a class="btn ghost mag rv" href="/discover">Open Discover</a></div>
       <div class="strip" id="homeFeed" aria-label="Trending designs"></div>
@@ -202,7 +203,7 @@
     </div>
   </section>
 
-  <section class="sec mist">
+  <section data-sec="compare" class="sec mist">
     <div class="wrap split2">
       <div class="copy">
         <h2 class="h2 split">Compare tailors the way you compare flights</h2>
@@ -218,7 +219,7 @@
     </div>
   </section>
 
-  <section class="sec dark">
+  <section data-sec="tailors" class="sec dark">
     <div class="wrap">
       <div class="sec-head">
         <h2 class="h2 split">Tailors reach customers beyond their street</h2>
@@ -228,7 +229,7 @@
     <div class="marquee" aria-hidden="true"><div class="track" id="mq"></div></div>
   </section>
 
-  <section class="sec">
+  <section data-sec="audiences" class="sec">
     <div class="wrap">
       <div class="sec-head"><h2 class="h2 split">Made for the people who make clothes, and the people who wear them</h2></div>
       <ul class="aud">
@@ -241,7 +242,7 @@
     </div>
   </section>
 
-  <section class="sec mist bigcta" id="finale">
+  <section class="sec mist bigcta" id="finale" data-sec="finale">
     <canvas id="finaleThread" aria-hidden="true"></canvas>
     <h2 class="display split">Start with a template</h2>
     <p class="lead rv">Start from a template. Make it yours. Save it today and start a streak.</p>
@@ -260,7 +261,7 @@
     <div><h2>Around the world</h2><ul><li><a href="/studio?template=habesha-kemis">Habesha kemis</a></li><li><a href="/studio?template=djellaba">Djellaba</a></li><li><a href="/studio?template=kanzu">Kanzu</a></li><li><a href="/studio?template=sherwani">Sherwani</a></li><li><a href="/studio?template=ao-dai">Áo dài</a></li><li><a href="/studio?template=qipao">Qipao</a></li><li><a href="/studio?template=silk-kimono">Kimono</a></li></ul></div>
     <div><h2>Every day</h2><ul><li><a href="/studio?template=sharp-suit">Suits</a></li><li><a href="/studio?template=trench">Coats</a></li><li><a href="/studio?template=ankara-jumpsuit">Jumpsuits</a></li><li><a href="/studio?template=tracksuit">Tracksuits</a></li><li><a href="/studio?template=classic-shirt">Shirts</a></li><li><a href="/studio?template=jeans">Jeans</a></li></ul></div>
     <div><h2>Makers</h2><ul><li><a href="/designers">Designers</a></li><li><a href="/account#designer">Become a designer</a></li><li><a href="/tailors">For tailors</a></li><li><a href="/tailors#apply">Apply as a tailor</a></li><li><a href="/workshop">Workshop</a></li></ul></div>
-    <div><h2>Company</h2><ul><li><a href="/about">About</a></li><li><a href="/about#contact">Contact</a></li><li><a href="/signin">Sign in</a></li><li><a href="/privacy">Privacy</a></li><li><a href="/terms">Terms</a></li></ul></div>
+    <div><h2>Company</h2><ul><li><a href="/about">About</a></li><li><a href="/about#contact">Contact</a></li><li class="ft-cl"><ul id="ftContact"></ul></li><li><a href="/signin">Sign in</a></li><li><a href="/privacy">Privacy</a></li><li><a href="/terms">Terms</a></li></ul></div>
   </div>
   <div class="base"><span>© <span data-year></span> Fashion Teller</span><label class="qctl"><span>Graphics</span><select class="qsel" aria-label="Graphics quality"><option value="auto">Auto</option><option value="full">Full</option><option value="balanced">Balanced</option><option value="lite">Lite</option></select></label><span>Quotes and payments are in Nigerian naira (₦). Payments are held by Fashion Teller until you confirm delivery.</span></div>
   <div class="ft-scene" aria-hidden="true"></div>

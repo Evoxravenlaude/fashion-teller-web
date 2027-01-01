@@ -43,6 +43,7 @@ if [ "$1" = "backend" ]; then
   line "backend: rail and bag"       "$(FT_BASE=http://localhost:8788 FT_REMOTE=1 python3 rail.py desktop 2>&1 | last)"
   line "backend: customer journey"   "$(FT_BASE=http://localhost:8788 FT_REMOTE=1 python3 flow_customer.py desktop 2>&1 | last)"
   line "backend: other roles"        "$(FT_BASE=http://localhost:8788 FT_REMOTE=1 python3 flow_roles.py desktop 2>&1 | last)"
+  for size in desktop phone; do line "backend: website controls, $size" "$(FT_BASE=http://localhost:8788 FT_REMOTE=1 python3 flow_site.py $size 2>&1 | last)"; done
   line "backend: email and payouts"  "$(FT_BASE=http://localhost:8788 FT_REMOTE=1 python3 flow_extras.py desktop 2>&1 | last)"
   line "backend: try-on + Photoreal" "$(FT_BASE=http://localhost:8788 FT_REMOTE=1 python3 tryon.py desktop 2>&1 | last)"
   line "backend: access probe"       "$(python3 access_probe.py http://127.0.0.1:8000 2>&1 | last)"

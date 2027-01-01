@@ -4,7 +4,7 @@ import http.server, os, sys, socketserver
 HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.dirname(os.path.dirname(HERE)); TEST = HERE
 PORT = int(sys.argv[1]) if len(sys.argv) > 1 else 8787
 API = os.environ.get('API_BASE', '')
-import json
+import json, re
 SITE_HEADERS = [(h['key'], h['value']) for blk in json.load(open(os.path.join(ROOT, 'vercel.json')))['headers'] if blk['source'] == '/(.*)' for h in blk['headers']]
 class H(http.server.SimpleHTTPRequestHandler):
     def translate_path(self, path):
@@ -17,8 +17,8 @@ class H(http.server.SimpleHTTPRequestHandler):
         return f
     def do_GET(self):
         self._nf = False
-        if API and self.path.split('?')[0] == '/assets/js/config.js':
-            body = open(os.path.join(ROOT, 'assets/js/config.js')).read().replace("apiBaseUrl: ''", "apiBaseUrl: '%s'" % API).encode()
+        if self.path.split('?')[0] == '/assets/js/config.js':
+            body = open(os.path.join(ROOT, 'assets/js/config.js')).read() ; body = re.sub(r"apiBaseUrl: '[^']*'", "apiBaseUrl: '%s'" % API, body).encode()
             self.send_response(200); self.send_header('Content-Type', 'text/javascript'); self.send_header('Content-Length', str(len(body))); self.end_headers(); self.wfile.write(body); return
         super().do_GET()
     def send_response(self, code, message=None):

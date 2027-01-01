@@ -13,7 +13,7 @@ with sync_playwright() as p:
     # the opening picture comes first, the rail second, the walk third
     order = pg.evaluate("() => [...document.querySelectorAll('main > section')].slice(0, 3).map(x => x.id || x.className.split(' ')[0])"); check(order == ['hero', 'rail', 'walk'] or [o.replace('home', 'hero') for o in order] == ['hero', 'rail', 'walk'], f'the page opens on the picture, then the rail, then the walk ({order})')
     check(pg.locator('h1').count() == 1 and pg.evaluate("() => document.querySelector('h1').getBoundingClientRect().top") < H * 1.2, 'with the headline on the first screen')
-    check(pg.locator('#heroDots button').count() == 3 and pg.evaluate("() => { const im = document.querySelector('.hs-model'); return !!im && im.complete && im.naturalWidth > 300 }"), 'a person in our clothes, and two more to look at')
+    check(pg.locator('#heroDots button').count() == 4 and pg.evaluate("() => { const im = document.querySelector('.hs-model'); return !!im && im.complete && im.naturalWidth > 300 }"), 'a person in our clothes, and three more to look at')
     n0 = pg.inner_text('#demoName'); pg.locator('#heroDots button').nth(1).click(); pg.wait_for_function("n => { const t = document.querySelector('#demoName').textContent.trim(); return t && t !== n }", arg=n0.strip(), timeout=9000); check(pg.get_attribute('#heroDots button:nth-child(2)', 'aria-pressed') == 'true' and 'template=' in pg.get_attribute('#demoName', 'href'), 'the second look comes up, and its name opens it in the studio')
     pg.evaluate("() => document.getElementById('rail').scrollIntoView({ behavior: 'instant' })"); pg.wait_for_timeout(1200)
     hits = pg.locator('.rail-hit'); n = hits.count(); check(n == 14, f'14 pieces on the rail ({n})')

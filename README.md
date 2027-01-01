@@ -504,3 +504,9 @@ Admin → **Website** holds the switches for every feature, the opening pictures
 sections, the announcement bar, the designs on offer, contact details, the deposit, and the closed sign. Rules and checks:
 `backend/core/site.py`. What the page does with them: `assets/js/switches.js`. To add an opening picture, put it in
 `assets/media/hero/` and name it in both files.
+
+## New people
+
+After signing up: `/welcome` (steps in `assets/js/welcome.js`), then a walkthrough of the studio or the workshop and a setup list
+(`assets/js/onboard.js`; the words of the walkthrough are at the top). `/confirmed?what=email` and `/confirmed?what=workshop` follow
+a confirmed address and a verified workshop, which also gets a badge to download. The emails are in `backend/core/extras.py`.

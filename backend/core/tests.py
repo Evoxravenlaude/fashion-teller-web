@@ -750,3 +750,33 @@ class SiteTest(TestCase):
         from .views import due_on
         o = Order(total=10000, paid=0, plan='deposit', status='awaiting_payment', deposit_percent=30)
         self.put(limits={'deposit_percent': 70}); self.assertEqual(due_on(o, None), ('deposit', 3000)); self.assertEqual(self.site()['limits']['deposit_percent'], 70)
+
+
+@override_settings(MAIL_MODE='smtp', MAIL_ASYNC=False, SITE_URL='https://site.test')
+class OnboardingTest(TestCase):
+    """What new people hear and keep: progress through the welcome, and the emails around confirming and verifying."""
+    setUpTestData = classmethod(lambda cls: call_command('seed', demo=True, verbosity=0))
+    setUp, call, ok, fails, login = ApiTest.setUp, ApiTest.call, ApiTest.ok, ApiTest.fails, ApiTest.login
+
+    def test_progress_is_kept_and_only_known_steps(self):
+        self.login('customer'); self.ok('patch', '/me/', {'onboarding': {'welcome': True, 'evil': True, 'studio': 'yes'}})
+        self.assertEqual(self.ok('patch', '/me/', {'onboarding': {'checklist': True}})['onboarding'], {'welcome': True, 'checklist': True})
+
+    def test_tailor_from_application_to_verified(self):
+        boss = User.objects.create_user('boss@real.test', 'boss-pass-123', name='Boss', role='admin')
+        with self.captureOnCommitCallbacks(execute=True):
+            d = self.ok('post', '/vendors/apply/', {'workshop': 'A & B Stitches', 'name': 'Ada B', 'email': 'ada@real.test', 'password': 'a-good-pass-1', 'city': 'Ilorin', 'country': 'Nigeria', 'specialties': ['Agbada']})
+        kinds = lambda to: sorted(Mail.objects.filter(to=to).values_list('kind', flat=True))
+        self.assertEqual(kinds('ada@real.test'), ['applied', 'verify']); self.assertEqual(kinds('boss@real.test'), ['admin']); self.assertTrue(Notification.objects.filter(user=boss, href='/admin#tailors').exists())
+        self.login('admin'); mail.outbox.clear(); path = f"/admin/vendors/{d['vendor']['id']}/status/"
+        with self.captureOnCommitCallbacks(execute=True): self.ok('post', path, {'status': 'verified'}); self.ok('post', path, {'status': 'verified'})
+        self.assertEqual(len(mail.outbox), 1); m = mail.outbox[0]; html = m.alternatives[0][0]                 # told once, however often it is pressed
+        self.assertIn('https://site.test/confirmed?what=workshop', m.body); self.assertIn('/assets/media/mail/verified.png', html); self.assertIn('A &amp; B Stitches', html)
+        self.ok('post', path, {'status': 'suspended'}); self.assertIn('fashiontellerco@gmail.com', Mail.objects.filter(to='ada@real.test').first().text)
+
+    def test_welcome_goes_once_after_confirming(self):
+        with self.captureOnCommitCallbacks(execute=True): self.ok('post', '/auth/register/', {'name': 'Ife O', 'email': 'ife@real.test', 'password': 'a-good-pass-1'})
+        tok = urllib.parse.unquote(Mail.objects.get(to='ife@real.test', kind='verify').link.split('verify=')[1])
+        self.assertFalse(Mail.objects.filter(kind='welcome').exists()); self.c.credentials(); self.ok('post', '/auth/verify/', {'token': tok})
+        u = User.objects.get(email='ife@real.test'); X.send_welcome(u); self.assertEqual(Mail.objects.filter(user=u, kind='welcome').count(), 1)
+

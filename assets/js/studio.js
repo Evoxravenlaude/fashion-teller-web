@@ -25,6 +25,7 @@
     if (openDesign) { S = { ...fresh(), designId: openDesign, step: openStep || 1, requested: openStep >= 4 }; save(); }
     if (openOrder) { S = { ...fresh(), orderId: openOrder, step: 6 }; save(); }
     if (handed || openTpl || wantNew) { S = { ...fresh() }; save(); }
+    window.FTOnboard.start('studio');
     if (handed || openDesign || openOrder || openTpl || wantChallenge || wantNew) history.replaceState(null, '', location.pathname);
 
     const stage = $('#stage'), art = $('#stArt'), canvas = $('#stThread');

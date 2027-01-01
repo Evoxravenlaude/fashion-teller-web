@@ -4,6 +4,7 @@
     const { $ } = FT, A = window.FTApi, App = window.FTApp, Acc = window.FTAccount, E = window.FTEngine, esc = FT.esc, enc = encodeURIComponent;
     const root = $('#dRoot');
     const u = await Acc.require(root, { title: 'Sign in to open your studio', message: 'Every design you save lives here with all of its versions.' }); if (!u) return;
+    window.FTOnboard.customerList($('#dSetup'));
     const FLAME = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2c1 4 5 6 5 11a5 5 0 0 1-10 0c0-2 1-3.5 2-4.5 0 2 1 3 2 3 0-4-1-6 1-9.5z" fill="currentColor"/></svg>';
     const TRASH = '<svg viewBox="0 0 24 24" fill="none"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
     let game = null, designs = [], tab = 'all';

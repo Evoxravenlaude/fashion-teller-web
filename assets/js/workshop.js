@@ -5,12 +5,14 @@
     const root = $('#wRoot');
     const u = await Acc.require(root, { role: 'tailor', title: 'Sign in to your workshop', message: 'Quote on requests from customers anywhere, run your orders and get paid when they confirm delivery.' }); if (!u) return;
     let vendor = null; try { vendor = await A.myVendor(); } catch {}
-    if (!vendor) { root.innerHTML = App.empty(App.ICON.inbox, 'No workshop on this account yet', 'Tell us about your workshop and we will verify it. Verified tailors can quote on every request.', '<a class="btn gold" href="/tailors#apply">Apply as a tailor</a>'); return; }
+    if (!vendor) { root.innerHTML = App.empty(App.ICON.inbox, 'No workshop on this account yet', 'Tell us about your workshop and we will verify it. Verified tailors can quote on every request.', '<a class="btn gold" href="/welcome">Set up my workshop</a>'); return; }
     const head = () => { $('#wTitle').textContent = vendor.name; $('#wSub').innerHTML = `${esc([vendor.city, vendor.country].filter(Boolean).join(', '))} · ${App.badge(vendor.status)} · ${vendor.rating ? vendor.rating.toFixed(1) + ' ★' : 'No reviews yet'} · ${App.plural(vendor.ordersDone, 'order')} made`; };
     head();
     const banner = $('#wBanner');
     if (vendor.status === 'pending') banner.innerHTML = `<div class="notice warn"><b>Verification pending.</b> We are checking your workshop details. You will be able to quote as soon as it is approved${A.local ? ' (sign in as the demo admin to approve it)' : ''}.</div>`;
     else if (vendor.status === 'rejected' || vendor.status === 'suspended') banner.innerHTML = `<div class="notice bad"><b>Your workshop is ${esc(vendor.status)}.</b> Contact ${esc(window.FTSite.data.contact.email)} to resolve this.</div>`;
+    else if (vendor.status === 'verified') $('#wSub').insertAdjacentHTML('beforeend', ' · <a class="linkbtn" href="/confirmed?what=workshop">Get my badge</a>');
+    window.FTOnboard.tailorList($('#wSetup'), vendor); window.FTOnboard.start('workshop');
     const measureList = m => m ? App.MEASURE_FIELDS.filter(([k]) => m.values[k]).map(([k, l]) => `<span class="tag">${l} ${esc(m.values[k])}${esc(m.unit)}</span>`).join('') : '<span class="muted">No measurements attached</span>';
     const fail = (el, e) => { el.innerHTML = `<p class="err">${esc(e.message)}</p>`; };
 

@@ -2030,3 +2030,10 @@ input[type="checkbox"]:checked::after{clip-path:inset(0 0 0 0);transition:clip-p
 .strip.bent>*{transform:translate3d(var(--out,0),0,var(--dip,0)) rotateY(var(--bend,0deg));transform-style:preserve-3d}
 @media (prefers-reduced-motion:reduce){.tilt,.nd.go>i,.nd.go>b,.tick,.tick *,.lk>img.got,.shim,.lk.wait::after,.orb::after,.clr-w span,.morph,.morph *,.strip>.dcard,.feed-grid>.dcard,.acct-menu,.acct-menu>*,.pop{animation:none!important;transition:none!important}.tick path{stroke-dashoffset:0}.split .w>span,.js .rv{filter:none}.strip.bent>*{transform:none}}
 [data-quality="lite"] :is(.split .w>span,.rv,.strip>.dcard,.feed-grid>.dcard){filter:none;animation:none}
+
+/* privacy and terms */
+.legal{max-width:72ch}
+.legal h2{font-size:clamp(1.25rem,1.6vw,1.5rem);margin:2.2em 0 .6em}
+.legal p,.legal li{line-height:1.65;margin:0 0 .9em}
+.legal ul{padding-left:1.2em;list-style:disc}
+.legal a{text-decoration:underline;text-underline-offset:3px}

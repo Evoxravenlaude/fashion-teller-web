@@ -49,8 +49,8 @@
     streaks: '.streak,a[href*="challenge=1"],#daily,#gRoot,.hero-try>.muted',
   };
   const PAGES = { 'try-on': 'tryon', tryon: 'tryon', discover: 'discover', designers: 'commissions', messages: 'messages' };
-  const OPEN = ['admin', 'signin', 'legal'];                                     // pages that stay up while the site is closed
-  const FULL = ['studio', 'tryon', 'messages', 'design'];                        // full-height screens: no announcement over them
+  const OPEN = ['admin', 'signin', 'confirmed', 'legal'];                                     // pages that stay up while the site is closed
+  const FULL = ['welcome', 'studio', 'tryon', 'messages', 'design'];                        // full-height screens: no announcement over them
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const sheet = doc.createElement('style'); doc.head.appendChild(sheet);
   const text = (el, t) => {                                                      // a headline may already have been cut into words (site.js)

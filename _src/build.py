@@ -23,6 +23,8 @@ PAGES = {
   'workshop':     dict(page='workshop', path='/workshop',     js=['workshop'], title='Workshop — Fashion Teller', desc='For verified tailors: quote on requests, manage orders and update customers.'),
   'admin':        dict(page='admin',    path='/admin',        js=['admin'],    title='Admin — Fashion Teller', desc='Fashion Teller operations dashboard.'),
   'speed':        dict(page='speed',    path='/speed',        js=['speed'],    title='Speed check — Fashion Teller', desc='Measure how smoothly this device draws the 3D view.'),
+  'privacy':      dict(page='legal',    path='/privacy',      js=[],           title='Privacy policy — Fashion Teller', desc='What Fashion Teller collects, why, who it is shared with, and your rights.'),
+  'terms':        dict(page='legal',    path='/terms',        js=[],           title='Terms of service — Fashion Teller', desc='The terms for using Fashion Teller: accounts, designs, orders, payments and refunds.'),
   '404':          dict(page='404',      path='/404',          js=['notfound'],           title='Page not found — Fashion Teller', desc='This page could not be found.'),
 }
 ENGRAVED = ('how-it-works', 'discover', 'designers', 'designer', 'about', 'tailors', '404')     # the walking procession at the foot of the page

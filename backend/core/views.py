@@ -17,7 +17,7 @@ from rest_framework_simplejwt.exceptions import TokenError
 from rest_framework_simplejwt.token_blacklist.models import BlacklistedToken, OutstandingToken
 from rest_framework_simplejwt.tokens import RefreshToken
 
-from . import extras, google, rules as R
+from . import extras, google, rules as R, site
 from .api import (PHASES, Fail, access, audit, cards, charge, commission_out, current_version, design_out, designer_out, event, first, followers_of, game_out, get, init_payment,
                   iso, mark_delivered, measurement_out, message_out, mini, money, new_design, notify, now, order_out, paid_already, paystack_verify, person, play, profile_of, pub, queue_reply, quote_out, rate,
                   request_out, review_out, route, say, simulate, simulate_order, simulate_quotes, thread_for, thread_out, today, txt, unread_in, vendor_of, vendor_pub, whole)
@@ -58,6 +58,7 @@ def end_sessions(u):
 
 
 def create_account(d, role='customer'):
+    site.need('signup')
     if not txt(d.get('name')): raise Fail('Enter your name.')
     email = email_of(d.get('email'))
     password_ok(d.get('password'))
@@ -86,6 +87,7 @@ def login(request):
 @route(['POST'], auth=False, throttle='auth')
 def google_login(request):
     """{credential, role}: the ID token from Google's button. Opens the member's account, or makes one."""
+    site.need('google')
     u, created, reset = google.sign_in(request.data.get('credential'), request.data.get('role'))
     if u.status != 'active': raise Fail('This account has been suspended. Contact support.', 403)
     return {**tokens(extras.promote(u)), 'created': created, 'password_reset': reset}
@@ -313,6 +315,7 @@ def design_duplicate(request, pk):
 
 @route(['POST'])
 def design_publish(request, pk):
+    site.need('publishing')
     u, d = request.me, own_design(request, pk)
     if d.credit and str(d.credit.get('id')) != str(u.id) and not d.remix_info: raise Fail('This design was made for you by a designer. Ask them before publishing it.')
     tags = request.data.get('tags') or []
@@ -464,6 +467,7 @@ def commissions(request):
     if request.method == 'GET':
         simulate(u)
         return [commission_out(c, u) for c in COMMISSIONS().filter(Q(client=u) | Q(designer=u)).order_by('-updated_at')]
+    site.need('commissions')
     d = request.data
     target = User.objects.filter(id=d.get('designer_id') if str(d.get('designer_id', '')).isdigit() else 0).first()
     p = profile_of(target)
@@ -618,6 +622,7 @@ def reviews(request):
         return [review_out(r) for r in qs.select_related('by', 'order', 'commission').order_by('-created_at')[:20]]
     u, d = request.me, request.data
     if u is None: raise Fail('Sign in to continue.', 401)
+    site.need('reviews')
     rating = whole(d.get('rating'), 1, 5, '1 to 5 stars')
     if d.get('kind') == 'order':
         o = Order.objects.filter(number=txt(d.get('id'), 12), user=u).select_related('vendor', 'vendor__user').first()
@@ -651,6 +656,7 @@ def threads(request):
     if request.method == 'GET':
         simulate(u)
         return [thread_out(m.thread, u) for m in u.memberships.select_related('thread').order_by('-thread__updated_at')]
+    site.need('messages')
     d = request.data
     if d.get('order_id'):
         o = Order.objects.filter(number=txt(d['order_id'], 12)).select_related('vendor', 'vendor__user', 'user').first()
@@ -686,6 +692,7 @@ def thread(request, pk):
 
 @route(['POST'])
 def thread_messages(request, pk):
+    site.need('messages')
     u, m = request.me, my_thread(request, pk)
     body = txt(request.data.get('text'), 2000)
     d = Design.objects.filter(id=request.data.get('design_id') if str(request.data.get('design_id', '')).isdigit() else 0, user=u).first() if request.data.get('design_id') else None
@@ -734,6 +741,7 @@ def my_vendor(request):
 
 @route(['POST'], auth=False, throttle='auth')
 def vendor_apply(request):
+    site.need('applications')
     u, d, fresh = request.me, request.data, False
     if not txt(d.get('workshop')): raise Fail('Enter the name of your workshop.')
     if u is None:
@@ -822,6 +830,7 @@ def vendor_order_events(request, number):
 # ───────── production requests, quotes, orders ─────────
 @route(['POST'])
 def design_requests(request, pk):
+    site.need('orders')
     u, d = request.me, own_design(request, pk)
     m = Measurement.objects.filter(id=request.data.get('measurement_id') if str(request.data.get('measurement_id', '')).isdigit() else 0, user=u).first()
     if m is None: raise Fail('Choose a measurement profile first.')
@@ -881,18 +890,19 @@ def orders(request):
     if request.method == 'GET':
         simulate(u)
         return [order_out(o, u) for o in ORDERS().filter(user=u).order_by('-created_at')]
+    site.need('orders')
     q = Quote.objects.select_related('request', 'design', 'vendor').filter(id=request.data.get('quote_id') if str(request.data.get('quote_id', '')).isdigit() else 0, status='offered').first()
     if q is None: raise Fail('That quote is no longer available.', 404)
     if q.request.user_id != u.id: raise Fail('That quote is not yours.', 403)
     if q.valid_until and q.valid_until < now(): raise Fail('That quote has expired. Ask for quotes again.')
-    plan = 'deposit' if request.data.get('plan') == 'deposit' else 'full'
+    plan = 'deposit' if request.data.get('plan') == 'deposit' and site.on('deposit') else 'full'
     o = Order.objects.filter(quote=q, status='awaiting_payment').first()
     if o:
         o.plan = plan; o.save()
         return order_out(ORDERS().get(id=o.id), u)
     import secrets
     number = next(n for n in (f'FT-{secrets.randbelow(900000) + 100000}' for _ in range(50)) if not Order.objects.filter(number=n).exists())
-    o = Order(number=number, user=u, vendor=q.vendor, design=q.design, version_n=q.request.version_n, quote=q, request=q.request, measurement=q.request.measurement, total=q.price, fee_percent=q.fee_percent if q.fee_percent is not None else extras.fee_rate(q.vendor.user, 'order'), plan=plan, delivery_days=q.delivery_days)
+    o = Order(number=number, user=u, vendor=q.vendor, design=q.design, version_n=q.request.version_n, quote=q, request=q.request, measurement=q.request.measurement, total=q.price, fee_percent=q.fee_percent if q.fee_percent is not None else extras.fee_rate(q.vendor.user, 'order'), plan=plan, deposit_percent=site.read()['limits']['deposit_percent'], delivery_days=q.delivery_days)
     event(o, 'Design approved', f'Version {q.request.version_n} of "{q.design.title}" approved. {q.vendor.name} quoted {money(q.price)}.')
     o.save()
     return Response(order_out(ORDERS().get(id=o.id), u), status=201)
@@ -911,7 +921,8 @@ def order(request, number):
 def due_on(o, kind):
     if o.status not in ('awaiting_payment', 'balance_due'): raise Fail('Nothing is due on this order.')
     kind = 'balance' if o.status == 'balance_due' else 'deposit' if (kind == 'deposit' or (not kind and o.plan == 'deposit')) else 'full'
-    amount = o.total if kind == 'full' else int(round(o.total * settings.DEPOSIT_PERCENT / 100)) if kind == 'deposit' else o.total - o.paid
+    pct = o.deposit_percent or settings.DEPOSIT_PERCENT        # fixed when the order was placed: a change in Admin never moves an amount somebody is paying
+    amount = o.total if kind == 'full' else int(round(o.total * pct / 100)) if kind == 'deposit' else o.total - o.paid
     if amount <= 0: raise Fail('Nothing is due on this order.')
     return kind, amount
 
@@ -920,6 +931,7 @@ def due_on(o, kind):
 def order_pay_init(request, number):
     o = my_order(request, number)
     kind, amount = due_on(o, request.data.get('kind'))
+    if kind == 'deposit': site.need('deposit')             # checked before the money moves, never after
     return init_payment(request.me, amount, kind, order=o)
 
 
@@ -1021,6 +1033,7 @@ def order_problem(request, number):
 
 @route(['POST'], auth=False, throttle='auth')
 def contact(request):
+    site.need('contact')
     d = request.data
     if not txt(d.get('message'), 4000): raise Fail('Write your message first.')
     ContactMessage.objects.create(name=txt(d.get('name'), 80), email=email_of(d.get('email')), topic=txt(d.get('topic'), 60), message=txt(d['message'], 4000))

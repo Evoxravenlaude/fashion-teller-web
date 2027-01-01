@@ -16,7 +16,7 @@ from django.views.decorators.http import require_POST
 
 from rest_framework.response import Response
 
-from . import extras as X, services
+from . import extras as X, services, site
 from .api import Fail, access, no_db, audit, now, notify, person, profile_of, pub, route, txt, vendor_of
 from .views import end_sessions
 from .models import Design, Mail, Payment, Payout, PayoutAccount, Setting, TryOnJob, User
@@ -27,11 +27,17 @@ PICTURE = re.compile(r'^data:image/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$')
 # ───────── what is switched on ─────────
 @route(['GET'], auth=False)
 def config(request):
-    fees = X.platform_fees()
-    return {'fee_percent': fees['order'], 'fees': fees, 'payouts': settings.PAYOUTS, 'mail': settings.MAIL_MODE, 'try_on_ai': bool(settings.AI_TRYON_PROVIDER and settings.FASHN_API_KEY),
+    fees, s = X.platform_fees(), site.read()
+    return {'site': s, 'fee_percent': fees['order'], 'fees': fees, 'payouts': settings.PAYOUTS, 'mail': settings.MAIL_MODE, 'try_on_ai': bool(settings.AI_TRYON_PROVIDER and settings.FASHN_API_KEY and s['features']['photoreal']),
             'payments_live': settings.PAYMENTS_LIVE, 'sample_mode': settings.SAMPLE_MODE,
             # paystack | test (Paystack with test keys: no real money) | builtin (the practice checkout) | off
-            'payments': services.payments_mode(), 'google_client_id': settings.GOOGLE_CLIENT_ID}
+            'payments': services.payments_mode(), 'google_client_id': settings.GOOGLE_CLIENT_ID if s['features']['google'] else ''}
+
+
+@route(['GET', 'PUT'], role='admin')
+def admin_site(request):
+    """Admin -> Website: the switches, words and pictures of the public site (core/site.py)."""
+    return {'site': site.change(request.data, request.me) if request.method == 'PUT' else site.read()}
 
 
 @route(['GET'], auth=False)
@@ -269,8 +275,9 @@ def try_on(request, pk):
     person_img, garment = request.data.get('image') or '', request.data.get('garment') or ''
     if not (isinstance(person_img, str) and PICTURE.match(person_img)) or not (isinstance(garment, str) and PICTURE.match(garment)): raise Fail('Send the photo and the garment picture as JPG, PNG or WebP.')
     if len(person_img) > 6_000_000 or len(garment) > 3_000_000: raise Fail('That photo is too large. Use a smaller one.', 413)
-    if TryOnJob.objects.filter(user=u, created_at__gte=now() - timedelta(days=1)).count() >= settings.AI_TRYON_DAILY_LIMIT:
-        raise Fail(f'You have made {settings.AI_TRYON_DAILY_LIMIT} photoreal pictures today. Try again tomorrow.', 429)
+    site.need('photoreal'); limit = site.read()['limits']['photoreal_daily']
+    if TryOnJob.objects.filter(user=u, created_at__gte=now() - timedelta(days=1)).count() >= limit:
+        raise Fail(f'You have made {limit} photoreal pictures today. Try again tomorrow.', 429)
     tidy_jobs()
     j = TryOnJob.objects.create(user=u, design=d, provider=settings.AI_TRYON_PROVIDER)
     try:

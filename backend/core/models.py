@@ -213,6 +213,7 @@ class Order(models.Model):
     paid = models.PositiveIntegerField(default=0)
     fee_percent = models.FloatField(null=True, blank=True)             # copied from the quote: a later change of rate never alters an agreed job
     plan = models.CharField(max_length=8, default='full')
+    deposit_percent = models.PositiveSmallIntegerField(null=True, blank=True)   # the rate when the order was placed
     phase = models.CharField(max_length=20, default='concept_generated')
     status = models.CharField(max_length=20, default='awaiting_payment', db_index=True)   # awaiting_payment | active | balance_due | delivered | completed | cancelled
     delivery_days = models.PositiveSmallIntegerField(default=7)
@@ -429,7 +430,7 @@ class TryOnJob(models.Model):
 
 
 class Setting(models.Model):
-    """Platform settings an admin changes from the dashboard: fee_order and fee_commission (percent)."""
+    """Platform settings an admin changes from the dashboard: fee_order and fee_commission (percent), site (core/site.py)"""
     key = models.CharField(max_length=40, unique=True)
     value = models.JSONField()
     updated_at = models.DateTimeField(default=now)

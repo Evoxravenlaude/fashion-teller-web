@@ -76,6 +76,8 @@ def sign_in(credential, role='customer'):
         reset = claim(u, g)
         audit('google:connect', u.id, u); extras.settle(u)
         return u, False, reset
+    from . import site
+    site.need('signup')
     try:
         with transaction.atomic():
             u = User.objects.create_user(g['email'], None, name=g['name'] or txt(g['email'].split('@')[0], 80), role=role if role in ('customer', 'tailor') else 'customer', google_sub=g['sub'], email_verified=g['owns'])

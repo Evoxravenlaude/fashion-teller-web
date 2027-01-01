@@ -686,3 +686,67 @@ class HostTest(TestCase):
             run('prepare', stdout=out); self.assertFalse(services.database_up()); r = self.client.get('/'); self.assertEqual((r.status_code, r.json()['database']), (503, False))
             r = self.client.get('/api/v1/config/'); self.assertEqual(r.status_code, 503); self.assertIn('not connected to its database', r.json()['detail'])
         self.assertIn('No database is connected', out.getvalue())
+
+
+class SiteTest(TestCase):
+    """Admin -> Website: switches, words and maintenance, and that a switch really closes the door behind it."""
+    setUpTestData = classmethod(lambda cls: call_command('seed', demo=True, verbosity=0))
+    setUp, call, ok, fails, login, template = ApiTest.setUp, ApiTest.call, ApiTest.ok, ApiTest.fails, ApiTest.login, ApiTest.template
+
+    def put(self, **body):
+        self.login('admin'); return self.ok('put', '/admin/site/', body)['site']
+
+    def site(self):
+        self.c.credentials(); return self.ok('get', '/config/')['site']
+
+    def test_ships_open_with_ilorin_first(self):
+        s = self.site()
+        self.assertEqual([x['word'] for x in s['hero']['looks']], ['Ilorin', 'Owambe', 'Lagos', 'Enugu'])
+        self.assertTrue(all(s['features'].values()) and all(x['on'] for x in s['sections'].values()) and not s['maintenance']['on'])
+
+    def test_only_admins_change_it(self):
+        for who in ('customer', 'tailor', 'designer'):
+            self.login(who); self.fails('put', '/admin/site/', {'features': {'orders': False}}, 403); self.fails('get', '/admin/site/', None, 403)
+        self.c.credentials(); self.fails('put', '/admin/site/', {}, 401)
+
+    def test_changes_are_partial_and_reset(self):
+        self.put(hero={'title': 'Wear Ilorin'}, sections={'film': {'on': False}})
+        s = self.put(sections={'film': {'title': 'One thread'}, 'walk': {'on': False}})
+        self.assertEqual((s['hero']['title'], s['hero']['looks'][0]['word'], s['sections']['film'], s['sections']['walk']['on'], s['sections']['rail']['on']), ('Wear Ilorin', 'Ilorin', {'on': False, 'title': 'One thread'}, False, True))
+        self.assertEqual(self.put(reset='hero')['hero']['title'], ''); self.assertFalse(self.site()['sections']['film']['on'])
+
+    def test_bad_values_are_refused(self):
+        self.login('admin')
+        for body in ({'features': {'orders': 'no'}}, {'features': {'nope': True}}, {'hero': {'looks': []}}, {'hero': {'looks': [{'word': 'Jos', 'look': '../x'}]}}, {'hero': {'looks': [{'word': 'Jos', 'look': 'isiagu', 'on': False}]}},
+                     {'hero': {'looks': 'x'}}, {'announce': {'link': 'javascript:alert(1)'}}, {'announce': {'link': '//evil.test'}}, {'announce': {'link': '/\\evil.test'}}, {'limits': {'deposit_percent': 5}}, {'limits': {'deposit_percent': True}},
+                     {'limits': {'photoreal_daily': 101}}, {'contact': {'email': 'x'}}, {'contact': {'email': ''}}, {'contact': {'instagram': 'https://x.y/z'}}, {'sections': []}, {'other': {}}, {'reset': 'x'}, {'hidden_templates': 'senator'}):
+            self.fails('put', '/admin/site/', body, 400)
+        self.assertEqual(self.site()['hero']['looks'][0]['word'], 'Ilorin')
+
+    def test_each_switch_is_enforced(self):
+        self.login('customer'); d = self.ok('post', '/designs/', {'title': 'Plain', 'spec': self.template('senator')})
+        self.put(features={k: False for k in ('signup', 'google', 'orders', 'commissions', 'applications', 'publishing', 'messages', 'reviews', 'contact')})
+        self.c.credentials()
+        self.fails('post', '/auth/register/', {'name': 'New', 'email': 'new@site.test', 'password': 'a-long-pass-9'}, 403)
+        for path in ('/auth/google/', '/contact/', '/vendors/apply/'): self.fails('post', path, {}, 403)
+        self.assertEqual(self.ok('get', '/config/')['google_client_id'], '')
+        self.login('customer')
+        for path in (f"/designs/{d['id']}/publish/", f"/designs/{d['id']}/requests/", '/orders/', '/commissions/', '/threads/', '/reviews/'): self.fails('post', path, {}, 403)
+        for path in ('/orders/', '/commissions/', '/threads/'): self.ok('get', path)              # what people already have stays in reach
+
+    def test_maintenance_lets_in_admins_only(self):
+        self.put(maintenance={'on': True, 'message': 'Back at six.'}); self.ok('get', '/admin/stats/'); self.ok('get', '/discover/')
+        self.c.credentials(); self.ok('get', '/config/'); r = self.c.get('/api/v1/discover/'); self.assertEqual(r.status_code, 503); self.assertIn('Back at six.', str(r.data))
+        self.login('customer'); self.fails('get', '/orders/', None, 503)
+        self.put(maintenance={'on': False}); self.login('customer'); self.ok('get', '/orders/')
+
+    def test_google_cannot_be_closed_on_an_admin_who_needs_it(self):
+        u = User.objects.get(role='admin'); self.login('admin'); u.refresh_from_db(); u.set_unusable_password(); u.save()
+        from .site import change
+        from .api import Fail
+        with self.assertRaises(Fail): change({'features': {'google': False}}, u)
+
+    def test_deposit_rate_is_fixed_when_the_order_is_placed(self):
+        from .views import due_on
+        o = Order(total=10000, paid=0, plan='deposit', status='awaiting_payment', deposit_percent=30)
+        self.put(limits={'deposit_percent': 70}); self.assertEqual(due_on(o, None), ('deposit', 3000)); self.assertEqual(self.site()['limits']['deposit_percent'], 70)

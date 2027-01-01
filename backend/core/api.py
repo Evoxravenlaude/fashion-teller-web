@@ -95,6 +95,9 @@ def route(methods, auth=True, role=None, throttle=None):
                 raise Fail(f'This area is for {role} accounts.', 403)
             if request.method in ('POST', 'PATCH', 'PUT') and not isinstance(request.data, dict):
                 raise Fail('Send the details as a JSON object.', 400)      # a list or a bare value would otherwise crash every d.get(...)
+            from .site import closed_to
+            shut = closed_to(u, request.path)
+            if shut: raise Fail(shut, 503)
             request.me = u
             with transaction.atomic():
                 out = fn(request, *a, **kw)
@@ -272,7 +275,7 @@ def order_out(o, me):
     mine = bool(me) and (o.user_id == me.id or me.role == 'admin')
     return {'id': o.number, 'user_id': str(o.user_id), 'vendor_id': str(o.vendor_id), 'design_id': str(o.design_id) if o.design_id else None, 'version_n': o.version_n,
             'quote_id': str(o.quote_id) if o.quote_id else None, 'request_id': str(o.request_id) if o.request_id else None, 'measurement_id': str(o.measurement_id) if o.measurement_id else None,
-            'total': o.total, 'paid': o.paid, 'plan': o.plan, 'phase': o.phase, 'status': o.status, 'created_at': iso(o.created_at), 'paid_at': iso(o.paid_at), 'eta': iso(o.eta),
+            'total': o.total, 'paid': o.paid, 'plan': o.plan, 'deposit_percent': o.deposit_percent or settings.DEPOSIT_PERCENT, 'phase': o.phase, 'status': o.status, 'created_at': iso(o.created_at), 'paid_at': iso(o.paid_at), 'eta': iso(o.eta),
             'delivered_at': iso(o.delivered_at), 'received_at': iso(o.received_at), 'issue': o.issue, 'review_id': str(rv.id) if rv else None, 'events': o.events,
             'vendor': vendor_pub(o.vendor), 'design': design_out(d, me, 'owner' if mine else 'party') if d else None,
             'customer': {'id': str(c.id), 'name': c.name, 'city': c.city, 'country': c.country, 'phone': c.phone}, 'measurement': measurement_out(o.measurement),

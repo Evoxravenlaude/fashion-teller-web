@@ -51,7 +51,8 @@ def after_commit(fn):
 
 # ───────── email ─────────
 MAIL_GROUP = {'order': 'orders', 'quote': 'orders', 'commission': 'orders', 'payout': 'orders', 'message': 'messages'}
-BUTTON = {'verify': 'Confirm this address', 'reset': 'Choose a new password'}
+BUTTON = {'verify': 'Confirm this address', 'reset': 'Choose a new password', 'welcome': 'Get started', 'verified': 'Get your badge', 'applied': 'Open your workshop', 'workshop': 'Open your workshop', 'admin': 'Open Admin'}
+SEAL = {'welcome': ('confirmed', 'Email confirmed'), 'verified': ('verified', 'Verified tailor')}           # assets/media/mail/<name>.png on the site, above the title
 
 
 def wants(user, kind):
@@ -69,12 +70,13 @@ def deliverable(user):
     return not (user.sample or user.email.endswith('.fashionteller') or user.status != 'active')
 
 
-def html_mail(subject, text, url, button):
+def html_mail(subject, text, url, button, seal=None):
+    pic = f'<tr><td style="padding-bottom:18px"><img src="{settings.SITE_URL}/assets/media/mail/{seal[0]}.png" width="96" height="96" alt="{seal[1]}" style="display:block;border:0"></td></tr>' if seal else ''
     return f'''<!doctype html><html><body style="margin:0;background:#F3F4F5;font-family:-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;color:#22252A">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#F3F4F5;padding:28px 12px"><tr><td align="center">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:520px;background:#ffffff;border-radius:16px;padding:32px">
 <tr><td style="font-size:13px;letter-spacing:.24em;font-weight:600;padding-bottom:22px">FASHION <span style="color:#A8871F">TELLER</span></td></tr>
-<tr><td style="font-size:22px;line-height:1.25;font-weight:600;padding-bottom:12px">{escape(subject)}</td></tr>
+{pic}<tr><td style="font-size:22px;line-height:1.25;font-weight:600;padding-bottom:12px">{escape(subject)}</td></tr>
 <tr><td style="font-size:16px;line-height:1.55;color:#3A3F46;padding-bottom:24px">{escape(text)}</td></tr>
 <tr><td><a href="{escape(url, quote=True)}" style="display:inline-block;background:#D4AF37;color:#22252A;text-decoration:none;font-weight:600;font-size:14px;letter-spacing:.08em;padding:14px 22px;border-radius:12px">{escape(button.upper())}</a></td></tr>
 <tr><td style="font-size:12.5px;line-height:1.5;color:#636B73;padding-top:26px">If the button does not work, copy this link into your browser:<br><span style="word-break:break-all">{escape(url)}</span></td></tr>
@@ -90,7 +92,7 @@ def deliver(mail_id):
     url = settings.SITE_URL + (m.link or '/')
     msg = EmailMultiAlternatives(m.subject, f'{m.text}\n\n{url}\n', settings.DEFAULT_FROM_EMAIL, [m.to])
     msg.once = 'ft-' + hashlib.sha256(f'{settings.DEFAULT_FROM_EMAIL}|{m.id}|{m.created_at.isoformat()}|{m.to}|{url}'.encode()).hexdigest()[:40]
-    msg.attach_alternative(html_mail(m.subject, m.text, url, BUTTON.get(m.kind, 'Open Fashion Teller')), 'text/html')
+    msg.attach_alternative(html_mail(m.subject, m.text, url, BUTTON.get(m.kind, 'Open Fashion Teller'), SEAL.get(m.kind)), 'text/html')
     m.tries += 1
     try:
         msg.send(fail_silently=False)
@@ -157,8 +159,29 @@ def verify_email(token):
         raise Fail('This confirmation link has expired or was already used. Ask for a new one from your account.')
     u.email_verified = True
     u.save(update_fields=['email_verified'])
-    promote(u); settle(u)
+    promote(u); settle(u); send_welcome(u)
     return u
+
+
+def send_welcome(u):
+    """Once, when we first know the address is theirs."""
+    if u.role == 'admin' or Mail.objects.filter(user=u, kind='welcome').exists(): return None
+    first = u.name.split(' ')[0]
+    return send_mail(u, 'welcome', f'Welcome to Fashion Teller, {first}', 'Your email is confirmed. Finish setting up your workshop so we can verify it: what you make, where you are and how you are paid.' if u.role == 'tailor' else
+                     'Your email is confirmed. Pick a design, add your measurements once, and compare quotes from verified tailors.', '/workshop' if u.role == 'tailor' else '/studio' if (u.onboarding or {}).get('welcome') else '/welcome')
+
+
+def workshop_mail(v, status):
+    """What a tailor hears about their workshop. These always go: they are about the account, not news."""
+    from . import site
+    kind, subject, text, link = {
+        'applied': ('applied', f'We have your application, {v.name}', 'We check every workshop before it can quote. We will email you as soon as yours is done. Meanwhile, finish your profile and add the bank account you want to be paid into.', '/workshop'),
+        'verified': ('verified', f'{v.name} is a verified tailor', 'You can now quote on requests from customers anywhere. Your verified badge is ready to download and share.', '/confirmed?what=workshop'),
+        'rejected': ('workshop', f'About your application, {v.name}', f'We could not verify your workshop with the details we have. Write to {site.read()["contact"]["email"]} and we will tell you what is missing.', '/workshop'),
+        'suspended': ('workshop', f'{v.name} is suspended', f'Your workshop cannot quote for now. Orders under way still need finishing. Write to {site.read()["contact"]["email"]} to sort it out.', '/workshop'),
+        'pending': ('workshop', f'We are checking {v.name} again', 'Your workshop is back under review. We will email you when it is done.', '/workshop'),
+    }[status]
+    return None if v.user.sample else send_mail(v.user, kind, subject, text, link)
 
 
 def promote(u):

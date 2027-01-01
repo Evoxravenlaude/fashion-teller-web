@@ -497,3 +497,10 @@ Every visitor starts on the full experience; `device.js` classes the device befo
 quality down one level only if that device is dropping frames. People can override it under Graphics in the footer.
 Preview any combination with `?render=phone|tablet|laptop|desktop` and `?quality=full|balanced|lite`. Layouts are
 fitted for small phones (320px) through large monitors, in both orientations; phones get a bottom tab bar.
+
+## Changing the site without a deploy
+
+Admin → **Website** holds the switches for every feature, the opening pictures and their cities, the home page's words and
+sections, the announcement bar, the designs on offer, contact details, the deposit, and the closed sign. Rules and checks:
+`backend/core/site.py`. What the page does with them: `assets/js/switches.js`. To add an opening picture, put it in
+`assets/media/hero/` and name it in both files.

@@ -404,13 +404,13 @@
       $$('[data-mode]', root).forEach(b => b.addEventListener('click', () => setMode(b.dataset.mode)));
       const rp = $('[data-rolepick]', form); if (rp) FT.seg(rp, v => { r = v; setMode(m); });
       setMode(m);
-      const welcome = (u, words) => { document.dispatchEvent(new CustomEvent('ft:auth', { detail: { user: u } })); FT.toast(words); onDone?.(u); };
+      const welcome = (u, words, fresh = false) => { document.dispatchEvent(new CustomEvent('ft:auth', { detail: { user: u } })); FT.toast(words); onDone?.(u, fresh); };
       A.features().then(f => { if (f.sampleMode) $('.demo-accts', form)?.removeAttribute('hidden'); });          // demo accounts exist only where the demo data does
       App.googleButton($('[data-google]', form), { use: async credential => {
         const err = $('.err', form), wrap = $('.gwrap', form); err.textContent = ''; wrap.classList.add('wait');
         try {
           const { user, created, passwordReset } = await A.googleSignIn(credential, r), first = user.name.split(' ')[0];
-          welcome(user, passwordReset ? `Welcome back, ${first}. This address had never been confirmed, so its old password no longer works.` : created ? `Welcome, ${first}` : `Welcome back, ${first}`);
+          welcome(user, passwordReset ? `Welcome back, ${first}. This address had never been confirmed, so its old password no longer works.` : created ? `Welcome, ${first}` : `Welcome back, ${first}`, !!created);
         } catch (x) { err.textContent = x.message || 'That did not go through.'; }
         finally { wrap.classList.remove('wait'); }
       } });
@@ -423,7 +423,7 @@
         btn.disabled = true; btn.innerHTML = '<span class="spin"></span>' + (m === 'in' ? 'Signing in' : 'Creating account'); err.textContent = '';
         try {
           const u = m === 'in' ? await A.login(data.email, data.password) : await A.register({ ...data, role: r });
-          welcome(u, m === 'in' ? `Welcome back, ${u.name.split(' ')[0]}` : `Welcome, ${u.name.split(' ')[0]}`);
+          welcome(u, m === 'in' ? `Welcome back, ${u.name.split(' ')[0]}` : `Welcome, ${u.name.split(' ')[0]}`, m !== 'in');
         } catch (x) { err.textContent = x.message || 'That did not go through.'; }
         finally { btn.disabled = false; setMode(m); }
       });

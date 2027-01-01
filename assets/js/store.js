@@ -239,7 +239,7 @@
   const need = role => { const u = me(); if (!u) fail('Sign in to continue.', 401); if (role && u.role !== role && u.role !== 'admin') fail('This area is for ' + role + ' accounts.', 403); return u; };
   const profileOf = id => db.designers.find(p => p.userId === id);
   const vendorOf = u => u && db.vendors.find(v => v.userId === u.id);
-  const pub = u => u && ({ id: u.id, email: u.email, name: u.name, role: u.role, phone: u.phone || '', city: u.city || '', country: u.country || '', vendorId: u.vendorId || null, status: u.status, createdAt: u.createdAt, demo: !!u.demo, emailVerified: verified(u), emailPrefs: prefsOf(u), designer: !!profileOf(u.id), handle: profileOf(u.id)?.handle || null, hue: hash32(u.id) % 360,
+  const pub = u => u && ({ id: u.id, email: u.email, name: u.name, role: u.role, phone: u.phone || '', city: u.city || '', country: u.country || '', vendorId: u.vendorId || null, status: u.status, createdAt: u.createdAt, demo: !!u.demo, emailVerified: verified(u), emailPrefs: prefsOf(u), onboarding: u.onboarding || {}, designer: !!profileOf(u.id), handle: profileOf(u.id)?.handle || null, hue: hash32(u.id) % 360,
     ...(earner(u) ? { fees: { order: feeRate(u, 'order'), commission: feeRate(u, 'commission') }, ownFee: u.feePercent ?? null } : {}) });
   const verified = u => u.emailVerified ?? !!(u.demo || u.sample), prefsOf = u => ({ orders: true, messages: true, ...(u.emailPrefs || {}) });
   /* what anyone may see of a person */
@@ -534,6 +534,7 @@
       const u = need();
       for (const k of ['name', 'phone', 'city', 'country']) if (patch[k] != null) u[k] = txt(patch[k], 80);
       if (patch.emailPrefs && typeof patch.emailPrefs === 'object') u.emailPrefs = { orders: patch.emailPrefs.orders !== false, messages: patch.emailPrefs.messages !== false };
+      if (patch.onboarding && typeof patch.onboarding === 'object') u.onboarding = { ...(u.onboarding || {}), ...patch.onboarding };
       if (!u.name) fail('Enter your name.');
       if (patch.email != null) { const em = String(patch.email).trim().toLowerCase(); if (!email(em)) fail('Enter a valid email address.'); if (db.users.some(x => x.email === em && x.id !== u.id)) fail('That email is already in use.'); if (em !== u.email) { u.email = em; u.emailVerified = false; sendVerify(u); } }
       save(); return pub(u);
@@ -1102,7 +1103,7 @@
       if (!['verified', 'rejected', 'suspended', 'pending'].includes(status)) fail('Unknown status.');
       v.verified = status; v.verifiedAt = status === 'verified' ? iso() : v.verifiedAt;
       const app = db.applications.find(x => x.vendorId === id); if (app) app.status = status === 'verified' ? 'approved' : status;
-      notify(v.userId, 'workshop', status === 'verified' ? 'Your workshop is verified' : `Workshop status: ${status}`, status === 'verified' ? 'You can now quote on requests.' : 'Open your workshop page for details.', '/workshop');
+      notify(v.userId, 'workshop', status === 'verified' ? 'Your workshop is verified' : `Workshop status: ${status}`, status === 'verified' ? 'You can now quote on requests.' : 'Open your workshop page for details.', status === 'verified' ? '/confirmed?what=workshop' : '/workshop');
       audit('vendor:' + status, id, a.id); save(); return vendorPub(v);
     },
     async adminSetUserStatus(id, status) { const a = need('admin'), u = userById(id); if (!u) fail('User not found.', 404); if (u.role === 'admin') fail('Admin accounts cannot be suspended here.'); u.status = status === 'suspended' ? 'suspended' : 'active'; audit('user:' + u.status, id, a.id); save(); return pub(u); },

@@ -74,7 +74,7 @@ def need(feature):
 def closed_to(user, path):
     """Maintenance: only admins get in, but people can still sign in (an admin has to), and Paystack is still heard."""
     if user is not None and user.role == 'admin': return None
-    if re.search(r'/(auth/(login|google|refresh|logout|forgot|reset)|config|heartbeat|(orders|commissions)/[\w-]+/pay|health|webhooks/\w+)/$', path) or path == '/': return None
+    if re.search(r'/(auth/(login|google|refresh|logout|forgot|reset|verify)|config|heartbeat|(orders|commissions)/[\w-]+/pay|health|webhooks/\w+)/$', path) or path == '/': return None
     m = read()['maintenance']
     return (m['message'] or 'Fashion Teller is closed for a short while. Please come back soon.') if m['on'] else None
 

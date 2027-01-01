@@ -84,7 +84,8 @@ def sign_in(credential, role='customer'):
     except IntegrityError:                               # two taps at once: the other one made the account
         raise Fail('Try that once more.', 409)
     audit('register', u.name, u)
-    if not u.email_verified: extras.send_verification(u)
+    if u.email_verified: extras.send_welcome(u)
+    else: extras.send_verification(u)
     return u, True, False
 
 

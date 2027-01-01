@@ -114,6 +114,8 @@ def me(request):
                 u.email, u.email_verified = e, False; u.save(); extras.send_verification(u)
         if isinstance(d.get('email_prefs'), dict):
             u.email_prefs = {'orders': d['email_prefs'].get('orders') is not False, 'messages': d['email_prefs'].get('messages') is not False}
+        if isinstance(d.get('onboarding'), dict):          # which parts of the welcome somebody has finished or put away
+            u.onboarding = {**(u.onboarding or {}), **{k: v for k, v in d['onboarding'].items() if k in ('welcome', 'studio', 'workshop', 'checklist') and isinstance(v, bool)}}
         u.save()
     return pub(u)
 
@@ -752,7 +754,10 @@ def vendor_apply(request):
     specs = [txt(s, 30) for s in (d.get('specialties') or []) if txt(s, 30)][:8] if isinstance(d.get('specialties'), list) else []
     v = Vendor.objects.create(user=u, name=txt(d['workshop'], 80), city=txt(d.get('city'), 60), country=txt(d.get('country'), 60), specialties=specs, bio=txt(d.get('about'), 500), since=today().year, hue=(u.id * 47) % 360)
     Application.objects.create(user=u, vendor=v, workshop=v.name, name=txt(d.get('name') or u.name, 80), email=u.email, phone=txt(d.get('phone') or u.phone, 30), city=v.city, country=v.country, specialties=specs, about=v.bio)
-    audit('apply', v.name, u)
+    audit('apply', v.name, u); extras.workshop_mail(v, 'applied')
+    for boss in User.objects.filter(role='admin', status='active'):
+        notify(boss, 'request', f'New tailor application: {v.name}', ', '.join(x for x in (v.city, v.country) if x) + '. Check the workshop and verify it.', '/admin#tailors')
+        extras.send_mail(boss, 'admin', f'New tailor application: {v.name}', f'{u.name} applied from {v.city or v.country or "an unknown city"}. Check the workshop, then verify or reject it.', '/admin#tailors')
     u.vendor = v
     return Response({'vendor': vendor_pub(v), **(tokens(u) if fresh else {})}, status=201)
 
@@ -1074,9 +1079,11 @@ def admin_vendors(request):
 def admin_vendor_status(request, pk):
     v, status = get(Vendor, 'Tailor not found.', id=pk if str(pk).isdigit() else 0), request.data.get('status')
     if status not in ('verified', 'rejected', 'suspended', 'pending'): raise Fail('Unknown status.')
+    was = v.status
     v.status, v.verified_at = status, now() if status == 'verified' else v.verified_at; v.save()
     Application.objects.filter(vendor=v).update(status='approved' if status == 'verified' else status)
-    notify(v.user, 'workshop', 'Your workshop is verified' if status == 'verified' else f'Workshop status: {status}', 'You can now quote on requests.' if status == 'verified' else 'Open your workshop page for details.', '/workshop')
+    notify(v.user, 'workshop', 'Your workshop is verified' if status == 'verified' else f'Workshop status: {status}', 'You can now quote on requests.' if status == 'verified' else 'Open your workshop page for details.', '/confirmed?what=workshop' if status == 'verified' else '/workshop')
+    if status != was: extras.workshop_mail(v, status)
     audit(f'vendor:{status}', v.name, request.me)
     return vendor_pub(v)
 

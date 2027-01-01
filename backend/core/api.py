@@ -166,7 +166,7 @@ def vendor_of(u):
 def pub(u):
     p, v = profile_of(u), vendor_of(u)
     out = {'id': str(u.id), 'email': u.email, 'name': u.name, 'role': u.role, 'phone': u.phone, 'city': u.city, 'country': u.country, 'vendor_id': str(v.id) if v else None,
-            'status': u.status, 'created_at': iso(u.created_at), 'demo': u.demo, 'email_verified': u.email_verified, 'google': bool(u.google_sub), 'has_password': u.has_usable_password(), 'email_prefs': {'orders': True, 'messages': True, **(u.email_prefs or {})}, 'designer': bool(p), 'handle': p.handle if p else None, 'hue': hue(u.id)}
+            'status': u.status, 'created_at': iso(u.created_at), 'demo': u.demo, 'email_verified': u.email_verified, 'google': bool(u.google_sub), 'has_password': u.has_usable_password(), 'email_prefs': {'orders': True, 'messages': True, **(u.email_prefs or {})}, 'onboarding': u.onboarding or {}, 'designer': bool(p), 'handle': p.handle if p else None, 'hue': hue(u.id)}
     if p or v:                                       # tailors and designers: the platform fee on their next quote or offer
         from .extras import FEE_KINDS, fee_rate, platform_fees
         fees = platform_fees(); out['fees'] = {k: fee_rate(u, k, fees) for k in FEE_KINDS}; out['own_fee'] = u.fee_percent

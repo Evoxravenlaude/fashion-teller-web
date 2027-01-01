@@ -23,12 +23,14 @@
 <script src="/assets/js/catalog.js" defer></script>
 <script src="/assets/js/store.js" defer></script>
 <script src="/assets/js/api.js" defer></script>
+<script src="/assets/js/switches.js" defer></script>
 <script src="/assets/js/site.js" defer></script>
 <script src="/assets/js/craft.js" defer></script>
 <script src="/assets/js/looks.js" defer></script>
 <script src="/assets/js/account.js" defer></script>
 <script src="/assets/js/pieces.js" defer></script>
 <script src="/assets/js/bag.js" defer></script>
+<script src="/assets/js/admin-site.js" defer></script>
 <script src="/assets/js/admin.js" defer></script>
 </head>
 <body data-page="admin">
@@ -119,13 +121,14 @@
     <div class="wrap">
       <div class="sec-head stack" style="margin-bottom:0">
         <div><h1 class="h2 split">Admin</h1><p class="body rv" id="adSub">Fashion Teller operations</p></div>
-        <div class="tabs rv" id="adTabs" role="tablist"><button type="button" role="tab" data-tab="overview">Overview</button><button type="button" role="tab" data-tab="tailors">Tailors <i class="count" id="cTail"></i></button><button type="button" role="tab" data-tab="orders">Orders</button><button type="button" role="tab" data-tab="payments">Payments</button><button type="button" role="tab" data-tab="payouts">Payouts <i class="count" id="cPay"></i></button><button type="button" role="tab" data-tab="commissions">Commissions</button><button type="button" role="tab" data-tab="reports">Reports <i class="count" id="cRep"></i></button><button type="button" role="tab" data-tab="users">Users</button><button type="button" role="tab" data-tab="designs">Designs</button><button type="button" role="tab" data-tab="inbox">Inbox <i class="count" id="cInbox"></i></button><button type="button" role="tab" data-tab="connections" hidden>Connections</button></div>
+        <div class="tabs rv" id="adTabs" role="tablist"><button type="button" role="tab" data-tab="overview">Overview</button><button type="button" role="tab" data-tab="website">Website</button><button type="button" role="tab" data-tab="tailors">Tailors <i class="count" id="cTail"></i></button><button type="button" role="tab" data-tab="orders">Orders</button><button type="button" role="tab" data-tab="payments">Payments</button><button type="button" role="tab" data-tab="payouts">Payouts <i class="count" id="cPay"></i></button><button type="button" role="tab" data-tab="commissions">Commissions</button><button type="button" role="tab" data-tab="reports">Reports <i class="count" id="cRep"></i></button><button type="button" role="tab" data-tab="users">Users</button><button type="button" role="tab" data-tab="designs">Designs</button><button type="button" role="tab" data-tab="inbox">Inbox <i class="count" id="cInbox"></i></button><button type="button" role="tab" data-tab="connections" hidden>Connections</button></div>
       </div>
     </div>
   </section>
   <section class="sec tight">
     <div class="wrap" id="adRoot">
       <div data-panel="overview"><div class="loading"><span class="spin"></span></div></div>
+      <div data-panel="website" hidden></div>
       <div data-panel="tailors" hidden></div>
       <div data-panel="orders" hidden></div>
       <div data-panel="payments" hidden></div>
@@ -151,7 +154,7 @@
     <div><h2>Around the world</h2><ul><li><a href="/studio?template=habesha-kemis">Habesha kemis</a></li><li><a href="/studio?template=djellaba">Djellaba</a></li><li><a href="/studio?template=kanzu">Kanzu</a></li><li><a href="/studio?template=sherwani">Sherwani</a></li><li><a href="/studio?template=ao-dai">Áo dài</a></li><li><a href="/studio?template=qipao">Qipao</a></li><li><a href="/studio?template=silk-kimono">Kimono</a></li></ul></div>
     <div><h2>Every day</h2><ul><li><a href="/studio?template=sharp-suit">Suits</a></li><li><a href="/studio?template=trench">Coats</a></li><li><a href="/studio?template=ankara-jumpsuit">Jumpsuits</a></li><li><a href="/studio?template=tracksuit">Tracksuits</a></li><li><a href="/studio?template=classic-shirt">Shirts</a></li><li><a href="/studio?template=jeans">Jeans</a></li></ul></div>
     <div><h2>Makers</h2><ul><li><a href="/designers">Designers</a></li><li><a href="/account#designer">Become a designer</a></li><li><a href="/tailors">For tailors</a></li><li><a href="/tailors#apply">Apply as a tailor</a></li><li><a href="/workshop">Workshop</a></li></ul></div>
-    <div><h2>Company</h2><ul><li><a href="/about">About</a></li><li><a href="/about#contact">Contact</a></li><li><a href="/signin">Sign in</a></li><li><a href="/privacy">Privacy</a></li><li><a href="/terms">Terms</a></li></ul></div>
+    <div><h2>Company</h2><ul><li><a href="/about">About</a></li><li><a href="/about#contact">Contact</a></li><li class="ft-cl"><ul id="ftContact"></ul></li><li><a href="/signin">Sign in</a></li><li><a href="/privacy">Privacy</a></li><li><a href="/terms">Terms</a></li></ul></div>
   </div>
   <div class="base"><span>© <span data-year></span> Fashion Teller</span><label class="qctl"><span>Graphics</span><select class="qsel" aria-label="Graphics quality"><option value="auto">Auto</option><option value="full">Full</option><option value="balanced">Balanced</option><option value="lite">Lite</option></select></label><span>Quotes and payments are in Nigerian naira (₦). Payments are held by Fashion Teller until you confirm delivery.</span></div>
   <div class="ft-scene" aria-hidden="true"></div>

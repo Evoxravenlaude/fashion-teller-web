@@ -170,7 +170,8 @@
       };
     }
     if (!A.local) $('[data-tab="connections"]').hidden = false;
-    const views = { overview, tailors, orders, payments, payouts, commissions, reports, users, designs, inbox, ...(A.local ? {} : { connections }) };
+    const website = () => window.FTAdminSite(panel('website'), { tbl, td });
+    const views = { overview, website, tailors, orders, payments, payouts, commissions, reports, users, designs, inbox, ...(A.local ? {} : { connections }) };
     const load = async id => { try { await views[id]?.(); } catch (e) { panel(id).innerHTML = `<p class="err">${esc(e.message)}</p>`; } };
     const tabs = App.tabs($('#adTabs'), load);
     if (tabs.current() !== 'overview') overview().catch(() => {});

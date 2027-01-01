@@ -30,6 +30,7 @@
 <script src="/assets/js/account.js" defer></script>
 <script src="/assets/js/pieces.js" defer></script>
 <script src="/assets/js/bag.js" defer></script>
+<script src="/assets/js/onboard.js" defer></script>
 <script src="/assets/js/designs.js" defer></script>
 </head>
 <body data-page="designs">
@@ -81,6 +82,8 @@
         <a href="/account#designer" role="menuitem" data-role="customer">Designer profile</a>
         <a href="/workshop" role="menuitem" data-role="tailor">Workshop</a>
         <a href="/admin" role="menuitem" data-role="admin">Admin dashboard</a>
+        <a href="/studio?tour=1" role="menuitem" data-role="customer">Take the walkthrough</a>
+        <a href="/workshop?tour=1" role="menuitem" data-role="tailor">Take the walkthrough</a>
         <a href="/account" role="menuitem">Account</a>
         <button type="button" role="menuitem" data-signout>Sign out</button>
       </div>
@@ -125,7 +128,7 @@
     </div>
   </section>
   <section class="sec tight" style="padding-bottom:0">
-    <div class="wrap" id="gRoot"></div>
+    <div class="wrap"><div id="dSetup"></div><div id="gRoot"></div></div>
   </section>
   <section class="sec tight">
     <div class="wrap">

@@ -33,7 +33,7 @@ with sync_playwright() as p:
     if not REMOTE:
         pg.click('#aVerify [data-mailbox]'); pg.wait_for_selector('.app-sheet .mailrow'); check('Confirm your email address' in pg.inner_text('.app-sheet'), 'verification email is in the demo mailbox'); pg.keyboard.press('Escape'); pg.wait_for_timeout(800)
     link = last_link(pg, s, email, 'verify'); check(bool(link) and link.startswith('/signin?verify='), 'verification link sent')
-    s.go(link, 1200); pg.wait_for_selector('#authCard .signed'); check('Email confirmed' in pg.inner_text('#authCard'), 'link confirms the address')
+    s.go(link, 1200); pg.wait_for_selector('.cf'); check('is confirmed' in pg.inner_text('main'), 'link confirms the address')
     check(pg.evaluate("FTApi.me().emailVerified") is True, 'account is confirmed')
     s.go(link, 900); pg.wait_for_selector('#authCard .signed'); check('did not work' in pg.inner_text('#authCard'), 'a used link is refused')
     s.go('/account', 800); check(pg.locator('#aVerify .notice').count() == 0, 'banner gone once confirmed')

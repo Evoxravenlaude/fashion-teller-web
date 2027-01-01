@@ -43,7 +43,7 @@
  *              on any device with ?quality=lite (or balanced, full); ?quality=auto clears it.
  */
 window.FT_CONFIG = {
-  apiBaseUrl: '',
+  apiBaseUrl: 'https://fashion-teller-backend.vercel.app',
   apiPrefix: '/api/v1',
   formEndpoint: '',
 

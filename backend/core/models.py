@@ -29,6 +29,7 @@ class User(AbstractBaseUser):
     email_verified = models.BooleanField(default=False)
     google_sub = models.CharField(max_length=64, null=True, blank=True, unique=True)   # Google's permanent ID for the connected Google account
     email_prefs = models.JSONField(default=dict, blank=True)             # {orders: bool, messages: bool}; missing means yes
+    onboarding = models.JSONField(default=dict, blank=True)              # {welcome, studio, workshop, checklist: true once done or put away}
     fee_percent = models.FloatField(null=True, blank=True)               # a platform fee agreed with this tailor or designer; empty = the platform rate
     created_at = models.DateTimeField(default=now)
     objects = UserManager()

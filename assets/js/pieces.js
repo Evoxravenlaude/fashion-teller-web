@@ -33,5 +33,5 @@
     const t = E.TEMPLATES.find(x => x.id === id), spec = E.normalize({ ...t.spec, ...(over || {}) }), q = E.price(spec, {});
     byId[id] = { id, cat, name, material, text, spec, price: q.price, days: q.deliveryDays, colour: cap(E.colorName(spec.color)), fabric: cap(spec.fabric), img: `/assets/media/rail/${id}.webp` };
   });
-  window.FTPieces = { list: P.map(p => byId[p[0]]), get: id => byId[id] || null, looks: LOOKS, sizes: SIZES };
+  window.FTPieces = { list: P.map(p => byId[p[0]]).filter(p => !window.FTSite?.hidden(p.id)), get: id => byId[id] || null, looks: LOOKS.filter(l => !l.pieces.some(id => window.FTSite?.hidden(id))), sizes: SIZES };
 })();

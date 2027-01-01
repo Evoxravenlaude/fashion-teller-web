@@ -317,6 +317,7 @@
     };
     walk(el); el.classList.add('ready');
   }
+  FT.split = split;
   function reveals() {
     $$('.split').forEach(split);
     if (R.reveals === false) { $$('.split,.rv,[data-inview]').forEach(el => { el.classList.add('in'); el.dispatchEvent(new CustomEvent('ft:in')); }); return; }

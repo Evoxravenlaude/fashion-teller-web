@@ -3,13 +3,10 @@
     const { $, reduced } = FT;
 
 
-    /* the opening picture: three looks, each with its own wall and its own word */
-    const LOOKS = [
-      { id: 'grand-agbada', name: 'Grand agbada, ivory aso-oke', word: 'Owambe', img: '/assets/media/hero/grand-agbada.webp', alt: 'A man in an ivory aso-oke agbada with gold embroidery', wall: ['#4a2c0c', '#b07a2e', '#ecd09a'], h: 1.0 },
-      { id: 'ankara-jumpsuit', name: 'Ankara jumpsuit, red wax print', word: 'Lagos', img: '/assets/media/hero/ankara-jumpsuit.webp', alt: 'A woman in a red ankara jumpsuit with a gold belt', wall: ['#0c2f2c', '#2c7466', '#b5dcc0'], h: 1.0 },
-      { id: 'isiagu', name: 'Isiagu, red velvet and gold', word: 'Enugu', img: '/assets/media/hero/isiagu.webp', alt: 'A man in a red velvet isiagu with gold buttons on a chain', wall: ['#1d1a2c', '#5d5a78', '#e2cfc2'], h: 1.0 },
-    ];
-    const dots = $('#heroDots'), name = $('#demoName'); dots.innerHTML = LOOKS.map((l, i) => `<button type="button" data-l="${i}" aria-label="${FT.esc(l.name)}" aria-pressed="${!i}"></button>`).join('');
+    /* the opening picture: each look has its own wall and its own word. Which ones, and in what order: Admin -> Website */
+    await window.FTSite.ready; const LOOKS = window.FTSite.looks(), still = $('.hs-model'), L0 = LOOKS[0];
+    if (!still.src.endsWith(L0.img)) { still.src = L0.img; still.alt = L0.alt; $('#demoName').textContent = L0.name; $('#demoName').href = '/studio?template=' + L0.id; } L0.wall.forEach((c, i) => $('#heroStage').style.setProperty('--w' + i, c));
+    const dots = $('#heroDots'), name = $('#demoName'); dots.innerHTML = LOOKS.map((l, i) => `<button type="button" data-l="${i}" aria-label="${FT.esc(l.word)}: ${FT.esc(l.name)}" aria-pressed="${!i}"></button>`).join('');
     const heroP = window.FTScene.hero($('#heroStage'), LOOKS, { onlook: (l, i) => { window.FTCraft.swap(name, FT.esc(l.name)); name.href = '/studio?template=' + l.id; [...dots.children].forEach((b, k) => b.setAttribute('aria-pressed', k === i)); } });
     /* anything that moves by itself can be stopped */
     const holdBtn = $('#heroHold'), held = v => { holdBtn.classList.toggle('on', v); holdBtn.setAttribute('aria-label', v ? 'Let the pictures change' : 'Stop the pictures changing'); }; heroP.then(h => { holdBtn.hidden = !h.live; });

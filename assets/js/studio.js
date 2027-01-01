@@ -121,7 +121,7 @@
       $$('#bldTabs [data-bt]').forEach(b => { const on = b.dataset.bt === S.tab; b.setAttribute('aria-selected', on); b.classList.toggle('on', on); b.tabIndex = on ? 0 : -1; b.hidden = !!off[b.dataset.bt]; });
       const d = draft, t = S.tab; let h = '';
       if (t === 'templates') {
-        const list = E.TEMPLATES.filter(x => S.tplFilter === 'all' || x.garment === S.tplFilter);
+        const list = window.FTSite.templates().filter(x => S.tplFilter === 'all' || x.garment === S.tplFilter);
         h = `<div class="chips filt">${GARMENT_FILTERS.map(([v, l]) => `<button class="chip" type="button" data-tf="${v}" aria-pressed="${S.tplFilter === v}">${l}</button>`).join('')}</div>
           <div class="tiles tpl">${list.map(x => tile(x.spec, x.name, d.template === x.id, E.CROP.template, `data-tpl="${x.id}"`).replace('</span></button>', `</span><span class="tile-tag">${FT.esc(x.tag)}</span></button>`)).join('')}</div>`;
       } else if (t === 'style') {
@@ -446,8 +446,8 @@
     $('#ctaBtn').addEventListener('click', approve);
 
     /* ───────── step 5: pay ───────── */
-    const pct = (C.payments?.depositPercent || 50) / 100;
-    const amountDue = () => { if (!order) return 0; if (order.status === 'balance_due') return order.total - order.paid; return S.plan === 'deposit' ? Math.round(order.total * pct) : order.total; };
+    let pct = 0.5; const setPct = () => { pct = (order?.depositPercent || window.FTSite.data.limits.deposit_percent) / 100; if (!window.FTSite.on('deposit') && order?.status !== 'balance_due') S.plan = 'full'; };
+    const amountDue = () => { if (!order) return 0; setPct(); if (order.status === 'balance_due') return order.total - order.paid; return S.plan === 'deposit' ? Math.round(order.total * pct) : order.total; };
     const payKind = () => (order?.status === 'balance_due' ? 'balance' : S.plan === 'deposit' ? 'deposit' : 'full');
     $('#plan').addEventListener('click', e => { const b = e.target.closest('.planopt'); if (!b || busy) return; S.plan = b.dataset.v; save(); render(); });
     /* How customers pay here: Paystack, Paystack with test keys, the practice checkout, or not yet. Until the backend has said, nothing is offered. */
@@ -562,7 +562,7 @@
       if (order) {
         const due = amountDue(), kind = payKind();
         $('#paySummary').innerHTML = `<dt>Order</dt><dd>${FT.esc(order.id)}</dd><dt>Tailor</dt><dd>${FT.esc(order.vendor?.name || '')}</dd><dt>Design</dt><dd>${FT.esc(design?.title || order.design?.title || '')} · v${order.versionN}</dd><dt>Delivery</dt><dd>${order.deliveryDays} days</dd><dt>Total</dt><dd>${FT.money(order.total)}</dd>${order.paid ? `<dt>Paid so far</dt><dd>${FT.money(order.paid)}</dd>` : ''}`;
-        $('#planFull').textContent = FT.money(order.total) + ' now'; $('#planDep').textContent = `${FT.money(Math.round(order.total * pct))} now, ${FT.money(order.total - Math.round(order.total * pct))} on delivery`;
+        setPct(); $('.planopt[data-v="deposit"] b').textContent = `${Math.round(pct * 100)}% deposit`; $('#planFull').textContent = FT.money(order.total) + ' now'; $('#planDep').textContent = `${FT.money(Math.round(order.total * pct))} now, ${FT.money(order.total - Math.round(order.total * pct))} on delivery`;
         $$('.planopt').forEach(b => { b.setAttribute('aria-checked', b.dataset.v === S.plan); b.disabled = kind === 'balance' || !!busy; });
         $('#plan').closest('.grp').hidden = kind === 'balance';
         $('#bankAmt').textContent = FT.money(due); const sent = payMode === 'builtin' && S.method === 'transfer';

@@ -42,7 +42,7 @@
     const ward = [{ id: 'now', title: title(), spec: S.spec }]; let worn = 0;
     (async () => {
       try { if (A.me()) for (const d of (await A.listDesigns()).slice(0, 8)) if (d.id !== S.design?.id) ward.push({ id: d.id, title: d.title, spec: App.version(d).spec }); } catch {}
-      for (const t of E.TEMPLATES) ward.push({ id: 't:' + t.id, title: t.name || E.title(E.normalize(t.spec || t)), spec: E.normalize(t.spec || t) });
+      for (const t of window.FTSite.templates()) ward.push({ id: 't:' + t.id, title: t.name || E.title(E.normalize(t.spec || t)), spec: E.normalize(t.spec || t) });
       const kinds = [...new Set(ward.map(w => w.spec.garment))]; $('#toKind').insertAdjacentHTML('beforeend', Object.keys(E.vocab.GARMENTS).filter(k => kinds.includes(k)).map(k => `<option value="${k}">${esc(E.vocab.GARMENTS[k].label)}</option>`).join('')); fillWard();
     })();
     /* every design there is, or one kind at a time; what is being worn always comes first */

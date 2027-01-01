@@ -10,7 +10,7 @@
     head();
     const banner = $('#wBanner');
     if (vendor.status === 'pending') banner.innerHTML = `<div class="notice warn"><b>Verification pending.</b> We are checking your workshop details. You will be able to quote as soon as it is approved${A.local ? ' (sign in as the demo admin to approve it)' : ''}.</div>`;
-    else if (vendor.status === 'rejected' || vendor.status === 'suspended') banner.innerHTML = `<div class="notice bad"><b>Your workshop is ${esc(vendor.status)}.</b> Contact support@fashionteller.com to resolve this.</div>`;
+    else if (vendor.status === 'rejected' || vendor.status === 'suspended') banner.innerHTML = `<div class="notice bad"><b>Your workshop is ${esc(vendor.status)}.</b> Contact ${esc(window.FTSite.data.contact.email)} to resolve this.</div>`;
     const measureList = m => m ? App.MEASURE_FIELDS.filter(([k]) => m.values[k]).map(([k, l]) => `<span class="tag">${l} ${esc(m.values[k])}${esc(m.unit)}</span>`).join('') : '<span class="muted">No measurements attached</span>';
     const fail = (el, e) => { el.innerHTML = `<p class="err">${esc(e.message)}</p>`; };
 

@@ -28,7 +28,7 @@
   if (!LOCAL) addEventListener('storage', e => { if (e.key === 'ft.tokens' || e.key === 'ft.user') emit(); });
 
   /* snake_case on the wire, camelCase in the app. The contents of these keys are data, not fields: left as they are. */
-  const OPAQUE = new Set(['spec', 'values', 'hints', 'card']);
+  const OPAQUE = new Set(['spec', 'values', 'hints', 'card', 'site']);
   const camel = k => k.replace(/_([a-z0-9])/g, (_, c) => c.toUpperCase());
   const snake = k => k.replace(/[A-Z]/g, c => '_' + c.toLowerCase());
   const convert = (v, fn) => Array.isArray(v) ? v.map(x => convert(x, fn)) : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).map(([k, x]) => [fn(k), OPAQUE.has(k) ? x : convert(x, fn)])) : v;
@@ -198,6 +198,8 @@
     adminResolveReport: (r, action) => post(`/admin/reports/${id(r)}/resolve/`, { action }),
     adminPayouts: () => get('/admin/payouts/'),
     adminPayout: (p, o) => post(`/admin/payouts/${id(p)}/`, o),
+    adminSite: () => get('/admin/site/'),
+    adminSaveSite: async body => { const r = await put('/admin/site/', body); window.FTSite?.set(r.site); A._features = null; return r; },
     adminFees: () => get('/admin/fees/'),
     adminServices: () => get('/admin/services/'),
     adminCheckService: check => post('/admin/services/', { check }),
